@@ -26,6 +26,7 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 - [x] Route on the map, with via points to correct it
 - [x] Search by stations and date, then choose a train
 - [x] One video style, with preview, 4K 60 fps export and credits
+- [x] Choice of five looks for the video
 
 **Done when** you use an exported clip in a real YouTube video.
 
@@ -42,7 +43,7 @@ feed is available.
 
 ## Phase 3: Public release
 
-- [ ] More video styles and options
+- [ ] More video options
 - [ ] Ready-made rail network file, published under ODbL (D8)
 - [ ] Simple installation, tested on a clean machine
 - [ ] Final licence review, including written confirmation for Italy

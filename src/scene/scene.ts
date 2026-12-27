@@ -1,6 +1,7 @@
 import { createBaseMap } from './base-map.ts';
 import { finalView, viewAt } from './camera.ts';
 import { createMeasure, loadFonts } from './fonts.ts';
+import { LOOKS } from './looks.ts';
 import { SCENE_HEIGHT, SCENE_WIDTH } from './mercator.ts';
 import { createPainter } from './painter.ts';
 import type { VideoProject } from './project.ts';
@@ -31,7 +32,7 @@ export async function createScene(canvas: HTMLCanvasElement, project: VideoProje
   const route = createRoute(project.path);
   // The names are chosen in the final view, so the map starts there.
   const lastView = finalView(route);
-  const map = await createBaseMap(lastView, canvas.width);
+  const map = await createBaseMap(lastView, canvas.width, LOOKS[project.look]);
 
   let paint: ReturnType<typeof createPainter>;
   try {

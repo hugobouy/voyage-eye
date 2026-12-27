@@ -1,5 +1,4 @@
-import type { Journey } from '../core/journey.ts';
-import { FPS } from '../scene/project.ts';
+import { FPS, type VideoProject } from '../scene/project.ts';
 
 // The texts of the video view, and the name of the exported file.
 
@@ -23,9 +22,10 @@ export function progressText(percent: number): string {
   return percent === 100 ? 'Finishing the file…' : `${percent}%`;
 }
 
-/** "2026-12-17-eurostar-paris-london.mp4" */
-export function videoFileName({ serviceDate, operator, serviceName }: Journey, from: string, to: string): string {
-  const parts = [serviceDate, operator ?? serviceName, from, to].map(toFileNamePart);
+/** "2026-12-17-eurostar-paris-london-atlas.mp4" */
+export function videoFileName({ journey, from, to, look }: Omit<VideoProject, 'path'>): string {
+  const { serviceDate, operator, serviceName } = journey;
+  const parts = [serviceDate, operator ?? serviceName, from, to, look].map(toFileNamePart);
   return `${parts.filter(Boolean).join('-')}.mp4`;
 }
 

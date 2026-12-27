@@ -39,6 +39,7 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | The video comes before the train search in phase 1: journeys can already be entered by hand | 2026-12-27 |
 | First video style: Atlas, camera following the train, 8 seconds. See `design.md` | 2026-12-27 |
 | Via points are saved with the journey. The path is calculated each time, not stored, so better rail data improves old journeys | 2026-12-27 |
+| Five looks for the video, chosen in the video view, Atlas by default. Added to phase 1. See `design.md` | 2026-12-27 |
 
 ## Open
 

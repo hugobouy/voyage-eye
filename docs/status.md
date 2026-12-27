@@ -23,8 +23,9 @@ video. The choices made for the train search wait for the owner's approval: see 
   server talk through the [local API](api.md). Reviewed by a second agent, and tried in the built-in browser.
 - Route on a map, with via points to add, drag and remove. Tried in the built-in browser with the real server and rail
   data: Paris – London 491 km, Paris – Marseille 750 km, or 799 km with a via point at Dijon.
-- Video in the Atlas style (`src/scene`, `src/export`): preview, 4K 60 fps export, credits to copy. A real Paris – London
-  clip took about 10 s to export: 480 frames, 27 MB, no jump between frames.
+- Video (`src/scene`, `src/export`) in five looks: preview, 4K 60 fps export, credits to copy. A real Paris – London
+  clip took about 10 s to export: 480 frames, 27 MB, no jump between frames. The other looks give larger files and take
+  longer: 45 MB and under 30 s for Night, on another route.
 - Train search by two stations and a date, in the saved timetables of SNCF, Trenitalia France and Eurostar. Tried in the
   built-in browser with the real data: TGV 8805 of 11 December found, saved, its route shown (303 km) and its video previewed.
 - TypeScript project: `core`, `providers/trainline` (stations), `providers/gtfs` (timetables), `modes/rail`, `server` and `web`. `npm run check`
@@ -84,7 +85,8 @@ Until then it has not been seen saving a new day by itself.
 
 - The owner approved the look and pace. A clip still has to be used in a real YouTube video, to end phase 1.
 - Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `JOURNEY` in `timeline.ts`.
-- The names in the title start as station names. The user can shorten them, but they are not saved.
+- The names in the title start as station names, and the look as Atlas. The user can change them, but they are not saved.
+- Looks are in `src/scene/looks.ts`, and what the map shows in `base-map-style.ts`.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
 - Not checked: Safari, Firefox, screen readers, a hidden tab during export. The browser test of the main path
   (`CONTRIBUTING.md`) is still to be written.

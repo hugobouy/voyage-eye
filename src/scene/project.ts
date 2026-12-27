@@ -1,5 +1,6 @@
 import type { Journey } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
+import type { LookId } from './looks.ts';
 
 export const FPS = 60;
 /** The clip lasts 8 seconds. */
@@ -16,4 +17,5 @@ export interface VideoProject {
   /** Names in the title. Station names are often too long for it, so the user can change them. */
   from: string;
   to: string;
+  look: LookId;
 }
