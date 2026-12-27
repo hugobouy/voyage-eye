@@ -24,7 +24,7 @@ entered by hand. Every journey gets a route on a map, which can be corrected, an
 
 ## Next, in order
 
-1. The owner reviews phase 2, and confirms the position of the icon (P11 in the [decisions](decisions.md)).
+1. The owner reviews and merges phase 2.
 2. Phase 3, following the [roadmap](roadmap.md). `Journey.mode` and `Path.isIndicative` were written so that they can belong to a
    leg later.
 3. Before the public release: written confirmation for the Italian data.

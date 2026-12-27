@@ -60,7 +60,7 @@ same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from
 - **Line:** solid when it follows a known path, dashed when it is only indicative, such as a ferry or a bus. The credits say so
   too. The gaps stay at fixed places on the ground, so that they never slide while the camera moves. New ones open in
   the middle of long dashes when the camera is close (`src/scene/dashes.ts`).
-- **Icon:** a train, bus or ferry on the moving dot (position proposed, P11), seen from the front and always upright. It has no
+- **Icon:** a train, bus or ferry on the moving dot, seen from the front and always upright. It has no
   fine details, because it is about 14 pixels high on a phone. A test checks its contrast in all five looks. We drew the
   three ourselves (`src/scene/icons.ts`): Carbon has no ferry.
 

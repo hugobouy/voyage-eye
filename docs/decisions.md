@@ -54,6 +54,7 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Ferry ports are our own short list, with positions from Wikidata (CC0). A ferry search gives ports first, then stations, so that a missing port blocks nobody | 2026-12-27 |
 | Spain: each track gauge is a separate network, joined only at the gauge changers of OpenStreetMap | 2026-12-27 |
 | Wrong station positions are corrected in a short list of our own, rather than guessed from the timetables | 2026-12-27 |
+| The icon for the type of transport is on the moving dot, where the viewer already looks. Beside the name of the train it was hard to see on a phone (was P11) | 2026-12-28 |
 
 ## Open
 
@@ -61,6 +62,4 @@ None.
 
 ## Proposed
 
-- **P11. Icon for the type of transport:** on the moving dot, so that it is seen where the viewer already looks. Built this
-  way on 2026-12-27. Alternative: beside the name of the train in the texts on the left, where it is hard to see on a
-  phone. The owner still has to confirm. See `design.md`.
+None.
