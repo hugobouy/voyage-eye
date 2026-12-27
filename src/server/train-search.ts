@@ -49,6 +49,7 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
     }
 
     const found: FoundTrain[] = [];
+    const runs = new Set<string>();
     for (const train of trains) {
       const calls = cut(
         train,
@@ -57,6 +58,13 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
       );
       const departure = calls?.[0]?.departure;
       if (!calls || departure === undefined || localDate(departure, from.timeZone) !== date) continue;
+      // The parts of a train that splits later on are the same train up to there.
+      const run = JSON.stringify([
+        train.serviceName,
+        ...calls.map((call, i) => [call.stop.name, i > 0 && call.arrival, i < calls.length - 1 && call.departure]),
+      ]);
+      if (runs.has(run)) continue;
+      runs.add(run);
       found.push({
         id: train.id,
         journey: {
