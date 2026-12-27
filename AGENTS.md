@@ -34,7 +34,6 @@ other transport modes later.
 9. **Respect services.** Do not scrape, work around blocks, or depend on demo servers.
 10. **Keep it simple.** Prefer the plain solution a new contributor can follow. Add complexity only for
     a problem we have actually met.
-
 11. **Keep folders clear.** App code goes in its module in `src`, one-off tests in `experiments`, configuration next to
     the code it configures. Do not add files to the root unless a tool requires it. Update the folder table in
     `README.md` when a folder is added.
@@ -62,6 +61,8 @@ and keeps the overview.
 - `npm run dev` starts the API and the page, on http://127.0.0.1:5173.
 - `npx vite experiments/export-4k` starts the 4K export test, on http://127.0.0.1:5174.
 - `npm run check` runs every check: lint, types, tests, build. `npm run format` fixes formatting.
+- `scripts/rail-network.sh` prepares the local rail network, once. `npm run check:routes` then checks the reference
+  routes on it: run it whenever `src/modes/rail` changes.
 - `node scripts/snapshot.mjs [source-id ...]` saves the current timetables to `data/snapshots`.
   Sources are listed in `scripts/sources.json`. `--missing` skips those already fetched today.
 - `scripts/daily-snapshot.sh install | uninstall | status` manages the daily background job (macOS).

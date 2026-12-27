@@ -34,8 +34,9 @@ Router times leave out stops, acceleration and braking: use them to compare path
 Not proven: that TGV 8805 took the Le Mans bypass (forced through Le Mans it needs 84 min, more than the
 timetable allows), the Avanti path between known stops, and the platform used anywhere.
 
-**Our own path finder gives the same routes.** Tested 2026-12-27 on the same map data: distances within
-0.1 km, never more than about 140 m from the OpenRailRouting path, no false reversals, under 0.2 s per route.
+**Our own path finder gives the same routes.** Checked 2026-12-27 on the same map data with `npm run check:routes`:
+distances within 0.1 km, never more than 114 m from the OpenRailRouting path, 0.3 to 1.5 s per route. The check also
+covers London – Edinburgh, and Lyon – Marseille St-Charles – Nice, where the train reverses.
 It treats a station as any track nearby, because station coordinates do not identify a track: at Crewe,
 using the nearest one had forced two false reversals.
 

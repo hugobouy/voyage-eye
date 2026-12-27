@@ -22,10 +22,11 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 | Folder | Contents |
 |---|---|
 | `src/core` | The common model: journeys, stops, paths. No trains, feeds or interface |
+| `src/modes` | What is specific to a kind of transport. `rail` finds the line a train follows |
 | `src/server` | The local API |
 | `src/web` | The interface, in the browser |
 | `experiments` | Small tests that answer one question. Not part of the app |
-| `scripts` | Saving the timetables every day |
+| `scripts` | Saving the timetables every day, preparing rail data and checking routes |
 | `docs` | Decisions, plans, sources and design |
 | `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
 
