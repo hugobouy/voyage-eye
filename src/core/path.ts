@@ -6,10 +6,12 @@ export interface Path {
   /** Metres. */
   distance: number;
   /**
-   * For each call and via point, in travel order, the index in `line` where the train is there. Never decreases.
+   * For each call and via point, in travel order, the index in `line` where the traveller is there. Never decreases.
    * Via points come between their two calls.
    */
   passes: number[];
+  /** The line only joins the points: the real route is not known. Missing when the line follows known tracks. */
+  isIndicative?: boolean;
 }
 
 /** A point the path must pass between `calls[afterCall]` and the next call. */
