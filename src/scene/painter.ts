@@ -2,7 +2,16 @@ import { type Column, DISTANCE, layoutColumn, MARGIN } from './column.ts';
 import { type Dashes, dashesAt } from './dashes.ts';
 import { fontOf } from './fonts.ts';
 import { ICON_GRID, ICONS } from './icons.ts';
-import { besideColumn, COLUMN_FADE, chooseTowns, type Label, placeStops, screenBox, type Town } from './labels.ts';
+import {
+  besideColumn,
+  COLUMN_FADE,
+  chooseTowns,
+  type Label,
+  placeStops,
+  screenBox,
+  type Town,
+  VEHICLE_RADIUS,
+} from './labels.ts';
 import { LOOKS, type Look } from './looks.ts';
 import { type Point, SCENE_WIDTH, scaleAt, toScreen, toWorld, type View } from './mercator.ts';
 import type { VideoProject } from './project.ts';
@@ -14,7 +23,7 @@ import { metresAt, stopOpacity, textOpacities } from './timeline.ts';
 const LINE_WIDTH = { ahead: 5, travelled: 10 };
 const DOT = { town: 4, passed: 8, end: 11 };
 /** The moving dot, with the icon of the type of transport. */
-const VEHICLE = { radius: 31, icon: 43 };
+const VEHICLE = { radius: VEHICLE_RADIUS, icon: 43 };
 const HALO_WIDTH = 9;
 const CREDIT_STYLE: TextStyle = { size: 24, weight: 400 };
 /** Above the controls of the YouTube player. */

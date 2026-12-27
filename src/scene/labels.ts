@@ -17,6 +17,10 @@ const LINE_HEIGHT = 1.1;
  */
 const END_GAP = { x: 48, y: 31 };
 const PASSED_STOP_GAP = { x: 26, y: 26 };
+/** Of the moving dot with the icon. */
+export const VEHICLE_RADIUS = 31;
+/** Around the centre of the icon, with its edge and a little space. */
+const ICON_ROOM = VEHICLE_RADIUS + 5;
 const TOWN_GAP = 12;
 /** Free space around the name of a town. */
 const TOWN_PADDING = 14;
@@ -96,6 +100,8 @@ function placeStop(
     const { x, y } = toScreen(finalView, point);
     return { x: x - dot.x, y: y - dot.y };
   });
+  // An end keeps clear of its own icon with its gap.
+  const icons = iconAreas(route, finalView).filter((icon) => !stop.isEnd || !contains(icon, dot));
   const areas = others.map((other) => screenBox(withDot(other.box), toScreen(finalView, other.position)));
 
   let best: { label: Label; cost: number } | undefined;
@@ -115,10 +121,12 @@ function placeStop(
   for (const label of candidates) {
     const area = screenBox(withDot(label.box), dot);
     const isBlocked = !isInFrame(area, columnRight) || areas.some((other) => overlap(area, other));
+    const isUnderIcon = icons.some((icon) => overlap(area, icon));
     const onRoute = scales.map((scale) => lengthInside(fromDot, label.box, scale));
-    if (!stop.isEnd && (isBlocked || onRoute[0])) continue;
+    if (!stop.isEnd && (isBlocked || isUnderIcon || onRoute[0])) continue;
     // The ends always have a name, in the least bad place.
-    const cost = (isBlocked ? 10_000 : 0) + onRoute.reduce((sum, length) => sum + length, 0);
+    const cost =
+      (isBlocked ? 10_000 : 0) + (isUnderIcon ? 5_000 : 0) + onRoute.reduce((sum, length) => sum + length, 0);
     if (!best || cost < best.cost) best = { label, cost };
   }
   return best?.label;
@@ -156,7 +164,10 @@ export function chooseTowns(
   { finalView, route, columnRight, measure }: Surroundings,
 ): Label[] {
   const line = route.map((point) => toScreen(finalView, point));
-  const taken = stopLabels.map(({ box, position }) => screenBox(withDot(box), toScreen(finalView, position)));
+  const taken = [
+    ...iconAreas(route, finalView),
+    ...stopLabels.map(({ box, position }) => screenBox(withDot(box), toScreen(finalView, position))),
+  ];
   const named = stopNames.map(asWords);
   const chosen: Label[] = [];
   for (const town of [...towns].sort(byImportance)) {
@@ -173,6 +184,12 @@ export function chooseTowns(
     chosen.push({ lines: [town.name], style: TOWN_STYLE, position: town.position, align: 'center', box });
   }
   return chosen;
+}
+
+/** Where the icon stands at first and at the end. */
+function iconAreas(route: Point[], finalView: View): Box[] {
+  const room = { left: -ICON_ROOM, top: -ICON_ROOM, right: ICON_ROOM, bottom: ICON_ROOM };
+  return [...route.slice(0, 1), ...route.slice(-1)].map((end) => screenBox(room, toScreen(finalView, end)));
 }
 
 function byImportance(a: Town, b: Town): number {
@@ -215,6 +232,9 @@ const grow = ({ left, top, right, bottom }: Box, by: number): Box => ({
 
 const overlap = (a: Box, b: Box): boolean =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const contains = ({ left, top, right, bottom }: Box, { x, y }: Point): boolean =>
+  x > left && x < right && y > top && y < bottom;
 
 const isInFrame = ({ left, top, right, bottom }: Box, columnRight: number): boolean =>
   left >= columnRight + COLUMN_FADE &&
