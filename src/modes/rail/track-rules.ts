@@ -15,10 +15,21 @@ const SIDING = 20;
 /** Trains do change track in the middle of a journey, so crossovers cost less than sidings. */
 const CROSSOVER = 60;
 
-/** Standard gauge railways, without yards: trams, metros and narrow gauge lines are other networks. */
-export function isUsableTrack(tags: Tags): boolean {
-  const standardGauge = !tags.gauge || tags.gauge.includes('1435');
-  return tags.railway === 'rail' && standardGauge && tags.service !== 'yard';
+/** Distance between the rails: 1435 mm, or 1668 mm on the conventional lines of Spain. */
+export type Gauge = 'standard' | 'iberian';
+
+/**
+ * The gauges of the trains that can use a track: both where it has three rails or where the map does not tell, none where
+ * it is not for our trains.
+ *
+ * Trams, metros and narrow gauge lines are other networks, and yards only offer false short cuts.
+ */
+export function trackGauges({ railway, service, gauge = '1435;1668' }: Tags): Gauge[] {
+  if (railway !== 'rail' || service === 'yard') return [];
+  const gauges: Gauge[] = [];
+  if (gauge.includes('1435')) gauges.push('standard');
+  if (gauge.includes('1668')) gauges.push('iberian');
+  return gauges;
 }
 
 /** km/h */

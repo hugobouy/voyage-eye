@@ -25,6 +25,15 @@ test('finds paths on the railway of a file', async () => {
   ]);
 });
 
+test('knows from the file where trains change gauge', async () => {
+  const ways = 'w1 Tgauge=1435,railway=rail Nn1x0y0,n2x0.01y0\nw2 Tgauge=1668,railway=rail Nn2x0.01y0,n3x0.02y0\n';
+  const ends = [callAt([0, 0]), callAt([0.02, 0])];
+  const finder = await loadRailPathFinder(fileWith('changer.opl', `n2 Trailway=gauge_conversion\n${ways}`));
+  expect((await finder.find(ends)).line.at(-1)).toEqual([0.02, 0]);
+  const without = await loadRailPathFinder(fileWith('no-changer.opl', ways));
+  await expect(without.find(ends)).rejects.toThrow('No connection');
+});
+
 test('rejects when the file is missing or has no railway', async () => {
   await expect(loadRailPathFinder(join(folder, 'missing.opl'))).rejects.toThrow('ENOENT');
   await expect(loadRailPathFinder(fileWith('empty.opl', ''))).rejects.toThrow('No railway');

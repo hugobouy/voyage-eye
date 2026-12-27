@@ -112,8 +112,16 @@ past snapshots. Reconsider it if importing NeTEx proves painful.
 3. A station means any piece of track that ends within 500 m of its point, closer ones preferred. No platform is
    chosen (D7).
 4. At a stop the train continues, or reverses at a high cost, as at a terminus.
-
 5. The tracks are chosen for the journey as a whole, not stop by stop.
+
+**Gauge.** Spain has two networks: 1668 mm for conventional lines, 1435 mm for most high-speed ones. The path finder keeps
+them apart. A track with three rails exists once in each network, so sharing it does not let a train change. The
+networks only join at the gauge changers that trains such as the Alvia drive through, which OpenStreetMap marks with
+`railway=gauge_conversion` (30 in Spain). A track without a gauge in the map belongs to both. Metre gauge lines are left out.
+
+**Data.** `scripts/rail-network.sh` downloads the regions listed at its top, one at a time, and writes `data/rail/ways.opl`:
+only the tracks trains can use, only the tags the path finder reads, and the gauge changers. Seven regions make 137 MB,
+loaded in about 4 s with 1.4 GB of memory (2026-12-27).
 
 The user corrects a wrong path with via points: same 500 m rule, but the train cannot reverse there. They are saved with
 the journey. The page only lets the user place them from zoom 9, because 500 m is too small to aim at further out.
