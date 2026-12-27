@@ -1,0 +1,4 @@
+id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;same_as;atoc_id;trenord_id;info:en
+1;Lille Flandres;87286005;50.6364;3.0708;;FR;Europe/Paris;f;;;;
+2;Lens;87345009;50.4269;2.8289;;FR;Europe/Paris;f;;;;
+3;Lens;88811900;50.5575;3.9025;;BE;Europe/Brussels;f;;;;

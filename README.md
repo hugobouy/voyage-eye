@@ -29,6 +29,7 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 | `src/scene` | What the video shows: draws any frame of it |
 | `src/export` | Turns the frames into an MP4 file |
 | `src/web` | The interface, in the browser |
+| `tests` | The browser test of the main path. The other tests are next to the code they check |
 | `experiments` | Small tests that answer one question. Not part of the app |
 | `scripts` | Saving the timetables every day, preparing rail data and checking routes |
 | `docs` | Decisions, plans, sources and design |

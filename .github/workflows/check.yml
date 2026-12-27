@@ -15,4 +15,10 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # Downloads nothing when the browser is in the cache.
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run check

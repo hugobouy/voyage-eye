@@ -16,7 +16,8 @@
     "format": "biome check --write",
     "types": "tsc --build",
     "test": "vitest run --dir src",
-    "check": "node scripts/check-node.mjs && npm run lint && npm run types && npm test && npm run build",
+    "test:browser": "playwright test --config tests",
+    "check": "node scripts/check-node.mjs && npm run lint && npm run types && npm test && npm run build && npm run test:browser",
     "check:routes": "node scripts/check-routes.ts"
   },
   "dependencies": {
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
