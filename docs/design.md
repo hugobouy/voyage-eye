@@ -39,11 +39,25 @@ This is what viewers see, so it deserves real design work rather than a UI kit.
 - Fonts under an open licence (SIL OFL) so exports and the repository are both clear.
 - No operator logos: they are trademarks. Use names in text.
 
-### First style: Atlas
+### Looks
 
-Chosen by the owner on 2026-12-27 from three sketches (Light, Night, Atlas).
+The user picks one next to the title names. Only the colours and what the map shows change: camera, texts and layout are the
+same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from renders of a real route.
 
-- Cream land, blue-green sea, deep red line. IBM Plex Sans. Colours are in `src/scene/colours.ts`.
+| Look | Map | Route |
+|---|---|---|
+| Atlas (default) | Cream land, blue-green sea | Deep red |
+| Countryside | Green land, grey cities, blue rivers, white glaciers | Red |
+| Night | Dark land, cities like lights | Yellow |
+| Paper | Almost white, pale grey cities | Red |
+| Blueprint | Deep blue, light blue cities | Yellow |
+
+- Woods, farmland and grass fade out as the camera pulls back, because the map has almost none of them below zoom 7.
+- Every text must have a contrast of at least 3 with land and water. A test checks it.
+
+### In every look
+
+- IBM Plex Sans.
 - 8 seconds. The camera starts close on the departure, follows the train while pulling back, and ends on the whole route.
 - Texts on the left third, the route on the right.
 - Few town names, chosen once for the final view, so that none appears or disappears by itself.

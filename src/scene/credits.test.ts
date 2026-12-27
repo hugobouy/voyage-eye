@@ -8,6 +8,7 @@ const creditsFor = (provenance: Provenance) =>
     path: { line: [], distance: 430_000, passes: [] },
     from: 'Paris',
     to: 'Lyon',
+    look: 'atlas',
   });
 
 test('credits the timetable, when the journey comes from one', () => {

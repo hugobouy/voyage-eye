@@ -11,24 +11,30 @@ const journey: Journey = {
   provenance: { kind: 'manual', sourceId: 'manual' },
 };
 
+const look = 'night';
+
 describe('file name', () => {
-  it('gives the date, the operator and both names', () => {
-    expect(videoFileName(journey, 'Paris', 'London')).toBe('2026-12-17-eurostar-paris-london.mp4');
+  it('gives the date, the operator, both names and the look', () => {
+    expect(videoFileName({ journey, from: 'Paris', to: 'London', look })).toBe(
+      '2026-12-17-eurostar-paris-london-night.mp4',
+    );
   });
 
   it('uses the train when the operator is unknown', () => {
     const { operator, ...withoutOperator } = journey;
-    expect(videoFileName(withoutOperator, 'Paris', 'London')).toBe('2026-12-17-eurostar-9025-paris-london.mp4');
+    expect(videoFileName({ journey: withoutOperator, from: 'Paris', to: 'London', look })).toBe(
+      '2026-12-17-eurostar-9025-paris-london-night.mp4',
+    );
   });
 
   it('keeps safe characters only', () => {
-    expect(videoFileName(journey, 'Mâcon / Sacré-Cœur ', '../Saint-Étienne: “Châteaucreux”')).toBe(
-      '2026-12-17-eurostar-macon-sacre-coeur-saint-etienne-chateaucreux.mp4',
+    expect(videoFileName({ journey, from: 'Mâcon / Sacré-Cœur ', to: '../Saint-Étienne: “Châteaucreux”', look })).toBe(
+      '2026-12-17-eurostar-macon-sacre-coeur-saint-etienne-chateaucreux-night.mp4',
     );
   });
 
   it('leaves out a name without any safe character', () => {
-    expect(videoFileName(journey, 'Москва', 'Paris')).toBe('2026-12-17-eurostar-paris.mp4');
+    expect(videoFileName({ journey, from: 'Москва', to: 'Paris', look })).toBe('2026-12-17-eurostar-paris-night.mp4');
   });
 });
 

@@ -1,7 +1,7 @@
-import { COLOURS } from './colours.ts';
 import { type Column, DISTANCE, layoutColumn, MARGIN } from './column.ts';
 import { fontOf } from './fonts.ts';
 import { besideColumn, COLUMN_FADE, chooseTowns, type Label, placeStops, screenBox, type Town } from './labels.ts';
+import { LOOKS, type Look } from './looks.ts';
 import { type Point, SCENE_WIDTH, toScreen, toWorld, type View } from './mercator.ts';
 import type { VideoProject } from './project.ts';
 import { callIndexes, createRoute, travelled } from './route.ts';
@@ -11,6 +11,7 @@ import { metresAt, stopOpacity, textOpacities } from './timeline.ts';
 
 const LINE_WIDTH = { ahead: 5, travelled: 10 };
 const DOT = { town: 4, passed: 8, end: 11, train: 15 };
+const HALO_WIDTH = 9;
 const CREDIT_STYLE: TextStyle = { size: 24, weight: 400 };
 /** Above the controls of the YouTube player. */
 const CREDIT_Y = 976;
@@ -20,6 +21,7 @@ type Context = CanvasRenderingContext2D;
 /** Everything over the map: route, names and texts. Returns what draws them on one frame. */
 export function createPainter(project: VideoProject, finalView: View, towns: Town[], measure: Measure) {
   const { journey, path, from, to } = project;
+  const look = LOOKS[project.look];
   const route = createRoute(path);
   const column = layoutColumn(
     {
@@ -57,31 +59,31 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
 
     for (const town of townLabels) {
       context.globalAlpha = visibility(town);
-      paintDot(context, onScreen(town.position), DOT.town, COLOURS.name);
-      paintLabel(context, town, onScreen(town.position), COLOURS.name);
+      paintDot(context, onScreen(town.position), DOT.town, look.name);
+      paintLabel(context, town, onScreen(town.position), look.name, look.land);
     }
 
     context.globalAlpha = 1;
-    paintLine(context, route.points.map(onScreen), LINE_WIDTH.ahead, fading(context, COLOURS.routeAhead, column.right));
+    paintLine(context, route.points.map(onScreen), LINE_WIDTH.ahead, fading(context, look.routeAhead, column.right));
     const done = travelled(route, metres).map(onScreen);
-    paintLine(context, done, LINE_WIDTH.travelled, fading(context, COLOURS.route, column.right));
+    paintLine(context, done, LINE_WIDTH.travelled, fading(context, look.route, column.right));
 
     const opacities = stops.map((stop) => (stop.isEnd ? 1 : stopOpacity(stop.metres, route.distance, frame)));
     stops.forEach(({ position, isEnd }, index) => {
       const dot = onScreen(position);
       context.globalAlpha = (opacities[index] as number) * besideColumn(dot.x, column.right);
-      paintDot(context, dot, isEnd ? DOT.end : DOT.passed, COLOURS.stop, COLOURS.route);
+      paintDot(context, dot, isEnd ? DOT.end : DOT.passed, look.stop, look.route);
     });
     context.globalAlpha = 1;
-    paintDot(context, done.at(-1) as Point, DOT.train, COLOURS.route);
+    paintDot(context, done.at(-1) as Point, DOT.train, look.route);
 
     stopLabels.forEach((label, index) => {
       if (!label) return;
       context.globalAlpha = (opacities[index] as number) * visibility(label);
-      paintLabel(context, label, onScreen(label.position), COLOURS.text);
+      paintLabel(context, label, onScreen(label.position), look.text, look.land);
     });
 
-    paintColumn(context, column, distanceText(metres), textOpacities(frame));
+    paintColumn(context, column, distanceText(metres), textOpacities(frame), look);
   };
 }
 
@@ -113,14 +115,20 @@ function paintDot(context: Context, { x, y }: Point, radius: number, colour: str
   context.stroke();
 }
 
-function paintLabel(context: Context, { lines, style, align, box }: Label, dot: Point, colour: string) {
+function paintLabel(
+  context: Context,
+  { lines, style, align, box }: Label,
+  dot: Point,
+  colour: string,
+  haloColour: string,
+) {
   const { left, top, right, bottom } = screenBox(box, dot);
   const x = { left, center: (left + right) / 2, right }[align];
   const lineHeight = (bottom - top) / lines.length;
   context.textAlign = align;
   lines.forEach((line, index) => {
     // Capitals are centred on the height of the line.
-    paintText(context, line, x, top + (index + 0.5) * lineHeight + 0.35 * style.size, style, colour, 9);
+    paintText(context, line, x, top + (index + 0.5) * lineHeight + 0.35 * style.size, style, colour, haloColour);
   });
   context.textAlign = 'left';
 }
@@ -130,15 +138,16 @@ function paintColumn(
   { title, details, distanceY }: Column,
   distance: string,
   opacities: ReturnType<typeof textOpacities>,
+  look: Look,
 ) {
   context.globalAlpha = opacities.title;
-  for (const { text, y } of title.lines) paintText(context, text, MARGIN, y, title.style, COLOURS.text);
+  for (const { text, y } of title.lines) paintText(context, text, MARGIN, y, title.style, look.text);
   context.globalAlpha = opacities.details;
-  for (const { text, y } of details.lines) paintText(context, text, MARGIN, y, details.style, COLOURS.softText);
+  for (const { text, y } of details.lines) paintText(context, text, MARGIN, y, details.style, look.softText);
   context.globalAlpha = opacities.distance;
-  paintText(context, distance, MARGIN, distanceY, DISTANCE, COLOURS.route);
+  paintText(context, distance, MARGIN, distanceY, DISTANCE, look.route);
   context.globalAlpha = 1;
-  paintText(context, CREDIT, MARGIN, CREDIT_Y, CREDIT_STYLE, COLOURS.softText);
+  paintText(context, CREDIT, MARGIN, CREDIT_Y, CREDIT_STYLE, look.softText);
 }
 
 function paintText(
@@ -148,13 +157,14 @@ function paintText(
   y: number,
   style: TextStyle,
   colour: string,
-  haloWidth = 0,
+  /** For text over the map: a thin edge in this colour. */
+  haloColour?: string,
 ) {
   context.font = fontOf(style);
-  if (haloWidth > 0) {
-    context.lineWidth = haloWidth;
+  if (haloColour) {
+    context.lineWidth = HALO_WIDTH;
     context.lineJoin = 'round';
-    context.strokeStyle = COLOURS.land;
+    context.strokeStyle = haloColour;
     context.strokeText(text, x, y);
   }
   context.fillStyle = colour;

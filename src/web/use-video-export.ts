@@ -71,7 +71,7 @@ export function useVideoExport() {
         onProgress: (done) => show({ status: 'working', percent: Math.floor((100 * done) / FRAME_COUNT) }),
         signal,
       });
-      const fileName = videoFileName(project.journey, project.from, project.to);
+      const fileName = videoFileName(project);
       download(file, fileName);
       show({ status: 'done', fileName });
     } catch (error) {

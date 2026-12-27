@@ -1,14 +1,14 @@
 import { type ErrorEvent, Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { atlasStyle } from './base-map-style.ts';
+import { mapStyle, SOURCE } from './base-map-style.ts';
 import type { Town } from './labels.ts';
+import type { Look } from './looks.ts';
 import { SCENE_HEIGHT, SCENE_WIDTH, toLngLat, toWorld, type View } from './mercator.ts';
 
 // Vite moves MapLibre's files, so MapLibre cannot find its worker by itself.
 setWorkerUrl(workerUrl);
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
-const SOURCE = 'openmaptiles';
 
 const TIME_LIMIT = 30_000;
 /** Tiles that failed are asked for again, this many times for one frame. */
@@ -20,7 +20,7 @@ type TileId = { x: number; y: number; z: number };
 export type BaseMap = Awaited<ReturnType<typeof createBaseMap>>;
 
 /** The map under the drawing. `width` is in real pixels: the same picture is drawn finer or coarser. */
-export async function createBaseMap(firstView: View, width: number) {
+export async function createBaseMap(firstView: View, width: number, look: Look) {
   // MapLibre needs an element with a size; this one stays off screen.
   const container = document.createElement('div');
   container.style.cssText = `position: absolute; left: -10000px; width: ${SCENE_WIDTH}px; height: ${SCENE_HEIGHT}px`;
@@ -29,7 +29,7 @@ export async function createBaseMap(firstView: View, width: number) {
   const map = new MapLibreMap({
     container,
     style: STYLE_URL,
-    transformStyle: (_, style) => atlasStyle(style),
+    transformStyle: (_, style) => mapStyle(style, look),
     ...cameraOf(firstView),
     pixelRatio: width / SCENE_WIDTH,
     interactive: false,

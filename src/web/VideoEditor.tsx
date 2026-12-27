@@ -1,8 +1,9 @@
-import { Column, FormGroup, Stack, TextInput } from '@carbon/react';
+import { Column, FormGroup, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
 import type { Path } from '../core/path.ts';
 import { credits } from '../scene/credits.ts';
+import { DEFAULT_LOOK, LOOKS, type LookId } from '../scene/looks.ts';
 import type { VideoProject } from '../scene/project.ts';
 import { CreditsPanel } from './CreditsPanel.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
@@ -18,14 +19,15 @@ const TO_ID = 'video-to';
 export function VideoEditor({ journey, path }: { journey: SavedJourney; path: Path }) {
   const [from, setFrom] = useState(journey.calls.at(0)?.station.name ?? '');
   const [to, setTo] = useState(journey.calls.at(-1)?.station.name ?? '');
+  const [look, setLook] = useState<LookId>(DEFAULT_LOOK);
   const fromError = nameError(from);
   const toError = nameError(to);
   const isValid = !fromError && !toError;
 
   const [fromName, toName] = [from.trim(), to.trim()];
   const project = useMemo<VideoProject>(
-    () => ({ journey, path, from: fromName, to: toName }),
-    [journey, path, fromName, toName],
+    () => ({ journey, path, from: fromName, to: toName, look }),
+    [journey, path, fromName, toName, look],
   );
   const previewProject = useSettled(project, isValid);
 
@@ -77,6 +79,18 @@ export function VideoEditor({ journey, path }: { journey: SavedJourney; path: Pa
               />
             </Stack>
           </FormGroup>
+          <RadioButtonGroup
+            legendText="Look"
+            name="video-look"
+            orientation="vertical"
+            valueSelected={look}
+            onChange={(value) => setLook(value as LookId)}
+            disabled={isExporting}
+          >
+            {Object.entries(LOOKS).map(([id, { label }]) => (
+              <RadioButton key={id} id={`video-look-${id}`} value={id} labelText={label} />
+            ))}
+          </RadioButtonGroup>
           <ExportPanel state={state} onExport={exportVideo} onCancel={cancel} />
           <CreditsPanel text={credits(project)} />
         </Stack>
