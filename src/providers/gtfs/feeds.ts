@@ -32,16 +32,33 @@ const SNCF_KINDS: Record<string, string> = {
 };
 const SNCF_STOP = /^StopPoint:OCE(.+)-(\d{7})\d$/;
 
-const RENFE_KINDS: Record<string, string> = { 'AVE Euromed': 'Euromed', AVANT: 'Avant', 'AVANT EXP': 'Avant' };
+/** Until November 2026 Renfe used other names, with several kinds of regional train. */
+const RENFE_KINDS: Record<string, string> = {
+  'AVE Euromed': 'Euromed',
+  EUROMED: 'Euromed',
+  'AVE INT': 'AVE',
+  AVANT: 'Avant',
+  'AVANT EXP': 'Avant',
+  ALVIA: 'Alvia',
+  MD: 'Media Distancia',
+  REGIONAL: 'Regional',
+  'REG.EXP.': 'Regional Exprés',
+  PROXIMDAD: 'Proximidad',
+  TRENCELTA: 'Tren Celta',
+  CERCANIAS: 'Cercanías',
+};
 const RENFE_PORTUGAL = new Set(['22402', '94021', '94033', '94346', '96122']);
 
 /** Both Renfe feeds have the same format. */
 const RENFE: Pick<Feed, 'describe' | 'uic'> = {
   // Train numbers are filled up with zeros: "03142".
-  describe: ({ routeName, shortName }) => ({
-    serviceName: `${RENFE_KINDS[routeName] ?? routeName} ${shortName.replace(/^0+/, '')}`.trim(),
-    operator: 'Renfe',
-  }),
+  describe: ({ routeName, shortName }) =>
+    routeName === 'Bus'
+      ? undefined
+      : {
+          serviceName: `${RENFE_KINDS[routeName] ?? routeName} ${shortName.replace(/^0+/, '')}`.trim(),
+          operator: 'Renfe',
+        },
   // The ids are the national codes of Spain, except for numbers Renfe made up: 87 for stations in France, 99 for the
   // stops of tourist trains, and those in Portugal. Without a code, the position tells.
   uic: ({ id }) => (/^(87|99)/.test(id) || RENFE_PORTUGAL.has(id) ? undefined : `71${id}`),
@@ -82,8 +99,9 @@ export const FEEDS: Feed[] = [
   {
     id: 'es-renfe',
     name: 'Renfe',
+    // The older copies come from the Spanish national access point, whose licence asks for the last part.
     credit:
-      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia',
+      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies until 4 December 2026: Powered by MITRAMS, https://nap.transportes.gob.es)',
     ...RENFE,
   },
   {
