@@ -7,8 +7,8 @@ import {
   type PathPointRef,
   type ViaPoint,
 } from '../../core/path.ts';
-import { isBackwards, nodeAt, type RailNetwork, type Run, trackOf } from './network.ts';
-import { findRuns, nodesNear } from './search.ts';
+import { isBackwards, nodeAt, type RailNetwork, trackOf } from './network.ts';
+import { type FoundRuns, findRuns, nodesNear } from './search.ts';
 
 interface Point {
   ref: PathPointRef;
@@ -32,7 +32,7 @@ export function createRailPathFinder(network: RailNetwork): PathFinder {
         const to = points[result.failedLeg + 1] as Point;
         throw new PathNotFoundError({ reason: 'no-connection', from: from.ref, to: to.ref });
       }
-      return toPath(network, result.start, result.runs);
+      return toPath(network, result);
     },
   };
 }
@@ -56,15 +56,18 @@ function pointsInOrder(calls: Call[], via: ViaPoint[]): Point[] {
   ]);
 }
 
-function toPath(network: RailNetwork, start: number, runs: Run[]): Path {
+function toPath(network: RailNetwork, { start, runs, runsDone }: FoundRuns): Path {
   const line: LngLat[] = [nodeAt(network, start).position];
+  // The index in `line` where the train is after each number of runs.
+  const indexAfter = [0];
   let distance = 0;
   for (const run of runs) {
     const track = trackOf(network, run);
     const points = isBackwards(run) ? track.line.toReversed() : track.line;
     // Each run starts where the previous one ended: do not repeat that point.
     line.push(...points.slice(1));
+    indexAfter.push(line.length - 1);
     distance += track.length;
   }
-  return { line, distance };
+  return { line, distance, passes: runsDone.map((count) => indexAfter[count] as number) };
 }

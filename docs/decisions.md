@@ -36,6 +36,7 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Few, fast tests that arrive with the code they protect; heavier checks run locally (was P10). See `CONTRIBUTING.md` | 2026-12-27 |
 | Station names and positions come from the Trainline list, at a fixed version, downloaded once when the server first starts | 2026-12-27 |
 | Hand-entered journeys carry no times (D2) | 2026-12-27 |
+| Via points are saved with the journey. The path is calculated each time, not stored, so better rail data improves old journeys | 2026-12-27 |
 
 ## Open
 

@@ -10,9 +10,11 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `POST /api/journeys` with `NewJourney` | `201` and the `SavedJourney` |
 | `GET /api/journeys/:id` | The `SavedJourney` |
 | `DELETE /api/journeys/:id` | `204` |
+| `PUT /api/journeys/:id/via` with `NewViaPoints` | The `SavedJourney`. Replaces all its via points, without checking that a route exists |
+| `GET /api/journeys/:id/path` | The `Path`: line, distance, and where each stop and via point is on the line |
 
 A journey has 2 to 100 stations, never the same twice in a row. `serviceName` and `operator` have at most 100
-characters.
+characters. It has at most 50 via points, each between two of its calls (`afterCall`). They are kept in travel order.
 
 Errors are `ApiError` with a `code`:
 
@@ -21,9 +23,13 @@ Errors are `ApiError` with a `code`:
 | 400 | `invalid-request` | `field` names what to correct |
 | 403 | `forbidden` | Called by another name than `127.0.0.1` or `localhost` |
 | 404 | `not-found` | No such journey, or no such address |
+| 422 | `path-not-found` | No railway near a point, or no way between two points. `failure` says which |
 | 503 | `stations-unavailable` | The station list could not be downloaded. The next request tries again |
+| 503 | `rail-network-unavailable` | `data/rail/ways.opl` is missing, cannot be read or has no railway in it. The next request tries again |
 | 500 | `internal` | A mistake in the server. Details are in its log, not in the answer |
 
 The server downloads the station list (16 MB) when it first starts. A search made meanwhile waits for it.
+The rail network is loaded at the first `path` request, which then takes several seconds. Paths are not stored: they are
+calculated from the journey and its via points each time.
 A saved journey keeps its own copy of each station's name, position and time zone, so a later station list does not
 change it.

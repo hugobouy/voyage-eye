@@ -16,7 +16,10 @@ import { formatDate, localDate } from './journey-text.ts';
 import { StationList } from './StationList.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
-const failureMessages: Record<FailureCode, string> = {
+/** Saving a journey does not look for its route, so it never gives the two errors about routes. */
+type SaveFailureCode = Exclude<FailureCode, 'path-not-found' | 'rail-network-unavailable'>;
+
+const failureMessages: Record<SaveFailureCode, string> = {
   'invalid-request': 'The local server did not accept this journey. Check what you entered.',
   forbidden: 'Open this page at http://127.0.0.1:5173 and try again.',
   'not-found': 'The local server is of another version than this page. Restart Voyage Eye.',
@@ -70,7 +73,7 @@ export function JourneyForm({ onSaved }: { onSaved: () => void }) {
       const refused = error instanceof ApiFailure ? errorsFromServer(form, error.field) : {};
       showErrors(refused);
       if (Object.keys(refused).length === 0) {
-        setOutcome({ kind: 'failed', message: failureMessages[failureCode(error)] });
+        setOutcome({ kind: 'failed', message: failureMessages[failureCode(error) as SaveFailureCode] });
       }
     } finally {
       saveLock.current = false;

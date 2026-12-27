@@ -1,4 +1,5 @@
 import type { Journey, StationRef } from './journey.ts';
+import type { PathFailure, ViaPoint } from './path.ts';
 
 // What server and web exchange over HTTP. Described in docs/api.md.
 
@@ -19,9 +20,23 @@ export interface NewJourney {
 
 export interface SavedJourney extends Journey {
   id: string;
+  /** Points added by the user to correct the route, in travel order. */
+  via: ViaPoint[];
 }
 
-export type ApiErrorCode = 'invalid-request' | 'forbidden' | 'not-found' | 'stations-unavailable' | 'internal';
+/** Replaces all via points of a journey. */
+export interface NewViaPoints {
+  via: ViaPoint[];
+}
+
+export type ApiErrorCode =
+  | 'invalid-request'
+  | 'forbidden'
+  | 'not-found'
+  | 'path-not-found'
+  | 'stations-unavailable'
+  | 'rail-network-unavailable'
+  | 'internal';
 
 export interface ApiError {
   error: {
@@ -30,5 +45,7 @@ export interface ApiError {
     message: string;
     /** The field of the request at fault, for example "serviceDate". */
     field?: string;
+    /** Only with "path-not-found": which stop or via point is at fault. */
+    failure?: PathFailure;
   };
 }

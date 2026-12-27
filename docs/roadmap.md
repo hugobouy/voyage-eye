@@ -23,7 +23,7 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 - [x] Short test of 4K 60 fps export in the browser, before building on it
 - [x] Path finder in TypeScript, tested on the reference routes
 - [x] Manual journey entry
-- [ ] Route on the map, with via points to correct it
+- [x] Route on the map, with via points to correct it
 - [ ] Search by stations and date, then choose a train
 - [ ] One video style, with preview, 4K 60 fps export and credits
 

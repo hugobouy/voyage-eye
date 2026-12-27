@@ -1,8 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { SavedJourney, Station } from '../core/api.ts';
+import { type Path, type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { ListedStation } from '../core/station-list.ts';
 import { createApp } from './app.ts';
 import { openJourneyStore } from './journey-store.ts';
+import { createLazyPathFinder } from './lazy-path-finder.ts';
 import { createStationDirectory } from './station-directory.ts';
 
 const station = (id: string, name: string): Station => ({
@@ -16,16 +18,26 @@ const paris = station('t:1', 'Paris Gare de Lyon');
 const marseille = station('t:2', 'Marseille St-Charles');
 const list: ListedStation[] = [paris, marseille].map((s) => ({ station: s, aliases: [] }));
 
-function setUp(load: () => Promise<ListedStation[]> = async () => list) {
+const path: Path = { line: [paris.position, marseille.position], distance: 750_000, passes: [0, 1] };
+const finder: PathFinder = { find: async () => path };
+
+function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPaths = async () => finder) {
   const journeys = openJourneyStore(':memory:');
-  const app = createApp({ stations: createStationDirectory(load), journeys });
+  const app = createApp({ stations: createStationDirectory(load), journeys, paths: createLazyPathFinder(loadPaths) });
   const post = (body: unknown, contentType = 'application/json') =>
     app.request('/api/journeys', {
       method: 'POST',
       headers: { 'content-type': contentType },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     });
-  return { app, journeys, post };
+  const putVia = (id: string, body: unknown) =>
+    app.request(`/api/journeys/${id}/via`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const create = async () => (await (await post(valid)).json()) as SavedJourney;
+  return { app, journeys, post, putVia, create };
 }
 
 const valid = { serviceDate: '2026-05-01', serviceName: 'TGV INOUI 6607', stationIds: ['t:1', 't:2'] };
@@ -80,6 +92,7 @@ test('creates, lists, reads and deletes a journey', async () => {
     serviceDate: '2026-05-01',
     calls: [{ station: parisRef }, { station: marseilleRef }],
     provenance: { kind: 'manual', sourceId: 'manual' },
+    via: [],
   });
 
   const address = `/api/journeys/${journey.id}`;
@@ -136,11 +149,100 @@ test.each([
   expect(journeys.list()).toEqual([]);
 });
 
+test('replaces the via points of a journey, in travel order and without unknown fields', async () => {
+  const { app, journeys, post, putVia } = setUp();
+  const created = await post({ ...valid, stationIds: ['t:1', 't:2', 't:1'] });
+  const journey = (await created.json()) as SavedJourney;
+  const [a, b, c] = [
+    { position: [5, 43], afterCall: 1 },
+    { position: [3, 48], afterCall: 0 },
+    { position: [4, 47], afterCall: 0 },
+  ];
+  const response = await putVia(journey.id, { via: [a, { ...b, note: 'x' }, c] });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ ...journey, via: [b, c, a] });
+  expect(journeys.get(journey.id)).toEqual({ ...journey, via: [b, c, a] });
+
+  expect(await (await putVia(journey.id, { via: [] })).json()).toEqual(journey);
+  expect(await (await app.request(`/api/journeys/${journey.id}`)).json()).toEqual(journey);
+});
+
+const point = { position: [3, 48], afterCall: 0 };
+test.each([
+  ['no list', undefined],
+  ['more than 50 points', Array(51).fill(point)],
+  ['null as a point', [null]],
+  ['no position', [{ afterCall: 0 }]],
+  ['one coordinate', [{ ...point, position: [3] }]],
+  ['three coordinates', [{ ...point, position: [3, 48, 100] }]],
+  ['text coordinates', [{ ...point, position: ['3', '48'] }]],
+  ['a longitude out of range', [{ ...point, position: [180.1, 48] }]],
+  ['a latitude out of range', [{ ...point, position: [3, -90.1] }]],
+  ['no afterCall', [{ position: [3, 48] }]],
+  ['a negative afterCall', [{ ...point, afterCall: -1 }]],
+  ['a fractional afterCall', [{ ...point, afterCall: 0.5 }]],
+  ['the last call as afterCall', [{ ...point, afterCall: 1 }]],
+])('refuses via points with %s', async (_, via) => {
+  const { journeys, putVia, create } = setUp();
+  const journey = await create();
+  const response = await putVia(journey.id, { via });
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: { code: 'invalid-request', field: 'via' } });
+  expect(journeys.get(journey.id)).toEqual(journey);
+});
+
+test('gives the path through the calls and via points of a journey', async () => {
+  const find = vi.fn(finder.find);
+  const { app, putVia, create } = setUp(undefined, async () => ({ find }));
+  const { id, calls } = await create();
+  await putVia(id, { via: [point] });
+  const response = await app.request(`/api/journeys/${id}/path`);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(path);
+  expect(find).toHaveBeenCalledWith(calls, { via: [point] });
+});
+
+test('says which point has no path', async () => {
+  const failure = { reason: 'no-track', point: { kind: 'via', index: 0 } } as const;
+  const find = async () => {
+    throw new PathNotFoundError(failure);
+  };
+  const { app, create } = setUp(undefined, async () => ({ find }));
+  const response = await app.request(`/api/journeys/${(await create()).id}/path`);
+  expect(response.status).toBe(422);
+  expect(await response.json()).toMatchObject({ error: { code: 'path-not-found', failure } });
+});
+
+test('loads the rail network at the first path request, once for all', async () => {
+  const loadPaths = vi.fn(async () => finder);
+  const { app, create } = setUp(undefined, loadPaths);
+  const address = `/api/journeys/${(await create()).id}/path`;
+  expect(loadPaths).not.toHaveBeenCalled();
+  await Promise.all([app.request(address), app.request(address)]);
+  await app.request(address);
+  expect(loadPaths).toHaveBeenCalledTimes(1);
+});
+
+test('says when the rail network is unavailable, and tries again at the next request', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const loadPaths = vi.fn(async () => finder).mockRejectedValueOnce(new Error('no file'));
+  const { app, create } = setUp(undefined, loadPaths);
+  const address = `/api/journeys/${(await create()).id}/path`;
+
+  const failed = await app.request(address);
+  expect(failed.status).toBe(503);
+  expect(await failed.json()).toMatchObject({ error: { code: 'rail-network-unavailable' } });
+  expect(log).toHaveBeenCalled();
+  expect((await app.request(address)).status).toBe(200);
+});
+
 test('unknown journeys and addresses are not found', async () => {
   const { app } = setUp();
   for (const [address, method] of [
     ['/api/journeys/none', 'GET'],
     ['/api/journeys/none', 'DELETE'],
+    ['/api/journeys/none/via', 'PUT'],
+    ['/api/journeys/none/path', 'GET'],
     ['/api/nothing', 'GET'],
   ] as const) {
     const response = await app.request(address, { method });

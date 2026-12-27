@@ -5,6 +5,11 @@ export interface Path {
   line: LngLat[];
   /** Metres. */
   distance: number;
+  /**
+   * For each call and via point, in travel order, the index in `line` where the train is there. Never decreases.
+   * Via points come between their two calls.
+   */
+  passes: number[];
 }
 
 /** A point the path must pass between `calls[afterCall]` and the next call. */
