@@ -1,8 +1,9 @@
-import type { Journey, StationRef } from './journey.ts';
+import type { Journey, Mode, StationRef } from './journey.ts';
 import type { PathFailure, ViaPoint } from './path.ts';
 
 // What server and web exchange over HTTP. Described in docs/api.md.
 
+/** A railway station, or a ferry port. */
 export interface Station extends StationRef {
   /** ISO 3166-1 alpha-2, for example "FR". */
   country: string;
@@ -10,6 +11,8 @@ export interface Station extends StationRef {
 
 /** A journey typed in by the user. */
 export interface NewJourney {
+  /** "rail" when missing. */
+  mode?: Mode;
   /** YYYY-MM-DD, local date of departure. */
   serviceDate: string;
   serviceName: string;
@@ -31,6 +34,11 @@ export interface TrainSearchResult {
   trains: FoundTrain[];
   /** Every timetable we know, also those that could not be searched. */
   timetables: SearchedTimetable[];
+}
+
+/** The stops of the trains of a search where our data has no railway. A train that stops at one of them has no route. */
+export interface StopsWithoutTrack {
+  stationIds: string[];
 }
 
 export interface FoundTrain {

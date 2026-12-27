@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Journey } from '../core/journey.ts';
 import { credits } from './credits.ts';
-import { distanceText, trainTexts } from './texts.ts';
+import { counterText, distanceText, trainTexts } from './texts.ts';
 import { metresAt, stopOpacity, textOpacities } from './timeline.ts';
 
 const journey: Journey = {
@@ -9,13 +9,19 @@ const journey: Journey = {
   serviceName: 'TGV INOUI 6607',
   operator: 'SNCF',
   serviceDate: '2026-12-17',
-  calls: [],
+  calls: [{ station: { id: 'trainline:1', name: 'Paris', position: [2.37, 48.84], timeZone: 'Europe/Paris' } }],
   provenance: { kind: 'manual', sourceId: 'manual' },
 };
 
 it('names the operator only when the name of the train does not', () => {
   expect(trainTexts(journey)).toEqual(['TGV INOUI 6607', 'SNCF']);
   expect(trainTexts({ ...journey, serviceName: 'Eurostar 9018', operator: 'EUROSTAR' })).toEqual(['Eurostar 9018']);
+});
+
+it('does not give the length of an indicative line as exact', () => {
+  const path = { line: [], passes: [], distance: 105_400 };
+  expect(counterText(path, 105_400)).toBe('105 km');
+  expect(counterText({ ...path, isIndicative: true }, 105_400)).toBe('About 105 km');
 });
 
 it('counts from zero to the distance of the path', () => {

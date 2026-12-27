@@ -1,5 +1,5 @@
 import type { Call } from '../core/journey.ts';
-import type { PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
+import type { Path, PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
 import type { FailureCode } from './api.ts';
 
 // What the route view says about a route, its via points and what went wrong.
@@ -12,12 +12,30 @@ export interface RouteFailure {
   failure?: PathFailure | undefined;
 }
 
-const RAIL_DATA_LIMIT = 'The rail data covers France, Great Britain and Italy only.';
+const RAIL_DATA_LIMIT =
+  'The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 
 export function formatDistance(metres: number): string {
   return `${kilometres.format(metres / 1000)} km`;
+}
+
+/** The length of an indicative line says little about the real one. */
+export function describeDistance({ distance, isIndicative }: Path): string {
+  return isIndicative ? `About ${formatDistance(distance)}` : `${formatDistance(distance)} by rail`;
+}
+
+const names = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+const MAX_NAMES = 3;
+
+/** For a train that is not saved yet. Undefined when all its stops have a railway nearby. */
+export function describeMissingRoute(calls: Call[], withoutTrack: ReadonlySet<string>): string | undefined {
+  const stops = calls.filter(({ station }) => withoutTrack.has(station.id)).map(({ station }) => station.name);
+  if (stops.length === 0) return undefined;
+  const others = stops.length - MAX_NAMES;
+  const named = others > 1 ? [...stops.slice(0, MAX_NAMES), `${others} other stops`] : stops;
+  return `Route not available: no rail data near ${names.format(named)}.`;
 }
 
 /** "Via point 1, between Paris and Lyon" */
@@ -39,13 +57,13 @@ export function failureMessage({ step, code, failure }: RouteFailure, calls: Cal
 function causeOf(code: FailureCode): string {
   switch (code) {
     case 'rail-network-unavailable':
-      return 'The rail network is not on this computer. Run scripts/rail-network.sh in the Voyage Eye folder, then try again.';
+      return 'The rail network (rail/ways.opl) is not in the data folder. Run scripts/rail-network.sh in the Voyage Eye folder, then try again.';
     case 'unreachable':
       return 'Cannot reach the local server. Check that Voyage Eye is still running.';
     case 'not-found':
       return 'This journey no longer exists. It may have been deleted in another tab.';
     case 'forbidden':
-      return 'Open this page at http://127.0.0.1:5173 and try again.';
+      return 'Open this page at 127.0.0.1, with the same port, and try again.';
     default:
       return 'Something went wrong in the local server. Its log has the details.';
   }

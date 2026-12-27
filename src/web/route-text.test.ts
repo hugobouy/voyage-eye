@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Call } from '../core/journey.ts';
 import type { PathFailure } from '../core/path.ts';
-import { describeViaPoint, failureMessage, failureTitle, formatDistance } from './route-text.ts';
+import {
+  describeDistance,
+  describeMissingRoute,
+  describeViaPoint,
+  failureMessage,
+  failureTitle,
+  formatDistance,
+} from './route-text.ts';
 
 const calls: Call[] = ['Paris', 'Dijon', 'Madrid'].map((name) => ({
   station: { id: name, name, position: [2, 48], timeZone: 'Europe/Paris' },
@@ -14,6 +21,12 @@ it('writes distances in whole kilometres', () => {
   expect(formatDistance(1_234_000)).toBe('1,234 km');
 });
 
+it('does not present the length of an indicative line as exact', () => {
+  const path = { line: [], distance: 105_200, passes: [] };
+  expect(describeDistance(path)).toBe('105 km by rail');
+  expect(describeDistance({ ...path, isIndicative: true })).toBe('About 105 km');
+});
+
 it('says between which stops a via point is', () => {
   expect(describeViaPoint(calls, { position: [3, 47], afterCall: 1 }, 0)).toBe('Via point 1, between Dijon and Madrid');
 });
@@ -24,7 +37,7 @@ describe('no route', () => {
       'No railway within 500 m of via point 2. Move it or remove it.',
     );
     expect(notFound({ reason: 'no-track', point: { kind: 'call', index: 2 } })).toBe(
-      'No railway within 500 m of Madrid. The rail data covers France, Great Britain and Italy only.',
+      'No railway within 500 m of Madrid. The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.',
     );
   });
 
@@ -35,7 +48,7 @@ describe('no route', () => {
       'No railway found from Dijon to via point 1. Move or remove via point 1.',
     );
     expect(notFound({ reason: 'no-connection', from: dijon, to: { kind: 'call', index: 2 } })).toBe(
-      'No railway found from Dijon to Madrid. The rail data covers France, Great Britain and Italy only.',
+      'No railway found from Dijon to Madrid. The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.',
     );
   });
 });
@@ -51,5 +64,23 @@ it('never lets unsaved via points pass for saved', () => {
   expect(failureTitle(failure)).toBe('Via points not saved');
   expect(failureMessage(failure, calls)).toBe(
     'Cannot reach the local server. Check that Voyage Eye is still running. Your last changes are only on this page.',
+  );
+});
+
+it('warns before saving that a train has no route, and names the stops', () => {
+  const at = (...ids: string[]) => describeMissingRoute(calls, new Set(ids));
+  expect(at()).toBeUndefined();
+  expect(at('Madrid')).toBe('Route not available: no rail data near Madrid.');
+  expect(at('Dijon', 'Madrid')).toBe('Route not available: no rail data near Dijon and Madrid.');
+});
+
+it('does not list all the stops of a long train', () => {
+  const long = ['A', 'B', 'C', 'D', 'E'].map(
+    (name): Call => ({
+      station: { id: name, name, position: [8, 47], timeZone: 'Europe/Zurich' },
+    }),
+  );
+  expect(describeMissingRoute(long, new Set(['A', 'B', 'C', 'D', 'E']))).toBe(
+    'Route not available: no rail data near A, B, C and 2 other stops.',
   );
 });

@@ -1,4 +1,4 @@
-import { distance, METRES_PER_DEGREE } from '../../core/distance.ts';
+import { distance } from '../../core/distance.ts';
 import type { LngLat } from '../../core/journey.ts';
 import { turnAngle } from './geometry.ts';
 import { MinHeap } from './min-heap.ts';
@@ -10,6 +10,7 @@ import {
   opposite,
   type RailNetwork,
   type Run,
+  rowOf,
   trackOf,
 } from './network.ts';
 
@@ -21,6 +22,12 @@ import {
  * about 430 m away can be missed, and on plain line a path can start up to about 250 m from the station.
  */
 const AREA_RADIUS = 500;
+
+/**
+ * Metres. To reverse, a train may first have to pull out of the station, as far as the points that lead to its next
+ * line. At Alcázar de San Juan they are 537 m away.
+ */
+const TURNING_RADIUS = 1000;
 
 /**
  * Seconds per metre between the point and the node used. Prefers close tracks when several suit the journey.
@@ -42,8 +49,8 @@ const NONE = -1;
 export interface Waypoint {
   /** Nodes that count as being at this point, with the cost in seconds of using each. */
   area: Map<number, number>;
-  /** True at a stop. False where the train only passes through. */
-  canReverse: boolean;
+  /** The same, but further away: nodes only used to reverse. Missing where the train passes without stopping. */
+  turningArea?: Map<number, number>;
 }
 
 export interface FoundRuns {
@@ -67,6 +74,8 @@ type State = number;
 interface Leg {
   /** States in the area of the second waypoint, with their cost. */
   arrivals: Map<State, number>;
+  /** The same for its turning area. */
+  turns: Map<State, number>;
   /** For each state reached by moving in this leg, the one before it. NONE for the others. */
   previous: Int32Array;
 }
@@ -79,14 +88,23 @@ interface Departures {
 }
 
 export function nodesNear(network: RailNetwork, position: LngLat): Map<number, number> {
-  const maxLatitudeGap = AREA_RADIUS / METRES_PER_DEGREE;
+  return nodesBetween(network, position, -1, AREA_RADIUS);
+}
+
+export function turningNodesNear(network: RailNetwork, position: LngLat): Map<number, number> {
+  return nodesBetween(network, position, AREA_RADIUS, TURNING_RADIUS);
+}
+
+function nodesBetween(network: RailNetwork, position: LngLat, above: number, max: number): Map<number, number> {
   const near = new Map<number, number>();
-  network.nodes.forEach((node, index) => {
-    // Cheap test first: this loop goes over the whole network.
-    if (Math.abs(node.position[1] - position[1]) > maxLatitudeGap) return;
-    const metres = distance(position, node.position);
-    if (metres <= AREA_RADIUS) near.set(index, metres * AREA_COST);
-  });
+  const row = rowOf(position);
+  // A row is wider than both radii, so the nodes can only be in this one and its two neighbours.
+  for (const nearbyRow of [row - 1, row, row + 1]) {
+    for (const index of network.rows.get(nearbyRow) ?? []) {
+      const metres = distance(position, nodeAt(network, index).position);
+      if (metres > above && metres <= max) near.set(index, metres * AREA_COST);
+    }
+  }
   return near;
 }
 
@@ -137,11 +155,11 @@ function startFrom(network: RailNetwork, waypoint: Waypoint | undefined): Depart
 }
 
 /** A train leaves any other waypoint as it arrived or, at a stop, back the way it came at a high cost. */
-function continueFrom(network: RailNetwork, { arrivals }: Leg, { canReverse }: Waypoint): Departures {
+function continueFrom(network: RailNetwork, { arrivals, turns }: Leg, { turningArea }: Waypoint): Departures {
   const costs = new Map(arrivals);
   const reversedFrom = new Map<State, State>();
-  if (canReverse) {
-    for (const [arrival, arrivalCost] of arrivals) {
+  if (turningArea) {
+    for (const [arrival, arrivalCost] of [...arrivals, ...turns]) {
       if (isWaiting(network, arrival)) continue; // It has not moved, so there is no way back.
       const reversed = waitingFor(network, opposite(arrival));
       const cost = arrivalCost + REVERSAL_COST;
@@ -170,13 +188,17 @@ function searchLeg(network: RailNetwork, departures: Map<State, number>, target:
   }
 
   const arrivals = new Map<State, number>();
+  const turns = new Map<State, number>();
   for (let entry = queue.pop(); entry; entry = queue.pop()) {
     const { cost, value: state } = entry;
     if (cost > costOf(state)) continue; // A cheaper way to this state was found after it was queued.
 
     // A departure can count as an arrival, when both waypoints are close together.
-    const areaCost = target.area.get(currentNode(network, state));
+    const node = currentNode(network, state);
+    const areaCost = target.area.get(node);
     if (areaCost !== undefined) arrivals.set(state, cost + areaCost);
+    const turningCost = target.turningArea?.get(node);
+    if (turningCost !== undefined) turns.set(state, cost + turningCost);
 
     for (const next of nextRuns(network, state)) {
       const nextCost = cost + trackOf(network, next).duration;
@@ -186,7 +208,7 @@ function searchLeg(network: RailNetwork, departures: Map<State, number>, target:
       queue.push(nextCost, next);
     }
   }
-  return { arrivals, previous };
+  return { arrivals, turns, previous };
 }
 
 function cheapest(costs: Map<State, number>): State {

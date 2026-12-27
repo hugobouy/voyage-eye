@@ -55,12 +55,14 @@ same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from
 - Woods, farmland and grass fade out as the camera pulls back, because the map has almost none of them below zoom 7.
 - Every text must have a contrast of at least 3 with land and water. A test checks it.
 
-### Type of transport (planned)
+### Type of transport
 
 - **Line:** solid when it follows a known path, dashed when it is only indicative, such as a ferry or a bus. The credits say so
-  too. The dashes must not slide along the line while the camera moves.
-- **Icon:** a train, bus or ferry on the moving dot (proposed, P11). It must be readable on a phone and have enough contrast in
-  all five looks. Carbon has a train and a bus (Apache-2.0) but no ferry, only sailboats: draw one in the same style.
+  too. The gaps stay at fixed places on the ground, so that they never slide while the camera moves. New ones open in
+  the middle of long dashes when the camera is close (`src/scene/dashes.ts`).
+- **Icon:** a train, bus or ferry on the moving dot, seen from the front and always upright. It has no
+  fine details, because it is about 14 pixels high on a phone. A test checks its contrast in all five looks. We drew the
+  three ourselves (`src/scene/icons.ts`): Carbon has no ferry.
 
 ### In every look
 

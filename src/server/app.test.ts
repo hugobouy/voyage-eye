@@ -1,7 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { ApiError, SavedJourney, Station, TrainQuery, TrainSearchResult } from '../core/api.ts';
-import { type Path, type PathFinder, PathNotFoundError } from '../core/path.ts';
+import type { LngLat } from '../core/journey.ts';
+import { type Path, PathNotFoundError } from '../core/path.ts';
 import type { ListedStation } from '../core/station-list.ts';
+import { indicativePathFinder } from '../modes/indicative/path-finder.ts';
+import type { RailPathFinder } from '../modes/rail/path-finder.ts';
 import { createApp } from './app.ts';
 import { openJourneyStore } from './journey-store.ts';
 import { createLazyPathFinder } from './lazy-path-finder.ts';
@@ -18,8 +21,13 @@ const paris = station('t:1', 'Paris Gare de Lyon');
 const marseille = station('t:2', 'Marseille St-Charles');
 const list: ListedStation[] = [paris, marseille].map((s) => ({ station: s, aliases: [] }));
 
+const holyheadPort: Station = { ...station('port:1', 'Holyhead Port'), position: [-4.62, 53.31], country: 'GB' };
+const holyhead: Station = { ...station('t:3', 'Holyhead'), position: [-4.63, 53.3], country: 'GB' };
+const dublinPort: Station = { ...station('port:2', 'Dublin Port'), position: [-6.21, 53.35], country: 'IE' };
+const ports: ListedStation[] = [holyheadPort, dublinPort].map((s) => ({ station: s, aliases: [] }));
+
 const path: Path = { line: [paris.position, marseille.position], distance: 750_000, passes: [0, 1] };
-const finder: PathFinder = { find: async () => path };
+const finder: RailPathFinder = { find: async () => path, hasTrackNear: () => true };
 
 const found: TrainSearchResult = {
   trains: [
@@ -41,9 +49,9 @@ function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPath
   const journeys = openJourneyStore(':memory:');
   const search = vi.fn(async (_: TrainQuery) => found);
   const app = createApp({
-    stations: createStationDirectory(load),
+    stations: createStationDirectory(load, ports),
     journeys,
-    paths: createLazyPathFinder(loadPaths),
+    paths: { rail: createLazyPathFinder(loadPaths), ferry: indicativePathFinder, bus: indicativePathFinder },
     trains: { search },
   });
   const post = (body: unknown, contentType = 'application/json', address = '/api/journeys') =>
@@ -76,6 +84,53 @@ test('searches stations', async () => {
   const { app } = setUp();
   expect(await (await app.request('/api/stations?q=mars')).json()).toEqual({ stations: [marseille] });
   expect(await (await app.request('/api/stations')).json()).toEqual({ stations: [] });
+});
+
+test('searches ports for a ferry only, before stations', async () => {
+  const { app } = setUp(async () => [...list, { station: holyhead, aliases: [] }]);
+  const search = async (query: string) => (await app.request(`/api/stations?${query}`)).json();
+  expect(await search('q=holy&mode=ferry')).toEqual({ stations: [holyheadPort, holyhead] });
+  expect(await search('q=holy&mode=bus')).toEqual({ stations: [holyhead] });
+  expect(await search('q=holy')).toEqual({ stations: [holyhead] });
+  expect(await search('q=holy&mode=plane')).toMatchObject({ error: { field: 'mode' } });
+});
+
+test('a ferry needs neither the station list nor the rail network', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const offline = async () => {
+    throw new Error('offline');
+  };
+  const { app, post, putVia } = setUp(offline, offline);
+  expect((await app.request('/api/stations?q=holy&mode=ferry')).status).toBe(200);
+
+  const ferry = { mode: 'ferry', serviceDate: '2026-05-01', serviceName: 'Ulysses' };
+  const created = await post({ ...ferry, stationIds: ['port:1', 'port:2'] });
+  expect(created.status).toBe(201);
+  const journey = (await created.json()) as SavedJourney;
+  expect(journey).toMatchObject({
+    mode: 'ferry',
+    calls: [{ station: { id: 'port:1' } }, { station: { id: 'port:2' } }],
+  });
+
+  await putVia(journey.id, { via: [{ position: [-5, 53.5], afterCall: 0 }] });
+  const response = await app.request(`/api/journeys/${journey.id}/path`);
+  expect(response.status).toBe(200);
+  const found = (await response.json()) as Path;
+  expect(found.isIndicative).toBe(true);
+  expect(found.passes.map((index) => found.line[index])).toEqual([
+    [-4.62, 53.31],
+    [-5, 53.5],
+    [-6.21, 53.35],
+  ]);
+});
+
+test('a bus stops at stations, and a port is no stop for a bus or a train', async () => {
+  const { post } = setUp();
+  expect((await post({ ...valid, mode: 'bus' })).status).toBe(201);
+  for (const mode of ['bus', 'rail']) {
+    const refused = await post({ ...valid, mode, stationIds: ['t:1', 'port:2'] });
+    expect(await refused.json()).toMatchObject({ error: { field: 'stationIds' } });
+  }
 });
 
 test('requests share one load of the station list', async () => {
@@ -130,6 +185,8 @@ test('an empty operator is left out', async () => {
 });
 
 test.each([
+  ['mode', 'plane'],
+  ['mode', null],
   ['serviceDate', '2026-02-30'],
   ['serviceDate', '2026-13-01'],
   ['serviceDate', '01/05/2026'],
@@ -215,7 +272,7 @@ test.each([
 
 test('gives the path through the calls and via points of a journey', async () => {
   const find = vi.fn(finder.find);
-  const { app, putVia, create } = setUp(undefined, async () => ({ find }));
+  const { app, putVia, create } = setUp(undefined, async () => ({ ...finder, find }));
   const { id, calls } = await create();
   await putVia(id, { via: [point] });
   const response = await app.request(`/api/journeys/${id}/path`);
@@ -229,7 +286,7 @@ test('says which point has no path', async () => {
   const find = async () => {
     throw new PathNotFoundError(failure);
   };
-  const { app, create } = setUp(undefined, async () => ({ find }));
+  const { app, create } = setUp(undefined, async () => ({ ...finder, find }));
   const response = await app.request(`/api/journeys/${(await create()).id}/path`);
   expect(response.status).toBe(422);
   expect(await response.json()).toMatchObject({ error: { code: 'path-not-found', failure } });
@@ -289,6 +346,16 @@ test('refuses to answer under another name than this computer', async () => {
   expect((await app.request('http://127.0.0.1:5173/api/journeys')).status).toBe(200);
 });
 
+test('refuses requests made by other websites', async () => {
+  const { app } = setUp();
+  const from = (site: string) => app.request('/api/journeys', { headers: { 'sec-fetch-site': site } });
+  expect((await from('cross-site')).status).toBe(403);
+  // Another local project, on another port.
+  expect((await from('same-site')).status).toBe(403);
+  expect((await from('same-origin')).status).toBe(200);
+  expect((await from('none')).status).toBe(200);
+});
+
 test('searches trains', async () => {
   const { app, search } = setUp();
   const response = await app.request('/api/trains?date=2026-05-01&from=t:1&to=t:2');
@@ -319,4 +386,33 @@ test('saves a train that was found, from the timetable itself', async () => {
 
   expect((await save('feed/2')).status).toBe(404);
   expect(journeys.list()).toHaveLength(1);
+});
+
+const trainQuery = 'date=2026-05-01&from=t:1&to=t:2';
+
+test('names the stops of the found trains that have no railway nearby', async () => {
+  const hasTrackNear = ([longitude]: LngLat) => longitude !== 5.38;
+  const { app, search } = setUp(undefined, async () => ({ ...finder, hasTrackNear }));
+  const farAway = { ...marseille, position: [5.38, 43.3] as LngLat };
+  const [train] = found.trains;
+  if (!train) throw new Error('No train');
+  const calls = [{ station: paris }, { station: farAway }];
+  search.mockResolvedValue({ ...found, trains: [{ ...train, journey: { ...train.journey, calls } }] });
+  const response = await app.request(`/api/trains/stops-without-track?${trainQuery}`);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ stationIds: ['t:2'] });
+});
+
+test('searches trains without waiting for the rail network, and without needing it', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const loadPaths = vi.fn(async () => {
+    throw new Error('no file');
+  });
+  const { app } = setUp(undefined, loadPaths);
+  expect((await app.request(`/api/trains?${trainQuery}`)).status).toBe(200);
+  expect(loadPaths).not.toHaveBeenCalled();
+
+  const response = await app.request(`/api/trains/stops-without-track?${trainQuery}`);
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({ error: { code: 'rail-network-unavailable' } });
 });

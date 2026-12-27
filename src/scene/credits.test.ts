@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { Provenance } from '../core/journey.ts';
+import type { Journey, Provenance } from '../core/journey.ts';
 import { credits } from './credits.ts';
 
 const creditsFor = (provenance: Provenance) =>
@@ -20,4 +20,27 @@ test('credits the timetable, when the journey comes from one', () => {
   });
   expect(scheduled).toContain('Timetable: Feed, ODbL, https://example.org, saved on 10 December 2026');
   expect(creditsFor({ kind: 'manual', sourceId: 'manual' })).not.toContain('Timetable');
+});
+
+test('says when the line is only indicative, and credits stations only when there are some', () => {
+  const at = (id: string): Journey['calls'][number] => ({
+    station: { id, name: id, position: [-4.62, 53.31], timeZone: 'Europe/London' },
+  });
+  const ferry = (...ids: string[]) =>
+    credits({
+      journey: {
+        mode: 'ferry',
+        serviceName: 'Ulysses',
+        serviceDate: '2026-12-17',
+        calls: ids.map(at),
+        provenance: { kind: 'manual', sourceId: 'manual' },
+      },
+      path: { line: [], distance: 106_000, passes: [], isIndicative: true },
+      from: 'Holyhead',
+      to: 'Dublin',
+      look: 'atlas',
+    });
+  expect(ferry('port:1', 'port:2')).toContain('(about 106 km) is only indicative');
+  expect(ferry('port:1', 'port:2')).not.toMatch(/Trainline|train ran/);
+  expect(ferry('port:1', '1234')).toContain('Trainline');
 });

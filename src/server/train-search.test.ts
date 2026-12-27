@@ -17,12 +17,16 @@ const list = [
   { station: station('paris-suburban', [2.357, 48.88]) },
   { station: station('lille', [3.07, 50.63]), uic: '2' },
   { station: station('london', [-0.126, 51.53], 'Europe/London'), uic: '3' },
+  { station: station('vigo', [-8.71, 42.24], 'Europe/Madrid'), uic: '5' },
+  { station: station('porto', [-8.59, 41.15], 'Europe/Lisbon'), uic: '6' },
 ];
 const stations = createStationDirectory(async () => list.map((each) => ({ aliases: [], ...each })));
 
 const paris = { name: 'Paris-Nord', position: [2.355, 48.88] as LngLat, uic: '1' };
 const lille = { name: 'Lille', position: [3.07, 50.63] as LngLat, uic: '2' };
 const london = { name: 'St-Pancras', position: [-0.126, 51.53] as LngLat, uic: '3' };
+const vigo = { name: 'Vigo', position: [-8.71, 42.24] as LngLat, uic: '5' };
+const porto = { name: 'Porto', position: [-8.59, 41.15] as LngLat, uic: '6' };
 const unknown = { name: 'Halt', position: [2.5, 49.5] as LngLat, uic: '4' };
 
 const call = (stop: TimetableCall['stop'], time: string, more: Partial<TimetableCall> = {}): TimetableCall => ({
@@ -152,6 +156,23 @@ test('keeps a stop that is not in the station list', async () => {
   });
 });
 
+test('shows the parts of a train that splits later on as one', async () => {
+  const start = [call(paris, '2026-12-17T08:00Z'), call(lille, '2026-12-17T09:00Z')];
+  const parts = [train('1', ...start, call(london, '2026-12-17T10:00Z')), train('2', ...start)];
+  const search = searchIn(...parts.map((part) => ({ ...part, serviceName: 'Night train' })));
+  expect(await ids(search('paris', 'lille'))).toEqual(['1']);
+});
+
+test('finds a station by the other code a timetable may use', async () => {
+  const both = createStationDirectory(async () => [
+    { station: station('susa', [7.67, 45.07]), aliases: [], uic: '35', otherUic: '222' },
+    { station: station('nuova', [7.68, 45.06]), aliases: [], uic: '219', otherUic: '35' },
+  ]);
+  const idOf = async (uic: string) => (await both.match({ name: '', position: [0, 0], uic }))?.id;
+  expect(await idOf('222')).toBe('susa');
+  expect(await idOf('35')).toBe('susa');
+});
+
 test('refuses a station it does not know', async () => {
   await expect(searchIn()('paris', 'nowhere')).rejects.toMatchObject({ field: 'to' });
 });
@@ -173,4 +194,80 @@ test('gives an unknown stop the same time zone whatever was searched before', as
   await search.search({ date: '2026-12-17', from: 'london', to: 'paris' });
   const [found] = (await search.search({ date: '2026-12-17', from: 'paris', to: 'lille' })).trains;
   expect(found?.journey.calls[1]?.arrival).toBe('2026-12-17T09:30:00+01:00');
+});
+
+test('shows a train once when a timetable lists a part of its run as well', async () => {
+  const lilleUntil = (departure: string) => call(lille, '2026-12-17T08:40Z', { departure: Date.parse(departure) });
+  const [start, end] = [call(paris, '2026-12-17T07:42Z'), call(london, '2026-12-17T10:00Z')];
+  const search = searchIn(
+    train('9725', call(unknown, '2026-12-17T07:00Z'), start, lilleUntil('2026-12-17T08:50Z'), end),
+    { ...train('part', start, lilleUntil('2026-12-17T08:51Z'), end), serviceName: '9725' },
+    train('9727', start, lilleUntil('2026-12-17T08:50Z'), end),
+  );
+  expect(await ids(search('paris', 'london'))).toEqual(['9725', '9727']);
+});
+
+test('prefers the timetable that gives the number of a train', async () => {
+  // The other timetable has a stop more, and seconds.
+  const calls = [
+    call(paris, '2026-12-17T08:00Z'),
+    call(unknown, '2026-12-17T08:30Z'),
+    call(lille, '2026-12-17T09:00:30Z'),
+  ];
+  const named = (id: string, serviceName: string, ...stops: TimetableCall[]) => ({
+    ...train(id, ...stops),
+    serviceName,
+  });
+  const search = searchIn(
+    named('a', 'Trenitalia', ...calls),
+    named('b', 'Frecciarossa 9281', call(paris, '2026-12-17T08:00Z'), call(lille, '2026-12-17T09:00Z')),
+  );
+  expect(await ids(search('paris', 'lille'))).toEqual(['b']);
+});
+
+test('never takes two different trains for one', async () => {
+  const run = (id: string, operator: string, serviceName: string, arrival = '2026-12-17T09:00Z') => ({
+    ...train(id, call(paris, '2026-12-17T08:00Z'), call(lille, arrival)),
+    operator,
+    serviceName,
+  });
+  const search = searchIn(
+    run('no number', 'Trenitalia', 'Trenitalia'),
+    run('other operator', 'Italo', 'Italo 8974'),
+    run('other time', 'Trenitalia', 'Frecciarossa 1', '2026-12-17T09:01Z'),
+    run('number', 'SNCF', 'TER 1'),
+    run('other number', 'SNCF', 'TER 2'),
+  );
+  expect(await ids(search('paris', 'lille'))).toHaveLength(5);
+});
+
+test('gives each station its own time, and the date at the departure, across midnight and a time zone', async () => {
+  const search = searchIn(
+    train('late', call(vigo, '2026-12-17T22:50Z'), call(porto, '2026-12-18T01:10Z')),
+    // Friday in Spain, still Thursday in Portugal.
+    train('early', call(vigo, '2026-12-17T23:10Z'), call(porto, '2026-12-17T23:55Z')),
+    train('back', call(porto, '2026-12-17T23:30Z'), call(vigo, '2026-12-18T01:00Z')),
+  );
+  const times = async (from: string, to: string, date: string) =>
+    (await search(from, to, date)).trains.map(({ id, journey }) => [
+      id,
+      journey.calls[0]?.departure,
+      journey.calls.at(-1)?.arrival,
+    ]);
+  expect(await times('vigo', 'porto', '2026-12-17')).toEqual([
+    ['late', '2026-12-17T23:50:00+01:00', '2026-12-18T01:10:00+00:00'],
+  ]);
+  expect(await times('vigo', 'porto', '2026-12-18')).toEqual([
+    ['early', '2026-12-18T00:10:00+01:00', '2026-12-17T23:55:00+00:00'],
+  ]);
+  expect(await times('porto', 'vigo', '2026-12-17')).toEqual([
+    ['back', '2026-12-17T23:30:00+00:00', '2026-12-18T02:00:00+01:00'],
+  ]);
+});
+
+test('follows the clocks that change during the night', async () => {
+  const search = searchIn(train('night', call(paris, '2026-10-24T20:00Z'), call(london, '2026-10-25T05:00Z')));
+  const [found] = (await search('paris', 'london', '2026-10-24')).trains;
+  expect(found?.journey.calls[0]?.departure).toBe('2026-10-24T22:00:00+02:00');
+  expect(found?.journey.calls[1]?.arrival).toBe('2026-10-25T05:00:00+00:00');
 });

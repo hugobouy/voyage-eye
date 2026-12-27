@@ -1,11 +1,13 @@
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import type { ApiError, ApiErrorCode } from '../core/api.ts';
+import type { ApiError, ApiErrorCode, StopsWithoutTrack } from '../core/api.ts';
+import type { Mode } from '../core/journey.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
-import { RailNetworkUnavailableError } from './lazy-path-finder.ts';
+import { type LazyRailPathFinder, RailNetworkUnavailableError } from './lazy-path-finder.ts';
 import {
   InvalidRequestError,
+  parseMode,
   parseNewJourney,
   parseNewTrainJourney,
   parseTrainQuery,
@@ -27,11 +29,14 @@ const STATUS = {
 } as const;
 
 const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
+/** Values of the Sec-Fetch-Site header: from our page, or typed in the address bar. */
+const OWN_REQUESTS = new Set([undefined, 'same-origin', 'none']);
 
 interface Services {
   stations: StationDirectory;
   journeys: JourneyStore;
-  paths: PathFinder;
+  /** How to find the line of a journey, for each type of transport. */
+  paths: Record<Mode, PathFinder> & { rail: LazyRailPathFinder };
   trains: TrainSearch;
 }
 
@@ -42,14 +47,31 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   // A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding).
   app.use(async (c, next) => {
     if (!LOCAL_NAMES.has(new URL(c.req.url).hostname)) return fail(c, 'forbidden', 'Only for this computer');
+    // Any website can make the browser call this address, for example as a picture. It cannot read the answer, but a
+    // search loads large files. Browsers say where a request comes from; other programs send nothing.
+    if (!OWN_REQUESTS.has(c.req.header('sec-fetch-site'))) return fail(c, 'forbidden', 'Only for the page of this app');
     await next();
   });
 
   app.get('/api/health', (c) => c.json({ status: 'ok' }));
 
-  app.get('/api/stations', async (c) => c.json({ stations: await stations.search(c.req.query('q') ?? '') }));
+  app.get('/api/stations', async (c) => {
+    const { q = '', mode } = c.req.query();
+    return c.json({ stations: await stations.search(q, parseMode(mode)) });
+  });
 
   app.get('/api/trains', async (c) => c.json(await trains.search(parseTrainQuery(c.req.query()))));
+
+  // Apart from the search, which must not wait for the rail network.
+  app.get('/api/trains/stops-without-track', async (c) => {
+    const { trains: found } = await trains.search(parseTrainQuery(c.req.query()));
+    const stops = new Map(found.flatMap(({ journey }) => journey.calls.map(({ station }) => [station.id, station])));
+    const stationIds: string[] = [];
+    for (const { id, position } of stops.values()) {
+      if (!(await paths.rail.hasTrackNear(position))) stationIds.push(id);
+    }
+    return c.json<StopsWithoutTrack>({ stationIds });
+  });
 
   app.get('/api/journeys', (c) => c.json({ journeys: journeys.list() }));
 
@@ -85,7 +107,7 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   app.get('/api/journeys/:id/path', async (c) => {
     const journey = journeys.get(c.req.param('id'));
     if (!journey) return noSuchJourney(c);
-    return c.json(await paths.find(journey.calls, { via: journey.via }));
+    return c.json(await paths[journey.mode].find(journey.calls, { via: journey.via }));
   });
 
   app.delete('/api/journeys/:id', (c) => (journeys.remove(c.req.param('id')) ? c.body(null, 204) : noSuchJourney(c)));

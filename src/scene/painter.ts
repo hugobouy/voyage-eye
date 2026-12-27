@@ -1,16 +1,29 @@
 import { type Column, DISTANCE, layoutColumn, MARGIN } from './column.ts';
+import { type Dashes, dashesAt } from './dashes.ts';
 import { fontOf } from './fonts.ts';
-import { besideColumn, COLUMN_FADE, chooseTowns, type Label, placeStops, screenBox, type Town } from './labels.ts';
+import { ICON_GRID, ICONS } from './icons.ts';
+import {
+  besideColumn,
+  COLUMN_FADE,
+  chooseTowns,
+  type Label,
+  placeStops,
+  screenBox,
+  type Town,
+  VEHICLE_RADIUS,
+} from './labels.ts';
 import { LOOKS, type Look } from './looks.ts';
-import { type Point, SCENE_WIDTH, toScreen, toWorld, type View } from './mercator.ts';
+import { type Point, SCENE_WIDTH, scaleAt, toScreen, toWorld, type View } from './mercator.ts';
 import type { VideoProject } from './project.ts';
-import { callIndexes, createRoute, travelled } from './route.ts';
+import { callIndexes, createRoute, lengthOf, travelled } from './route.ts';
 import type { Measure, TextStyle } from './text-wrap.ts';
-import { CREDIT, dateText, distanceText, trainTexts } from './texts.ts';
+import { CREDIT, counterText, dateText, trainTexts } from './texts.ts';
 import { metresAt, stopOpacity, textOpacities } from './timeline.ts';
 
 const LINE_WIDTH = { ahead: 5, travelled: 10 };
-const DOT = { town: 4, passed: 8, end: 11, train: 15 };
+const DOT = { town: 4, passed: 8, end: 11 };
+/** The moving dot, with the icon of the type of transport. */
+const VEHICLE = { radius: VEHICLE_RADIUS, icon: 43 };
 const HALO_WIDTH = 9;
 const CREDIT_STYLE: TextStyle = { size: 24, weight: 400 };
 /** Above the controls of the YouTube player. */
@@ -18,7 +31,7 @@ const CREDIT_Y = 976;
 
 type Context = CanvasRenderingContext2D;
 
-/** Everything over the map: route, names and texts. Returns what draws them on one frame. */
+/** Everything over the map: route, icon, names and texts. Returns what draws them on one frame. */
 export function createPainter(project: VideoProject, finalView: View, towns: Town[], measure: Measure) {
   const { journey, path, from, to } = project;
   const look = LOOKS[project.look];
@@ -29,7 +42,7 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
       to,
       date: dateText(journey.serviceDate),
       train: trainTexts(journey),
-      distance: distanceText(route.distance),
+      distance: counterText(path, route.distance),
     },
     measure,
   );
@@ -51,6 +64,10 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
     surroundings,
   );
 
+  // The icon depends on the type of transport, the dashes on whether the real route is known.
+  const icon = new Path2D(ICONS[journey.mode]);
+  const finalLength = lengthOf(route) * scaleAt(finalView.zoom);
+
   return (context: Context, frame: number, view: View) => {
     const metres = metresAt(route.distance, frame);
     const onScreen = (point: Point) => toScreen(view, point);
@@ -64,9 +81,11 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
     }
 
     context.globalAlpha = 1;
-    paintLine(context, route.points.map(onScreen), LINE_WIDTH.ahead, fading(context, look.routeAhead, column.right));
+    const dashes = path.isIndicative ? dashesAt(finalLength, view.zoom - finalView.zoom) : undefined;
+    const ahead = fading(context, look.routeAhead, column.right);
+    paintLine(context, route.points.map(onScreen), LINE_WIDTH.ahead, ahead, dashes);
     const done = travelled(route, metres).map(onScreen);
-    paintLine(context, done, LINE_WIDTH.travelled, fading(context, look.route, column.right));
+    paintLine(context, done, LINE_WIDTH.travelled, fading(context, look.route, column.right), dashes);
 
     const opacities = stops.map((stop) => (stop.isEnd ? 1 : stopOpacity(stop.metres, route.distance, frame)));
     stops.forEach(({ position, isEnd }, index) => {
@@ -74,26 +93,29 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
       context.globalAlpha = (opacities[index] as number) * besideColumn(dot.x, column.right);
       paintDot(context, dot, isEnd ? DOT.end : DOT.passed, look.stop, look.route);
     });
-    context.globalAlpha = 1;
-    paintDot(context, done.at(-1) as Point, DOT.train, look.route);
-
     stopLabels.forEach((label, index) => {
       if (!label) return;
       context.globalAlpha = (opacities[index] as number) * visibility(label);
       paintLabel(context, label, onScreen(label.position), look.text, look.land);
     });
 
-    paintColumn(context, column, distanceText(metres), textOpacities(frame), look);
+    context.globalAlpha = 1;
+    paintVehicle(context, done.at(-1) as Point, icon, look);
+
+    paintColumn(context, column, counterText(path, metres), textOpacities(frame), look);
   };
 }
 
-function paintLine(context: Context, points: Point[], width: number, colour: CanvasGradient) {
+function paintLine(context: Context, points: Point[], width: number, colour: CanvasGradient, dashes?: Dashes) {
   context.beginPath();
   for (const { x, y } of points) context.lineTo(x, y);
   context.lineWidth = width;
   context.lineJoin = context.lineCap = 'round';
   context.strokeStyle = colour;
+  context.setLineDash(dashes?.pattern ?? []);
+  context.lineDashOffset = dashes?.offset ?? 0;
   context.stroke();
+  context.setLineDash([]);
 }
 
 /** The route disappears under the texts on the left, as names do. */
@@ -113,6 +135,18 @@ function paintDot(context: Context, { x, y }: Point, radius: number, colour: str
   context.lineWidth = 5;
   context.strokeStyle = outline;
   context.stroke();
+}
+
+/** Always upright, whatever the direction. The thin edge keeps it apart from the line. */
+function paintVehicle(context: Context, { x, y }: Point, icon: Path2D, look: Look) {
+  paintDot(context, { x, y }, VEHICLE.radius, look.route, look.stop);
+  const scale = VEHICLE.icon / ICON_GRID;
+  context.save();
+  context.translate(x - VEHICLE.icon / 2, y - VEHICLE.icon / 2);
+  context.scale(scale, scale);
+  context.fillStyle = look.stop;
+  context.fill(icon, 'evenodd');
+  context.restore();
 }
 
 function paintLabel(

@@ -47,6 +47,14 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Ferry and bus are added in phase 2, entered by hand. Their line is a simple curve: no sea routes or road data to download | 2026-12-27 |
 | A line that does not follow a known path is dashed in the video, so that it is not taken for the real route | 2026-12-27 |
 | Journeys with several types of transport get their own phase, before the public release | 2026-12-27 |
+| A train found in two timetables is shown once: same name, stations and times. A train without a number is dropped when the same operator has a numbered one at the same minutes | 2026-12-27 |
+| The search never waits for the rail network. The page asks afterwards which stops have no rail data, and warns before saving | 2026-12-27 |
+| Italian timetables are read again after each start of the server, and the last two copies stay in memory. No cache on disk | 2026-12-27 |
+| Past timetables come from the Transitous archive only when the catalogue names an official source we may use, listed in `scripts/sources.json` | 2026-12-27 |
+| Ferry ports are our own short list, with positions from Wikidata (CC0). A ferry search gives ports first, then stations, so that a missing port blocks nobody | 2026-12-27 |
+| Spain: each track gauge is a separate network, joined only at the gauge changers of OpenStreetMap | 2026-12-27 |
+| Wrong station positions are corrected in a short list of our own, rather than guessed from the timetables | 2026-12-27 |
+| The icon for the type of transport is on the moving dot, where the viewer already looks. Beside the name of the train it was hard to see on a phone (was P11) | 2026-12-28 |
 
 ## Open
 
@@ -54,5 +62,4 @@ None.
 
 ## Proposed
 
-- **P11. Icon for the type of transport:** on the moving dot, so that it is seen where the viewer already looks. Alternative:
-  beside the name of the train in the texts on the left. To be chosen from renders. See `design.md`.
+None.

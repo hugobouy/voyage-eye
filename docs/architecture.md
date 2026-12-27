@@ -18,8 +18,9 @@ boundaries between `core`, `providers`, `modes`, `server` and `web`: extend it w
 | Module | Responsibility | Must not know about |
 |---|---|---|
 | `core` | Journey, Stop, Path, Provenance; interfaces | Trains, feeds, UI |
-| `providers/*` | One per source or format: fetch, normalise. `gtfs` reads several feeds; what is particular to each is in its `feeds.ts` | Other providers, UI |
+| `providers/*` | One per source or format: fetch, normalise. `gtfs` and `netex` read several feeds each; what is particular to each feed is in their `feeds.ts`. What they share, choosing a saved copy, is in `providers/copies.ts`. `ports` is a list written by hand | Other providers, UI |
 | `modes/rail` | Path finding on rails, train categories | Feeds, video |
+| `modes/indicative` | A smooth curve through the stops and via points, for ferries and buses | Feeds, video |
 | `scene` | Draws frame *n* of a journey: camera, line, labels | Feeds, network, clock |
 | `export` | Steps through frames, encodes MP4 | What the scene shows |
 | `server` | Local API, storage, jobs, secrets | UI |
@@ -30,18 +31,19 @@ local files or databases, and the API never exposes file paths. `server` never d
 export run in the browser, so a hosted server would not have to encode video. Hosting would still need work
 on users, storage and limits; none of that is planned now.
 
-A new country adds a provider. A new mode (bus, ferry, plane) adds a `modes/*` module with
-its own path finder. Neither should require changes to `export`. The `scene` only learns two things about a mode: its icon,
-and whether the line is indicative (dashed).
+A new country adds a provider. A new mode, such as the plane, is added to `Mode` in `core`,
+with its path finder in `server/main.ts`: its own `modes/*` module, or `modes/indicative`. The compiler then lists what is
+missing: its icon (`scene/icons.ts`) and its words (`web/mode-text.ts`). Neither should require changes to `export`. The `scene` takes the
+icon from the mode, but dashes a line only because its path says `isIndicative`.
 
-Planned: ferry and bus first, one mode per journey (roadmap, phase 2), then journeys with several legs (phase 3). Build the
-first so that the mode and "indicative" can later belong to a leg instead of the whole journey.
+Today a journey has one mode. Journeys with several legs are planned (roadmap, phase 3): the mode and the path will then
+belong to a leg.
 
 ## Common model
 
 ```ts
 interface Journey {
-  mode: 'rail';                    // more later
+  mode: 'rail' | 'ferry' | 'bus';
   operator?: string;               // may be unknown when entered by hand
   serviceName: string;             // "TGV INOUI 6607"
   serviceDate: string;             // local date of departure, also after midnight
@@ -60,6 +62,13 @@ interface Call {
   departure?: string;
 }
 
+interface Path {
+  line: LngLat[];
+  distance: number;                // metres
+  passes: number[];                // where each stop and via point is on the line
+  isIndicative?: boolean;          // the line only joins the points: the real route is not known
+}
+
 interface PathFinder {
   // A via point says which two calls it lies between. Fails with an error naming the stop or via point at fault.
   find(calls: Call[], options?: { via?: ViaPoint[] }): Promise<Path>;
@@ -71,17 +80,35 @@ join, one train under several numbers, and one station under different ids in ea
 
 ## Train search
 
-1. Each timetable source picks the copy to use for the date (rules in `src/providers/gtfs/copies.ts`) and reads the trains
+1. Each timetable source picks the copy to use for the date (rules in `src/providers/copies.ts`) and reads the trains
    of that day and of the day before, for trains still running after midnight.
-2. The server links each stop to our station list by its UIC code, or to the nearest station within 1,500 m when the feed
-   has no codes. A stop that is not in the list keeps the name and position of the timetable.
+2. The server links each stop to our station list by its UIC code, or to the nearest station within 1,500 m when the stop
+   has no code. A stop that is not in the list keeps the name and position of the timetable. A code always wins over the
+   position, however far: the only wrong codes found are corrected in the list (`data-sources.md`).
 3. A train is found when passengers can board at the first station and get off later at the second. Entries of the station
    list within 400 m count as one station, because large stations have several.
-4. Only that part of the train becomes a journey. Saving repeats the search, so the page cannot change what the
+4. Trains with the same name and stations, leaving and arriving at the same times, are shown once: Renfe lists parts of a
+   train as separate trains, and has some trains in two feeds. A train without any number in its name is left out when the
+   same operator has one with a number, between the same stations at the same minutes: Trenitalia's trains in France.
+5. Only that part of the train becomes a journey. Saving repeats the search, so the page cannot change what the
    timetable says.
+
+Times are written with the time zone of each station, and the date is the local one at departure. The page shows them as
+clocks at the stations do, and adds "(local times)" when the clocks at both ends differ.
+
+The page then asks which stops have no railway in our data (`hasTrackNear` in `modes/rail`), to warn before saving. It is
+a request of its own so that the search never waits for the rail network. Building the network pauses regularly: it held up
+the server for 1.6 s, now for less than 0.1 s at a time (2026-12-27).
 
 Nothing is stored: the last date searched stays in memory. A first search takes about 1 second, the next ones on the
 same date a few milliseconds.
+
+Trenitalia's file is much larger: 320 MB of XML. Reading it takes 3 to 6 seconds, of which 2 for the XML alone, in small
+pieces, so that the server still answers other requests (it never stopped for more than 0.1 s). What we need of it is
+small, about 40 MB, so the last two copies read stay in memory: another date then takes about 0.3 seconds, without
+answering anything else. The wait comes back when the server restarts or when a date needs another copy. We preferred that
+to a cache on disk, which would need its own format, version and cleaning. Reconsider it if people complain about the
+wait. Measured 2026-12-27.
 
 ## Stack
 
@@ -94,6 +121,7 @@ same date a few milliseconds.
 | Encoding | WebCodecs with Mediabunny | MPL-2.0 | Hardware encoding, no FFmpeg install |
 | Local server | Hono on Node.js | MIT | Small |
 | Unpacking timetables | fflate | MIT | Small, no dependencies |
+| Reading NeTEx | saxes | ISC | Reads XML piece by piece, and refuses a damaged file |
 | Storage | SQLite | Public domain | One file, enough for this volume |
 | Rail routing | Our own path finder | MIT | No Java (D5), in `src/modes/rail`. Checked against OpenRailRouting |
 | Tests, formatting | Vitest, Playwright, Biome | MIT, Apache-2.0 | – |
@@ -105,21 +133,36 @@ past snapshots. Reconsider it if importing NeTEx proves painful.
 
 **pfaedle** also computes shapes, but is GPL-3.0. Usable as a separate tool, not as a library.
 
-## Path finder
+## Path finder for trains
 
 1. Cut OpenStreetMap railways into pieces of track between junctions, 500 m long at most.
 2. Search for the fastest path (Dijkstra), using speed limits. Trains cannot turn by more than 60° at a junction.
 3. A station means any piece of track that ends within 500 m of its point, closer ones preferred. No platform is
    chosen (D7).
-4. At a stop the train continues, or reverses at a high cost, as at a terminus.
-
+4. At a stop the train continues, or reverses at a high cost, as at a terminus. To reverse it may go up to 1 km from the
+   station, because the points to its next line can be beyond the platforms (Alcázar de San Juan).
 5. The tracks are chosen for the journey as a whole, not stop by stop.
+
+**Gauge.** Spain has two networks: 1668 mm for conventional lines, 1435 mm for most high-speed ones. The path finder keeps
+them apart. A track with three rails exists once in each network, so sharing it does not let a train change. The
+networks only join at the gauge changers that trains such as the Alvia drive through, which OpenStreetMap marks with
+`railway=gauge_conversion` (30 in Spain). A track without a gauge in the map belongs to both. Metre gauge lines are left out.
+
+**Data.** `scripts/rail-network.sh` downloads the regions listed at its top, one at a time, and writes `data/rail/ways.opl`:
+only the tracks trains can use, only the tags the path finder reads, and the gauge changers. Seven regions make 137 MB,
+loaded in about 4 s with 1.4 GB of memory (2026-12-27).
 
 The user corrects a wrong path with via points: same 500 m rule, but the train cannot reverse there. They are saved with
 the journey. The page only lets the user place them from zoom 9, because 500 m is too small to aim at further out.
 
 Checked by tests on tiny networks, by `npm run check:routes` on real ones, and once against a brute-force search on
 about 80,000 random networks (2026-12-27).
+
+## Indicative line
+
+For ferries and buses, without sea routes or road data: a curve (centripetal Catmull-Rom) through all stops and via points
+in order. Between two points alone it is a straight line on the map, which may cross land. The user bends it with via
+points, placed anywhere.
 
 ## Export
 
@@ -137,3 +180,13 @@ The [4K export test](../experiments/export-4k/README.md) proved these steps and 
 Node.js 26 (LTS) or newer, with npm. Node.js runs the server's TypeScript directly, so only `web` has a build step.
 In development, Vite serves the page on port 5173 and forwards `/api` to the server on port 8787. Both listen on
 127.0.0.1 only.
+
+These environment variables change where the app runs, for example to have two copies of it side by side:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VOYAGE_EYE_PORT` | 5173 | Port of the page: the one to open |
+| `VOYAGE_EYE_API_PORT` | 8787 | Port of the server |
+| `VOYAGE_EYE_DATA` | `data` | Folder of the server's data: journeys, stations, timetables, rail network. The scripts always use `data` |
+
+`VOYAGE_EYE_PORT=5183 VOYAGE_EYE_API_PORT=8797 VOYAGE_EYE_DATA=/tmp/voyage-eye npm run dev`

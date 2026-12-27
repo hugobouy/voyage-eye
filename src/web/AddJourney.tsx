@@ -5,7 +5,7 @@ import { TrainSearch } from './TrainSearch.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
 const HAND_TAB = 1;
-/** The first field of the form to enter a journey by hand. */
+/** In the form to enter a journey by hand, the field after the type of transport, which is a train already. */
 const FIRST_FIELD_ID = 'serviceDate';
 
 /** The two ways to add a journey. Both forms stay on the page, to keep what was typed in them. */

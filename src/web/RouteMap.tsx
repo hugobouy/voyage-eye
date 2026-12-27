@@ -1,7 +1,7 @@
 import { Add } from '@carbon/icons-react';
 import { Button, InlineLoading, InlineNotification, Stack } from '@carbon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Call, LngLat } from '../core/journey.ts';
+import type { Call, LngLat, Mode } from '../core/journey.ts';
 import type { RouteMapHandle } from './route-map.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { MAX_VIA_POINTS, type Route } from './via-points.ts';
@@ -10,6 +10,7 @@ const HELP_ID = 'via-help';
 const MAP_ID = 'route-map';
 
 interface Props {
+  mode: Mode;
   calls: Call[];
   route: Route;
   /** The line is not the one for the present via points. */
@@ -18,7 +19,7 @@ interface Props {
   onMove: (index: number, position: LngLat) => void;
 }
 
-export function RouteMap({ calls, route, isOutdated, onAdd, onMove }: Props) {
+export function RouteMap({ mode, calls, route, isOutdated, onAdd, onMove }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<RouteMapHandle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -43,6 +44,7 @@ export function RouteMap({ calls, route, isOutdated, onAdd, onMove }: Props) {
         created = createRouteMap({
           container: container.current,
           calls,
+          isRail: mode === 'rail',
           onAdd: (position) => add(position),
           onMove: (index, position) => move(index, position),
           onZoom: setIsCloseEnough,
@@ -58,7 +60,7 @@ export function RouteMap({ calls, route, isOutdated, onAdd, onMove }: Props) {
       created?.remove();
       setMap(null);
     };
-  }, [calls, attempt]);
+  }, [mode, calls, attempt]);
 
   useEffect(() => map?.show(route, isOutdated), [map, route, isOutdated]);
 
@@ -92,7 +94,7 @@ export function RouteMap({ calls, route, isOutdated, onAdd, onMove }: Props) {
         {isAiming && isCloseEnough && <Add className="route-map__centre" size={32} aria-hidden />}
       </section>
       <p id={HELP_ID} className="helper-text">
-        {helpText(isCloseEnough, isFull)}
+        {helpText(mode, isCloseEnough, isFull)}
       </p>
       <Button
         kind="tertiary"
@@ -112,9 +114,13 @@ export function RouteMap({ calls, route, isOutdated, onAdd, onMove }: Props) {
   );
 }
 
-function helpText(isCloseEnough: boolean, isFull: boolean): string {
+function helpText(mode: Mode, isCloseEnough: boolean, isFull: boolean): string {
   if (isFull) return `A route can have ${MAX_VIA_POINTS} via points at most. Remove one to add another.`;
+  const howToMove =
+    'Drag a via point to move it. With the keyboard, move the map with the arrow keys, then add a via point at its centre.';
+  if (mode !== 'rail')
+    return `To bring the line closer to the way you went, click the map there: this adds a via point. ${howToMove}`;
   return isCloseEnough
-    ? 'If the line is wrong, click the railway the train took: this adds a via point. Drag a via point to move it. With the keyboard, move the map with the arrow keys, then add a via point at its centre.'
+    ? `If the line is wrong, click the railway the train took: this adds a via point. ${howToMove}`
     : 'To correct the line, first zoom in: via points must be within 500 m of a railway, which is too small to aim at from here. Click the map or use its + button.';
 }

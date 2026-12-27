@@ -1,4 +1,7 @@
 import type { NewJourney, Station } from '../core/api.ts';
+import type { Mode } from '../core/journey.ts';
+import { isPort } from '../core/station-list.ts';
+import { MODE_TEXTS } from './mode-text.ts';
 
 // What the forms to add a journey hold and how they change. No React here, so that it can be tested alone.
 
@@ -19,6 +22,7 @@ export interface TrainForm {
 }
 
 export interface JourneyForm extends TrainForm {
+  mode: Mode;
   serviceName: string;
   operator: string;
 }
@@ -59,7 +63,15 @@ export function emptyTrainForm(): TrainForm {
 }
 
 export function emptyForm(): JourneyForm {
-  return { ...emptyTrainForm(), serviceName: '', operator: '' };
+  return { ...emptyTrainForm(), mode: 'rail', serviceName: '', operator: '' };
+}
+
+/** Only ferries stop at ports: for another type of transport, the ports already chosen become empty fields. */
+export function changeMode(form: JourneyForm, mode: Mode): JourneyForm {
+  const stations = form.stations.map((entry) =>
+    mode !== 'ferry' && entry.station && isPort(entry.station) ? emptyEntry() : entry,
+  );
+  return { ...form, mode, stations };
 }
 
 export function canAddStop(form: JourneyForm): boolean {
@@ -108,42 +120,44 @@ export function stationForText(text: string, chosen: Station | null, found: Stat
   return found.find((station) => stationText(station) === text) ?? null;
 }
 
-export function stationLabel(form: TrainForm, index: number): string {
-  if (index === 0) return 'Departure station';
-  if (index === form.stations.length - 1) return 'Arrival station';
+export function stationLabel(form: TrainForm, index: number, mode: Mode = 'rail'): string {
+  const { place } = MODE_TEXTS[mode];
+  if (index === 0) return `Departure ${place}`;
+  if (index === form.stations.length - 1) return `Arrival ${place}`;
   return `Stop ${index}`;
 }
 
-function stationError(form: TrainForm, index: number): string | undefined {
+function stationError(form: TrainForm, index: number, mode: Mode): string | undefined {
   const entry = form.stations[index];
   if (!entry) return undefined;
+  const { place, searched } = MODE_TEXTS[mode];
   if (!entry.station) {
     const text = entry.text.trim();
-    if (text) return `“${text}” is not linked to a station yet. Choose one from the list.`;
-    return isStop(form, index) ? 'Choose a station, or remove this stop.' : 'Choose a station.';
+    if (text) return `“${text}” is not linked to a ${searched} yet. Choose one from the list.`;
+    return isStop(form, index) ? `Choose a ${searched}, or remove this stop.` : `Choose a ${searched}.`;
   }
-  if (entry.station.id === form.stations[index - 1]?.station?.id) return 'This is the same station as the one before.';
+  if (entry.station.id === form.stations[index - 1]?.station?.id) return `This is the same ${place} as the one before.`;
   return undefined;
 }
 
 /** The date and the stations. `today` as YYYY-MM-DD. */
-export function validateTrainForm(form: TrainForm, today: string): FormErrors {
+export function validateTrainForm(form: TrainForm, today: string, mode: Mode = 'rail'): FormErrors {
   const errors: FormErrors = {};
   if (!form.serviceDate) errors.serviceDate = 'Enter the complete date of departure.';
   else if (form.serviceDate < EARLIEST_DATE) errors.serviceDate = 'Check the year.';
   else if (form.serviceDate > today) errors.serviceDate = 'This date is in the future. Enter a past journey.';
   form.stations.forEach((entry, index) => {
-    const error = stationError(form, index);
+    const error = stationError(form, index, mode);
     if (error) errors[entry.key] = error;
   });
   return errors;
 }
 
 export function validate(form: JourneyForm, today: string): FormErrors {
-  const { serviceDate, ...stations } = validateTrainForm(form, today);
+  const { serviceDate, ...stations } = validateTrainForm(form, today, form.mode);
   return {
     ...(serviceDate && { serviceDate }),
-    ...(!form.serviceName.trim() && { serviceName: 'Enter the train, for example “TGV INOUI 6607”.' }),
+    ...(!form.serviceName.trim() && { serviceName: MODE_TEXTS[form.mode].serviceMissing }),
     ...stations,
   };
 }
@@ -158,6 +172,7 @@ export function firstWrongField(form: TrainForm, errors: FormErrors): string | u
 export function toNewJourney(form: JourneyForm): NewJourney {
   const operator = form.operator.trim();
   return {
+    mode: form.mode,
     serviceDate: form.serviceDate,
     serviceName: form.serviceName.trim(),
     ...(operator && { operator }),
@@ -171,7 +186,7 @@ export function errorsFromServer(form: JourneyForm, field: string | undefined): 
     case 'serviceDate':
       return { serviceDate: 'This date was not accepted. Check it.' };
     case 'serviceName':
-      return { serviceName: 'This train was not accepted. Check it.' };
+      return { serviceName: 'This name was not accepted. Check it.' };
     case 'operator':
       return { operator: 'This operator was not accepted. Check it.' };
   }
@@ -180,8 +195,9 @@ export function errorsFromServer(form: JourneyForm, field: string | undefined): 
   if (!position) return {};
   const entry = form.stations[Number(position[1] ?? 0)];
   if (!entry) return {};
+  const { place, places } = MODE_TEXTS[form.mode];
   const message = position[1]
-    ? 'This station was not accepted. Choose it again.'
-    : 'These stations were not accepted. Check each of them, starting here.';
+    ? `This ${place} was not accepted. Choose it again.`
+    : `These ${places.toLowerCase()} were not accepted. Check each of them, starting here.`;
   return { [entry.key]: message };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Station } from '../core/api.ts';
 import {
   addStop,
+  changeMode,
   emptyForm,
   errorsFromServer,
   firstWrongField,
@@ -9,6 +10,7 @@ import {
   moveStop,
   removeStop,
   stationForText,
+  stationLabel,
   stationText,
   toNewJourney,
   updateStation,
@@ -112,10 +114,36 @@ describe('validation', () => {
   });
 });
 
+describe('type of transport', () => {
+  it('is a train at first, and is sent with the journey', () => {
+    expect(emptyForm().mode).toBe('rail');
+    expect(toNewJourney(changeMode(formThrough('Paris', 'Lyon'), 'bus')).mode).toBe('bus');
+  });
+
+  it('empties the ports when the journey is no longer by ferry', () => {
+    const ferry = changeMode(formThrough('Holyhead', 'port:Q1'), 'ferry');
+    expect(names(ferry)).toEqual(['Holyhead', 'port:Q1']);
+    const bus = changeMode(ferry, 'bus');
+    expect(names(bus)).toEqual(['Holyhead', '']);
+    // A new key makes a new field: the old one would go on showing the port.
+    expect(keyAt(bus, 0)).toBe(keyAt(ferry, 0));
+    expect(keyAt(bus, 1)).not.toBe(keyAt(ferry, 1));
+  });
+
+  it('changes the words of the form', () => {
+    const form = changeMode(emptyForm(), 'ferry');
+    const errors = validate(form, TODAY);
+    expect(stationLabel(form, 0, form.mode)).toBe('Departure port');
+    expect(errors.serviceName).toContain('Ulysses');
+    expect(errors[keyAt(form, 0)]).toBe('Choose a port.');
+  });
+});
+
 describe('request', () => {
   it('sends the stations in travel order, and no empty operator', () => {
     const form = { ...formThrough('Paris', 'Dijon', 'Lyon'), serviceName: ' TGV INOUI 6607 ', operator: ' ' };
     expect(toNewJourney(form)).toEqual({
+      mode: 'rail',
       serviceDate: '2025-11-03',
       serviceName: 'TGV INOUI 6607',
       stationIds: ['Paris', 'Dijon', 'Lyon'],

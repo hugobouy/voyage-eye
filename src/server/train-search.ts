@@ -34,7 +34,7 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
   }
 
   async function findStation(id: string, field: string): Promise<Station> {
-    const station = await stations.find(id);
+    const station = await stations.find(id, 'rail');
     if (!station) throw new InvalidRequestError(`${field} is an unknown station`, field);
     return station;
   }
@@ -87,7 +87,9 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
       );
       const departure = ({ journey }: FoundTrain) => Date.parse(journey.calls[0]?.departure ?? '');
       return {
-        trains: results.flatMap(({ trains }) => trains).sort((a, b) => departure(a) - departure(b)),
+        trains: withoutUnnumbered(withoutRepeats(results.flatMap(({ trains }) => trains))).sort(
+          (a, b) => departure(a) - departure(b),
+        ),
         timetables: results.map(({ source: { name, credit }, snapshotDate }) => ({
           name,
           credit,
@@ -123,6 +125,38 @@ function cut(
   if (last === -1) return undefined;
   const boarding = calls.findLastIndex((call, i) => i < last && call.canBoard && isFrom(call.stop));
   return calls.slice(boarding, last + 1);
+}
+
+/**
+ * A timetable can list a train once more for a part of its run, or list each part of a train that splits. Two timetables
+ * can also share a train. The same name and stations, leaving and arriving at the same times, mean the same train. In
+ * between, times can differ by a minute.
+ */
+function withoutRepeats(trains: FoundTrain[]): FoundTrain[] {
+  const seen = new Set<string>();
+  return trains.filter(({ journey: { serviceName, calls } }) => {
+    const stations = calls.map(({ station }) => station.id);
+    const key = JSON.stringify([serviceName, calls[0]?.departure, calls.at(-1)?.arrival, stations]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Trenitalia's trains in France are in two timetables, and one of them has no train numbers. A train without a number
+ * is left out when the same operator has one with a number that leaves and arrives at the same stations and minutes.
+ * Stops in between are not compared: one of the timetables also lists stops where nobody gets on or off.
+ */
+function withoutUnnumbered(trains: FoundTrain[]): FoundTrain[] {
+  const hasNumber = ({ journey }: FoundTrain) => /\d/.test(journey.serviceName);
+  const keyOf = ({ journey: { operator, calls } }: FoundTrain) => {
+    const [first, last] = [calls[0], calls.at(-1)];
+    const minutes = [first?.departure, last?.arrival].map((time) => time?.slice(0, 'YYYY-MM-DDThh:mm'.length));
+    return JSON.stringify([operator, first?.station.id, last?.station.id, ...minutes]);
+  };
+  const numbered = new Set(trains.filter(hasNumber).map(keyOf));
+  return trains.filter((train) => hasNumber(train) || !train.journey.operator || !numbered.has(keyOf(train)));
 }
 
 function toCall({ arrival, departure }: TimetableCall, station: StationRef): Call {

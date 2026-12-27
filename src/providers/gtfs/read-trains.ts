@@ -1,16 +1,12 @@
 import type { LngLat } from '../../core/journey.ts';
 import type { TimetableCall, TimetableStop, TimetableTrain } from '../../core/timetable.ts';
+import { isCovered } from '../copies.ts';
 import type { Feed } from './feeds.ts';
+import { readServices } from './services.ts';
 import { readTable } from './table.ts';
 
 /** Gives the text of a table such as "trips.txt". Undefined when the feed does not have it. */
 export type Tables = (name: string) => string | undefined;
-
-/**
- * A feed can announce a few trains long before the others: SNCF's of August had 11,000 on 11 December, then one a day.
- * A date with a smaller share than this of the trains of the busiest day is not covered.
- */
-const MIN_SHARE = 0.1;
 
 /**
  * The trains of a date and of the day before, whose night trains are still running. Undefined when the feed does not
@@ -23,28 +19,20 @@ export function readTrains(tables: Tables, date: string, feed: Feed): TimetableT
     return text;
   };
 
-  // The other way to say when trains run. No feed we read uses it yet, and ignoring it would hide trains.
-  if (tables('calendar.txt') !== undefined) throw new Error('Reading calendar.txt is not supported yet');
-
   const tripRows = [
     ...readTable(table('trips.txt'), ['trip_id', 'route_id', 'service_id'], ['trip_headsign', 'trip_short_name']),
   ];
   const tripsOfService = new Map<string, number>();
   for (const { service_id } of tripRows) tripsOfService.set(service_id, (tripsOfService.get(service_id) ?? 0) + 1);
 
-  const tripsOfDate = new Map<string, number>();
-  const daysOfService = new Map<string, Temporal.PlainDate[]>();
   const day = Temporal.PlainDate.from(date);
-  const days = new Map([day.subtract({ days: 1 }), day].map((each) => [each.toString().replaceAll('-', ''), each]));
-  for (const row of readTable(table('calendar_dates.txt'), ['service_id', 'date', 'exception_type'])) {
-    if (row.exception_type !== '1') continue;
-    tripsOfDate.set(row.date, (tripsOfDate.get(row.date) ?? 0) + (tripsOfService.get(row.service_id) ?? 0));
-    const running = days.get(row.date);
-    if (running) daysOfService.set(row.service_id, [...(daysOfService.get(row.service_id) ?? []), running]);
-  }
-  const busiest = [...tripsOfDate.values()].reduce((most, count) => Math.max(most, count), 0);
-  const count = tripsOfDate.get(date.replaceAll('-', '')) ?? 0;
-  if (count === 0 || count < busiest * MIN_SHARE) return undefined;
+  const days = [day.subtract({ days: 1 }), day].map((plainDate) => ({ plainDate, number: toDayNumber(plainDate) }));
+  const services = readServices(
+    tables,
+    tripsOfService,
+    days.map(({ number }) => number),
+  );
+  if (!isCovered(services.tripsOn(toDayNumber(day)), services.busiest)) return undefined;
 
   const agencies = new Map<string, { name: string; timeZone: string }>();
   for (const row of readTable(table('agency.txt'), ['agency_name', 'agency_timezone'], ['agency_id'])) {
@@ -53,15 +41,17 @@ export function readTrains(tables: Tables, date: string, feed: Feed): TimetableT
   // All agencies of a feed share one time zone: the times are in it, also at stops in another country.
   const timeZone = agencies.values().next().value?.timeZone;
   if (!timeZone) throw new Error('The timetable has no time zone');
-  const agencyOfRoute = new Map<string, string>();
-  for (const row of readTable(table('routes.txt'), ['route_id'], ['agency_id'])) {
-    agencyOfRoute.set(row.route_id, agencies.get(row.agency_id)?.name ?? '');
+  const routes = new Map<string, { name: string; agencyName: string }>();
+  for (const row of readTable(table('routes.txt'), ['route_id'], ['agency_id', 'route_short_name'])) {
+    routes.set(row.route_id, { name: row.route_short_name, agencyName: agencies.get(row.agency_id)?.name ?? '' });
   }
 
   const trips = new Map<string, { row: TripRow; days: Temporal.PlainDate[]; stops: StopTime[] }>();
   for (const row of tripRows) {
-    const running = daysOfService.get(row.service_id);
-    if (running) trips.set(row.trip_id, { row, days: running, stops: [] });
+    const running = days
+      .filter(({ number }) => services.isRunning(row.service_id, number))
+      .map(({ plainDate }) => plainDate);
+    if (running.length > 0) trips.set(row.trip_id, { row, days: running, stops: [] });
   }
 
   for (const row of readTable(
@@ -80,7 +70,8 @@ export function readTrains(tables: Tables, date: string, feed: Feed): TimetableT
       id: row.trip_id,
       headsign: row.trip_headsign,
       shortName: row.trip_short_name,
-      agencyName: agencyOfRoute.get(row.route_id) ?? '',
+      routeName: routes.get(row.route_id)?.name ?? '',
+      agencyName: routes.get(row.route_id)?.agencyName ?? '',
       firstStopId: times[0]?.stop_id ?? '',
     });
     if (!description) continue;
@@ -125,6 +116,11 @@ function readStops(text: string, feed: Feed): Map<string, TimetableStop> {
     stops.set(row.stop_id, { name: row.stop_name, position, ...(uic && { uic }) });
   }
   return stops;
+}
+
+/** Days since 1970. */
+function toDayNumber(day: Temporal.PlainDate): number {
+  return Temporal.PlainDate.from('1970-01-01').until(day).days;
 }
 
 /** GTFS counts time from 12 hours before noon. That is midnight, except on the two days when the clocks change. */

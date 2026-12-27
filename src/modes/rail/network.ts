@@ -1,6 +1,6 @@
 import type { LngLat } from '../../core/journey.ts';
 import { heading, lineLength, splitLine } from './geometry.ts';
-import { isUsableTrack, type Tags, trackSpeed } from './track-rules.ts';
+import { type Tags, trackGauges, trackSpeed } from './track-rules.ts';
 
 /** An OpenStreetMap way. Ways are connected where they share a node id. */
 export interface Way {
@@ -11,6 +11,8 @@ export interface Way {
 export interface WayNode {
   id: number;
   position: LngLat;
+  /** True at the installations where trains such as the Alvia change gauge. */
+  changesGauge?: boolean;
 }
 
 /** A piece of track between two nodes of the network. */
@@ -42,6 +44,8 @@ export interface NetworkNode {
 export interface RailNetwork {
   tracks: Track[];
   nodes: NetworkNode[];
+  /** Nodes grouped by latitude, to find those near a point without going over the whole network. See `rowOf`. */
+  rows: Map<number, number[]>;
 }
 
 /**
@@ -50,17 +54,28 @@ export interface RailNetwork {
  */
 const MAX_TRACK_LENGTH = 500;
 
-/** Keeps the ways trains can use and cuts them into tracks. */
+/** Building takes over a second. The server must answer other requests meanwhile, so it pauses after so many ways. */
+const WAYS_BEFORE_PAUSE = 10_000;
+
+/**
+ * Keeps the ways trains can use and cuts them into tracks.
+ *
+ * Each gauge has its own tracks and nodes, even where they share a way. So a train can only pass from one gauge to the
+ * other at a gauge changer, the one place where both use the same node.
+ */
 export async function buildRailNetwork(ways: Iterable<Way> | AsyncIterable<Way>): Promise<RailNetwork> {
   const kept: { speed: number; nodes: WayNode[] }[] = [];
   const waysAtNode = new Map<number, number>();
-  for await (const { tags, nodes } of ways) {
-    if (!isUsableTrack(tags) || nodes.length < 2) continue;
-    kept.push({ speed: trackSpeed(tags), nodes });
-    for (const { id } of nodes) waysAtNode.set(id, (waysAtNode.get(id) ?? 0) + 1);
+  for await (const way of ways) {
+    if (way.nodes.length < 2) continue;
+    for (const gauge of trackGauges(way.tags)) {
+      const nodes = gauge === 'iberian' ? way.nodes.map(iberianNode) : way.nodes;
+      kept.push({ speed: trackSpeed(way.tags), nodes });
+      for (const { id } of nodes) waysAtNode.set(id, (waysAtNode.get(id) ?? 0) + 1);
+    }
   }
 
-  const network: RailNetwork = { tracks: [], nodes: [] };
+  const network: RailNetwork = { tracks: [], nodes: [], rows: new Map() };
   const nodeIndex = new Map<number, number>();
   const indexOf = ({ id, position }: WayNode) => {
     const index = nodeIndex.get(id) ?? addNode(network, position);
@@ -68,7 +83,8 @@ export async function buildRailNetwork(ways: Iterable<Way> | AsyncIterable<Way>)
     return index;
   };
 
-  for (const { speed, nodes } of kept) {
+  for (const [wayIndex, { speed, nodes }] of kept.entries()) {
+    if (wayIndex % WAYS_BEFORE_PAUSE === 0) await new Promise((resolve) => setTimeout(resolve));
     let start = 0;
     nodes.forEach((node, i) => {
       const isCut = i === nodes.length - 1 || (waysAtNode.get(node.id) ?? 0) > 1;
@@ -82,8 +98,22 @@ export async function buildRailNetwork(ways: Iterable<Way> | AsyncIterable<Way>)
   return network;
 }
 
+/** OpenStreetMap ids are positive, so negative ones are free. */
+function iberianNode(node: WayNode): WayNode {
+  return node.changesGauge ? node : { id: -node.id, position: node.position };
+}
+
 function addNode(network: RailNetwork, position: LngLat): number {
-  return network.nodes.push({ position, departures: [] }) - 1;
+  const index = network.nodes.push({ position, departures: [] }) - 1;
+  const row = network.rows.get(rowOf(position));
+  if (row) row.push(index);
+  else network.rows.set(rowOf(position), [index]);
+  return index;
+}
+
+/** A row is a hundredth of a degree of latitude, about 1.1 km. */
+export function rowOf([, latitude]: LngLat): number {
+  return Math.floor(latitude * 100);
 }
 
 function addTracks(network: RailNetwork, from: number, to: number, line: LngLat[], speed: number): void {

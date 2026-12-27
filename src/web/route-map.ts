@@ -33,6 +33,8 @@ type GeoJSONData = GeoJSONSourceSpecification['data'];
 interface Options {
   container: HTMLElement;
   calls: Call[];
+  /** Via points of a train must be near a railway. Others can be anywhere. */
+  isRail: boolean;
   onAdd: (position: LngLat) => void;
   onMove: (index: number, position: LngLat) => void;
   /** Whether the map is close enough to place via points. */
@@ -43,7 +45,7 @@ interface Options {
 
 export type RouteMapHandle = ReturnType<typeof createRouteMap>;
 
-export function createRouteMap({ container, calls, onAdd, onMove, onZoom, onLoad, onFail }: Options) {
+export function createRouteMap({ container, calls, isRail, onAdd, onMove, onZoom, onLoad, onFail }: Options) {
   const map = new MapLibreMap({
     container,
     style: STYLE_URL,
@@ -68,7 +70,7 @@ export function createRouteMap({ container, calls, onAdd, onMove, onZoom, onLoad
   // The view is fitted to the first line found, unless the user has already moved the map.
   let isFitted = false;
 
-  const canEdit = () => map.getZoom() >= MIN_EDIT_ZOOM;
+  const canEdit = () => !isRail || map.getZoom() >= MIN_EDIT_ZOOM;
 
   function applyZoom() {
     for (const marker of markers) marker.setDraggable(canEdit());
@@ -117,6 +119,8 @@ export function createRouteMap({ container, calls, onAdd, onMove, onZoom, onLoad
     const line = route.path?.line ?? [];
     map.getSource<GeoJSONSource>('route')?.setData(lineFeature(line));
     map.setPaintProperty('route', 'line-opacity', isOutdated ? 0.4 : 1);
+    // In widths of the line. Its round ends make each dash one width longer.
+    map.setPaintProperty('route', 'line-dasharray', route.path?.isIndicative ? [1.5, 2.5] : undefined);
     if (line.length > 0 && !isFitted) {
       isFitted = true;
       map.fitBounds(boundsOf(line), FIT);
@@ -124,7 +128,7 @@ export function createRouteMap({ container, calls, onAdd, onMove, onZoom, onLoad
   }
 
   map.on('style.load', () => {
-    addLayers(map, calls, container);
+    addLayers(map, calls, isRail, container);
     hasLayers = true;
     draw();
   });
@@ -155,23 +159,24 @@ export function createRouteMap({ container, calls, onAdd, onMove, onZoom, onLoad
   };
 }
 
-function addLayers(map: MapLibreMap, calls: Call[], container: HTMLElement) {
+function addLayers(map: MapLibreMap, calls: Call[], isRail: boolean, container: HTMLElement) {
   const styles = getComputedStyle(container);
   const token = (name: string) => styles.getPropertyValue(`--cds-${name}`).trim();
   const firstLabel = map.getStyle().layers.find(({ type }) => type === 'symbol')?.id;
 
   // The style itself shows railways from zoom 13 only. The tiles have them from zoom 8.
-  map.addLayer(
-    {
-      id: 'rail',
-      type: 'line',
-      source: BASE_SOURCE,
-      'source-layer': 'transportation',
-      filter: ['all', ['==', ['get', 'class'], 'rail'], ['!', ['has', 'service']]],
-      paint: { 'line-color': token('border-strong-01'), 'line-width': 1 },
-    },
-    firstLabel,
-  );
+  if (isRail)
+    map.addLayer(
+      {
+        id: 'rail',
+        type: 'line',
+        source: BASE_SOURCE,
+        'source-layer': 'transportation',
+        filter: ['all', ['==', ['get', 'class'], 'rail'], ['!', ['has', 'service']]],
+        paint: { 'line-color': token('border-strong-01'), 'line-width': 1 },
+      },
+      firstLabel,
+    );
   map.addSource('route', { type: 'geojson', data: lineFeature([]) });
   map.addLayer(
     {

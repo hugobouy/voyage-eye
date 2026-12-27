@@ -42,11 +42,18 @@ export function RouteEditor({ journey, isBackFromVideo }: Props) {
   return (
     <>
       <Column sm={4} md={8} lg={11} className="page-section">
-        <RouteMap calls={calls} route={route} isOutdated={status.kind !== 'found'} onAdd={add} onMove={move} />
+        <RouteMap
+          mode={journey.mode}
+          calls={calls}
+          route={route}
+          isOutdated={status.kind !== 'found'}
+          onAdd={add}
+          onMove={move}
+        />
       </Column>
       <Column sm={4} md={8} lg={5} className="page-section">
         <Stack gap={7}>
-          <RouteStatus status={status} calls={calls} distance={route.path?.distance} onRetry={retry} />
+          <RouteStatus status={status} journey={journey} path={route.path} onRetry={retry} />
           <CreateVideoButton
             journeyId={journey.id}
             isReady={status.kind === 'found'}

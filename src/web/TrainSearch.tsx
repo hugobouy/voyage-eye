@@ -112,7 +112,7 @@ function failureMessage(code: FailureCode): string {
     case 'stations-unavailable':
       return 'The station list could not be downloaded. Check your internet connection, then search again.';
     case 'forbidden':
-      return 'Open this page at http://127.0.0.1:5173 and try again.';
+      return 'Open this page at 127.0.0.1, with the same port, and try again.';
     case 'invalid-request':
       return 'The local server did not accept this search. Check the date and the stations.';
     case 'not-found':

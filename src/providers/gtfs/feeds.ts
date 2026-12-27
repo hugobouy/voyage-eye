@@ -5,6 +5,8 @@ export interface Trip {
   /** What the feed shows to passengers: a destination, or the train number at SNCF. */
   headsign: string;
   shortName: string;
+  /** The short name of its route. At Renfe, the kind of train. */
+  routeName: string;
   agencyName: string;
   firstStopId: string;
 }
@@ -30,6 +32,47 @@ const SNCF_KINDS: Record<string, string> = {
 };
 const SNCF_STOP = /^StopPoint:OCE(.+)-(\d{7})\d$/;
 
+/** Until November 2026 Renfe used other names, with several kinds of regional train. */
+const RENFE_KINDS: Record<string, string> = {
+  'AVE Euromed': 'Euromed',
+  EUROMED: 'Euromed',
+  'AVE INT': 'AVE',
+  AVANT: 'Avant',
+  'AVANT EXP': 'Avant',
+  ALVIA: 'Alvia',
+  MD: 'Media Distancia',
+  REGIONAL: 'Regional',
+  'REG.EXP.': 'Regional Exprés',
+  PROXIMDAD: 'Proximidad',
+  TRENCELTA: 'Tren Celta',
+  CERCANIAS: 'Cercanías',
+};
+const RENFE_PORTUGAL = new Set(['22402', '94021', '94033', '94346', '96122']);
+
+/**
+ * Trenitalia France has no station codes, and the position is enough for its other stops. Until December 2026 it put
+ * these two at the station in town, on another line.
+ */
+const TRENITALIA_TGV_STATIONS: Record<string, string> = {
+  10015: '8731901', // Aix-en-Provence TGV
+  10016: '8731896', // Avignon TGV
+};
+
+/** Both Renfe feeds have the same format. */
+const RENFE: Pick<Feed, 'describe' | 'uic'> = {
+  // Train numbers are filled up with zeros: "03142".
+  describe: ({ routeName, shortName }) =>
+    routeName === 'Bus'
+      ? undefined
+      : {
+          serviceName: `${RENFE_KINDS[routeName] ?? routeName} ${shortName.replace(/^0+/, '')}`.trim(),
+          operator: 'Renfe',
+        },
+  // The ids are the national codes of Spain, except for numbers Renfe made up: 87 for stations in France, 99 for the
+  // stops of tourist trains, and those in Portugal. Without a code, the position tells.
+  uic: ({ id }) => (/^(87|99)/.test(id) || RENFE_PORTUGAL.has(id) ? undefined : `71${id}`),
+};
+
 export const FEEDS: Feed[] = [
   {
     id: 'fr-sncf',
@@ -53,6 +96,7 @@ export const FEEDS: Feed[] = [
       'Trenitalia France, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-des-trains-trenitalia-france',
     // This feed has no train numbers.
     describe: () => ({ serviceName: 'Trenitalia', operator: 'Trenitalia' }),
+    uic: ({ id }) => TRENITALIA_TGV_STATIONS[id],
   },
   {
     id: 'eu-eurostar',
@@ -61,5 +105,19 @@ export const FEEDS: Feed[] = [
       'Eurostar, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/eurostar-gtfs-plan-de-transport-et-temps-reel',
     describe: ({ shortName }) => ({ serviceName: `Eurostar ${shortName}`.trim(), operator: 'Eurostar' }),
     uic: ({ code }) => code || undefined,
+  },
+  {
+    id: 'es-renfe',
+    name: 'Renfe',
+    // The older copies come from the Spanish national access point, whose licence asks for the last part.
+    credit:
+      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies from the Transitous archive: Powered by MITRAMS, https://nap.transportes.gob.es)',
+    ...RENFE,
+  },
+  {
+    id: 'eu-renfe-international',
+    name: 'Renfe international',
+    credit: 'Renfe, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-ave-espagne-france',
+    ...RENFE,
   },
 ];
