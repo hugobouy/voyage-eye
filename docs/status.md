@@ -2,10 +2,9 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-27. **Phase:** 0 is done, 1 (first video, France) in progress.
+**Updated:** 2026-12-27. **Phase:** 0 and 1 (first video, France) are done, 2 (four countries) is next.
 A journey can be entered by hand, saved and deleted, its route shown on a map and corrected, and its video
-exported. A French train can also be found by stations and date. Phase 1 ends when a clip is used in a real YouTube
-video. The choices made for the train search wait for the owner's approval: see [decisions](decisions.md).
+exported in one of five looks. A French train can also be found by stations and date.
 
 ## Done
 
@@ -34,15 +33,23 @@ video. The choices made for the train search wait for the owner's approval: see 
 
 ## Next, in order
 
-1. The owner uses an exported clip in a real YouTube video, which ends phase 1.
-2. Phase 2, following the [roadmap](roadmap.md): Spain first. Its feeds are GTFS too, so they fit in
+1. Browser test of the main path, before phase 2 changes its screens.
+2. Rail data for Belgium, the Netherlands and western Germany (see the first limitation below).
+3. The rest of phase 2, following the [roadmap](roadmap.md): Spain first. Its feeds are GTFS too, so they fit in
    `src/providers/gtfs/feeds.ts`, but they may need `calendar.txt`, which the reader refuses for now.
+
+Small, any time: `npm run check` with a Node.js older than 26 fails with 16 unclear test errors. Say which version is needed.
 
 Also check that the daily job has saved copies since 27 December: `scripts/daily-snapshot.sh status`.
 Until then it has not been seen saving a new day by itself.
 
 ## Known limitations
 
+- **Trains found but without a route:** rail data covers France, Great Britain and Italy only. On 27 December 2026, 86 of 121
+  Eurostar trains and 697 of 4,975 SNCF trains had a stop elsewhere. The part travelled works if all its stops are covered.
+  The user is only told in the route view, after saving.
+- **No backup:** `data/snapshots`, `data/archive` and `data/voyage-eye.sqlite` cannot be made again. The project does not copy
+  them anywhere.
 - **Great Britain:** no timetable search, manual entry only. The schedule needs an account that takes days
   (see [data sources](data-sources.md)), which breaks "plug and play" (D3). Routing works.
 - **Spain, Ouigo:** its timetable seems to need an API key, so the same rule applies. Iryo: no source found.
@@ -83,7 +90,7 @@ Until then it has not been seen saving a new day by itself.
 
 ## Video
 
-- The owner approved the look and pace. A clip still has to be used in a real YouTube video, to end phase 1.
+- The owner approved the looks and the pace.
 - Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `JOURNEY` in `timeline.ts`.
 - The names in the title start as station names, and the look as Atlas. The user can change them, but they are not saved.
 - Looks are in `src/scene/looks.ts`, and what the map shows in `base-map-style.ts`.
@@ -97,7 +104,7 @@ Until then it has not been seen saving a new day by itself.
 blocking for now:
 
 - **Loading** takes 6 s and about 1 GB of memory, at the first route shown after the server starts. Prepare the data once, together with the file to publish (D8).
-- **Speed:** about 0.3 s per leg between two stops: 3 s measured with 11 stops. It runs again after each change of via point,
+- **Speed:** about 0.3 s per leg between two stops: 3 s measured with 11 stops, 5.8 s with 20. It runs again after each change of via point,
   and the server answers nothing else meanwhile.
 - **Passing near counts as stopping.** Arras – Lille Flandres – Dunkerque passes 448 m from Flandres instead of
   entering it. A via point within 500 m of a stop changes little. A smaller radius may help: compare on the map.

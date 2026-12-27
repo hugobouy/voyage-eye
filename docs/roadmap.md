@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 1, in progress. Phase 0 is done.
+**Status:** accepted. **Current phase:** 2, not started. Phases 0 and 1 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -28,10 +28,13 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 - [x] One video style, with preview, 4K 60 fps export and credits
 - [x] Choice of five looks for the video
 
-**Done when** you use an exported clip in a real YouTube video.
+**Done when** you use an exported clip in a real YouTube video. Declared done by the owner on 2026-12-27.
 
 ## Phase 2: Four countries
 
+- [ ] Browser test of the main path (`CONTRIBUTING.md`), before its screens change
+- [ ] Rail data for Belgium, the Netherlands and western Germany: most Eurostar trains go there. Until then, warn in the
+      search results
 - [ ] Spain
 - [ ] Great Britain, with manual entry only (its schedule needs an account, see D3)
 - [ ] Italy
