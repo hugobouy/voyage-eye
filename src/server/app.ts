@@ -1,11 +1,13 @@
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { ApiError, ApiErrorCode } from '../core/api.ts';
+import type { Mode } from '../core/journey.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
 import { RailNetworkUnavailableError } from './lazy-path-finder.ts';
 import {
   InvalidRequestError,
+  parseMode,
   parseNewJourney,
   parseNewTrainJourney,
   parseTrainQuery,
@@ -31,7 +33,8 @@ const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
 interface Services {
   stations: StationDirectory;
   journeys: JourneyStore;
-  paths: PathFinder;
+  /** How to find the line of a journey, for each type of transport. */
+  paths: Record<Mode, PathFinder>;
   trains: TrainSearch;
 }
 
@@ -47,7 +50,10 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
 
   app.get('/api/health', (c) => c.json({ status: 'ok' }));
 
-  app.get('/api/stations', async (c) => c.json({ stations: await stations.search(c.req.query('q') ?? '') }));
+  app.get('/api/stations', async (c) => {
+    const { q = '', mode } = c.req.query();
+    return c.json({ stations: await stations.search(q, parseMode(mode)) });
+  });
 
   app.get('/api/trains', async (c) => c.json(await trains.search(parseTrainQuery(c.req.query()))));
 
@@ -85,7 +91,7 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   app.get('/api/journeys/:id/path', async (c) => {
     const journey = journeys.get(c.req.param('id'));
     if (!journey) return noSuchJourney(c);
-    return c.json(await paths.find(journey.calls, { via: journey.via }));
+    return c.json(await paths[journey.mode].find(journey.calls, { via: journey.via }));
   });
 
   app.delete('/api/journeys/:id', (c) => (journeys.remove(c.req.param('id')) ? c.body(null, 204) : noSuchJourney(c)));

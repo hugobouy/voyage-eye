@@ -1,5 +1,9 @@
 export type LngLat = [lng: number, lat: number];
 
+/** Types of transport. */
+export const MODES = ['rail', 'ferry', 'bus'] as const;
+export type Mode = (typeof MODES)[number];
+
 export interface StationRef {
   id: string;
   name: string;
@@ -27,10 +31,10 @@ export interface Provenance {
 }
 
 export interface Journey {
-  mode: 'rail';
+  mode: Mode;
   /** Unknown for some journeys entered by hand. */
   operator?: string;
-  /** For example "TGV INOUI 6607". */
+  /** For example "TGV INOUI 6607", or the name of a ship. */
   serviceName: string;
   /** YYYY-MM-DD, local date of departure. After midnight it is not the operating day of the timetable. */
   serviceDate: string;

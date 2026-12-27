@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Station } from '../core/api.ts';
+import type { Mode } from '../core/journey.ts';
 import { failureCode, searchStations } from './api.ts';
 
 const TYPING_PAUSE_MS = 250;
@@ -17,14 +18,14 @@ interface Answer {
 }
 
 /** Searches while the user types. Pass null when there is nothing to search. */
-export function useStationSearch(text: string | null) {
+export function useStationSearch(text: string | null, mode: Mode) {
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [stations, setStations] = useState<Station[]>([]);
 
   const query = text?.trim() ?? '';
   const isLongEnough = query.length >= MIN_LETTERS;
-  const search = `${attempt} ${query}`;
+  const search = `${attempt} ${mode} ${query}`;
 
   useEffect(() => {
     if (!isLongEnough) return;
@@ -36,7 +37,7 @@ export function useStationSearch(text: string | null) {
       let found: Station[] = [];
       let status: SearchStatus;
       try {
-        found = await searchStations(query, signal);
+        found = await searchStations(query, mode, signal);
         status = found.length > 0 ? 'found' : 'no-match';
       } catch (error) {
         status = failureCode(error) === 'stations-unavailable' ? 'unavailable' : 'unreachable';
@@ -52,7 +53,7 @@ export function useStationSearch(text: string | null) {
       clearTimeout(typingTimer);
       controller.abort();
     };
-  }, [query, search, isLongEnough]);
+  }, [query, mode, search, isLongEnough]);
 
   let status: SearchStatus = 'idle';
   if (query && !isLongEnough) status = 'too-short';

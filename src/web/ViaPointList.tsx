@@ -27,7 +27,7 @@ export function ViaPointList({ calls, via, onRemove }: Props) {
       <h3 id={HEADING_ID} className="journey-heading" tabIndex={-1}>
         Via points
       </h3>
-      {via.length === 0 && <p>None. Add one where the line does not follow the way the train went.</p>}
+      {via.length === 0 && <p>None. Add one where the line does not follow the way you went.</p>}
       {via.length > 0 && (
         <ContainedList aria-labelledby={HEADING_ID}>
           {via.map((point, index) => {

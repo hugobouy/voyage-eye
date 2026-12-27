@@ -34,7 +34,7 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
   }
 
   async function findStation(id: string, field: string): Promise<Station> {
-    const station = await stations.find(id);
+    const station = await stations.find(id, 'rail');
     if (!station) throw new InvalidRequestError(`${field} is an unknown station`, field);
     return station;
   }

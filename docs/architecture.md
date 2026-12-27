@@ -18,8 +18,9 @@ boundaries between `core`, `providers`, `modes`, `server` and `web`: extend it w
 | Module | Responsibility | Must not know about |
 |---|---|---|
 | `core` | Journey, Stop, Path, Provenance; interfaces | Trains, feeds, UI |
-| `providers/*` | One per source or format: fetch, normalise. `gtfs` and `netex` read several feeds each; what is particular to each feed is in their `feeds.ts`. What they share, choosing a saved copy, is in `providers/copies.ts` | Other providers, UI |
+| `providers/*` | One per source or format: fetch, normalise. `gtfs` and `netex` read several feeds each; what is particular to each feed is in their `feeds.ts`. What they share, choosing a saved copy, is in `providers/copies.ts`. `ports` is a list written by hand | Other providers, UI |
 | `modes/rail` | Path finding on rails, train categories | Feeds, video |
+| `modes/indicative` | A smooth curve through the stops and via points, for ferries and buses | Feeds, video |
 | `scene` | Draws frame *n* of a journey: camera, line, labels | Feeds, network, clock |
 | `export` | Steps through frames, encodes MP4 | What the scene shows |
 | `server` | Local API, storage, jobs, secrets | UI |
@@ -30,18 +31,19 @@ local files or databases, and the API never exposes file paths. `server` never d
 export run in the browser, so a hosted server would not have to encode video. Hosting would still need work
 on users, storage and limits; none of that is planned now.
 
-A new country adds a provider. A new mode (bus, ferry, plane) adds a `modes/*` module with
-its own path finder. Neither should require changes to `export`. The `scene` only learns two things about a mode: its icon,
-and whether the line is indicative (dashed).
+A new country adds a provider. A new mode, such as the plane, is added to `Mode` in `core`,
+with its path finder in `server/main.ts`: its own `modes/*` module, or `modes/indicative`. The compiler then lists what is
+missing: its icon (`scene/icons.ts`) and its words (`web/mode-text.ts`). Neither should require changes to `export`. The `scene` takes the
+icon from the mode, but dashes a line only because its path says `isIndicative`.
 
-Planned: ferry and bus first, one mode per journey (roadmap, phase 2), then journeys with several legs (phase 3). Build the
-first so that the mode and "indicative" can later belong to a leg instead of the whole journey.
+Today a journey has one mode. Journeys with several legs are planned (roadmap, phase 3): the mode and the path will then
+belong to a leg.
 
 ## Common model
 
 ```ts
 interface Journey {
-  mode: 'rail';                    // more later
+  mode: 'rail' | 'ferry' | 'bus';
   operator?: string;               // may be unknown when entered by hand
   serviceName: string;             // "TGV INOUI 6607"
   serviceDate: string;             // local date of departure, also after midnight
@@ -58,6 +60,13 @@ interface Call {
   station: StationRef;             // id, name, coordinates, IANA time zone
   arrival?: string;                // ISO 8601 with offset
   departure?: string;
+}
+
+interface Path {
+  line: LngLat[];
+  distance: number;                // metres
+  passes: number[];                // where each stop and via point is on the line
+  isIndicative?: boolean;          // the line only joins the points: the real route is not known
 }
 
 interface PathFinder {
@@ -115,7 +124,7 @@ past snapshots. Reconsider it if importing NeTEx proves painful.
 
 **pfaedle** also computes shapes, but is GPL-3.0. Usable as a separate tool, not as a library.
 
-## Path finder
+## Path finder for trains
 
 1. Cut OpenStreetMap railways into pieces of track between junctions, 500 m long at most.
 2. Search for the fastest path (Dijkstra), using speed limits. Trains cannot turn by more than 60° at a junction.
@@ -130,6 +139,12 @@ the journey. The page only lets the user place them from zoom 9, because 500 m i
 
 Checked by tests on tiny networks, by `npm run check:routes` on real ones, and once against a brute-force search on
 about 80,000 random networks (2026-12-27).
+
+## Indicative line
+
+For ferries and buses, without sea routes or road data: a curve (centripetal Catmull-Rom) through all stops and via points
+in order. Between two points alone it is a straight line on the map, which may cross land. The user bends it with via
+points, placed anywhere.
 
 ## Export
 

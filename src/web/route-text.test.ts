@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Call } from '../core/journey.ts';
 import type { PathFailure } from '../core/path.ts';
-import { describeViaPoint, failureMessage, failureTitle, formatDistance } from './route-text.ts';
+import { describeDistance, describeViaPoint, failureMessage, failureTitle, formatDistance } from './route-text.ts';
 
 const calls: Call[] = ['Paris', 'Dijon', 'Madrid'].map((name) => ({
   station: { id: name, name, position: [2, 48], timeZone: 'Europe/Paris' },
@@ -12,6 +12,12 @@ const notFound = (failure: PathFailure) => failureMessage({ step: 'find', code: 
 it('writes distances in whole kilometres', () => {
   expect(formatDistance(465_600)).toBe('466 km');
   expect(formatDistance(1_234_000)).toBe('1,234 km');
+});
+
+it('does not present the length of an indicative line as exact', () => {
+  const path = { line: [], distance: 105_200, passes: [] };
+  expect(describeDistance(path)).toBe('105 km by rail');
+  expect(describeDistance({ ...path, isIndicative: true })).toBe('About 105 km');
 });
 
 it('says between which stops a via point is', () => {

@@ -9,7 +9,7 @@ const journey: Journey = {
   serviceName: 'TGV INOUI 6607',
   operator: 'SNCF',
   serviceDate: '2026-12-17',
-  calls: [],
+  calls: [{ station: { id: 'trainline:1', name: 'Paris', position: [2.37, 48.84], timeZone: 'Europe/Paris' } }],
   provenance: { kind: 'manual', sourceId: 'manual' },
 };
 
