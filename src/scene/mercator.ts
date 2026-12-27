@@ -1,6 +1,9 @@
-import type { LngLat } from '../core/journey.ts';
+import type { Point } from '../core/mercator.ts';
 
-// Web Mercator, computed here rather than by the map, so that the camera can be tested without one.
+export { type Point, toLngLat, toWorld } from '../core/mercator.ts';
+
+// Positions on the screen, computed here rather than by the map, so that the camera can be tested without one. A `Point`
+// is a position on the screen in pixels, or in the world from 0 to 1, both from the top left.
 
 /** All positions and lengths of the scene are in these pixels, whatever the size of the canvas. */
 export const SCENE_WIDTH = 1920;
@@ -8,12 +11,6 @@ export const SCENE_HEIGHT = 1080;
 
 /** MapLibre draws the whole world this wide at zoom 0. */
 const WORLD_SIZE = 512;
-
-/** A position on the screen in pixels, or in the world from 0 to 1, both from the top left. */
-export interface Point {
-  x: number;
-  y: number;
-}
 
 export interface Box {
   left: number;
@@ -26,16 +23,6 @@ export interface View {
   /** World position at the centre of the screen. */
   centre: Point;
   zoom: number;
-}
-
-const radians = (degrees: number) => (degrees * Math.PI) / 180;
-
-export function toWorld([lng, lat]: LngLat): Point {
-  return { x: (lng + 180) / 360, y: 0.5 - Math.asinh(Math.tan(radians(lat))) / (2 * Math.PI) };
-}
-
-export function toLngLat({ x, y }: Point): LngLat {
-  return [x * 360 - 180, (Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI)) * 180) / Math.PI];
 }
 
 /** Pixels per world width. */

@@ -9,6 +9,7 @@ import type {
   TrainQuery,
   TrainSearchResult,
 } from '../core/api.ts';
+import type { Mode } from '../core/journey.ts';
 import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
 
 // The only file that talks to the local server. The contract is in docs/api.md.
@@ -45,8 +46,8 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   throw new ApiFailure(body.error.code, body.error.message, body.error);
 }
 
-export async function searchStations(query: string, signal: AbortSignal): Promise<Station[]> {
-  const response = await request(`/api/stations?${new URLSearchParams({ q: query })}`, { signal });
+export async function searchStations(query: string, mode: Mode, signal: AbortSignal): Promise<Station[]> {
+  const response = await request(`/api/stations?${new URLSearchParams({ q: query, mode })}`, { signal });
   return ((await response.json()) as { stations: Station[] }).stations;
 }
 

@@ -2,9 +2,11 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
+import { indicativePathFinder } from '../modes/indicative/path-finder.ts';
 import { loadRailPathFinder } from '../modes/rail/load.ts';
 import { createGtfsSources } from '../providers/gtfs/source.ts';
 import { createNetexSources } from '../providers/netex/source.ts';
+import { ports } from '../providers/ports/ports.ts';
 import { loadTrainlineStations } from '../providers/trainline/stations.ts';
 import { createApp } from './app.ts';
 import { openJourneyStore } from './journey-store.ts';
@@ -15,9 +17,13 @@ import { createTrainSearch } from './train-search.ts';
 const data = fileURLToPath(new URL('../../data', import.meta.url));
 mkdirSync(data, { recursive: true });
 
-const stations = createStationDirectory(() => loadTrainlineStations(join(data, 'stations')));
+const stations = createStationDirectory(() => loadTrainlineStations(join(data, 'stations')), ports);
 const journeys = openJourneyStore(join(data, 'voyage-eye.sqlite'));
-const paths = createLazyPathFinder(() => loadRailPathFinder(join(data, 'rail', 'ways.opl')));
+const paths = {
+  rail: createLazyPathFinder(() => loadRailPathFinder(join(data, 'rail', 'ways.opl'))),
+  ferry: indicativePathFinder,
+  bus: indicativePathFinder,
+};
 // Daily copies, and older ones taken from an archive.
 const copies = [join(data, 'snapshots'), join(data, 'archive')];
 const timetables = [...createGtfsSources(copies), ...createNetexSources(copies)];

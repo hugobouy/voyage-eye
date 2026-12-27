@@ -23,3 +23,8 @@ it.each(Object.values<Look>(LOOKS))('$label: texts can be read on land and water
     }
   }
 });
+
+it.each(Object.values<Look>(LOOKS))('$label: the icon stands out on its dot, and the dot on the map', (look) => {
+  expect(contrast(look.stop, look.route)).toBeGreaterThan(4.5);
+  for (const ground of [look.land, look.water]) expect(contrast(look.route, ground)).toBeGreaterThan(3);
+});

@@ -1,7 +1,7 @@
 import type { Station } from '../core/api.ts';
 import type { ListedStation } from '../core/station-list.ts';
 
-const MAX_RESULTS = 20;
+export const MAX_RESULTS = 20;
 const MIN_LETTERS = 2;
 const MAX_QUERY_LENGTH = 100;
 
