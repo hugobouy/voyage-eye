@@ -1,6 +1,7 @@
 // Saves today's copy of every timetable feed to data/snapshots/<source>/<date>/.
 // Identical content is not stored twice; every run is logged in index.jsonl.
-// Usage: node scripts/snapshot.mjs [source-id ...]
+// Usage: node scripts/snapshot.mjs [--missing] [source-id ...]
+// --missing skips sources already fetched today (UTC), so it is cheap to run several times a day.
 import { createHash } from 'node:crypto';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -12,7 +13,9 @@ const TIMEOUT_MS = 120_000;
 const ATTEMPTS = 3;
 
 const all = JSON.parse(await readFile(join(root, 'scripts', 'sources.json'), 'utf8'));
-const wanted = process.argv.slice(2);
+const args = process.argv.slice(2);
+const onlyMissing = args.includes('--missing');
+const wanted = args.filter((a) => a !== '--missing');
 const unknown = wanted.filter((id) => !all.some((s) => s.id === id));
 if (unknown.length) {
   console.error(`Unknown source: ${unknown.join(', ')}`);
@@ -42,10 +45,10 @@ function assertArchive(body, file) {
   if (!magic.every((byte, i) => body[i] === byte)) throw new Error('not a valid archive');
 }
 
-async function lastHash(dir) {
+async function lastEntry(dir) {
   try {
     const lines = (await readFile(join(dir, 'index.jsonl'), 'utf8')).trim().split('\n');
-    return JSON.parse(lines.at(-1)).sha256;
+    return JSON.parse(lines.at(-1));
   } catch (error) {
     if (error.code === 'ENOENT') return undefined;
     throw error;
@@ -53,12 +56,16 @@ async function lastHash(dir) {
 }
 
 async function snapshot({ id, url, file }) {
+  const dir = join(store, id);
+  const last = await lastEntry(dir);
+  const today = new Date().toISOString().slice(0, 10);
+  if (onlyMissing && last?.fetchedAt.startsWith(today)) return 'already fetched today';
+
   const body = await download(url);
   assertArchive(body, file);
   const sha256 = createHash('sha256').update(body).digest('hex');
-  const dir = join(store, id);
   const fetchedAt = new Date().toISOString();
-  const unchanged = (await lastHash(dir)) === sha256;
+  const unchanged = last?.sha256 === sha256;
   if (!unchanged) {
     // The time keeps two different files from the same day apart.
     const target = join(dir, fetchedAt.slice(0, 10), `${fetchedAt.slice(11, 19).replaceAll(':', '')}-${file}`);
@@ -71,6 +78,7 @@ async function snapshot({ id, url, file }) {
 }
 
 const results = await Promise.allSettled(sources.map(snapshot));
+if (onlyMissing) console.log(`--- ${new Date().toISOString()}`);
 results.forEach((r, i) => {
   const ok = r.status === 'fulfilled';
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${sources[i].id}: ${ok ? r.value : r.reason.message}`);
