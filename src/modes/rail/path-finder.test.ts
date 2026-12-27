@@ -436,6 +436,18 @@ test('reverses rather than taking a very long detour', async () => {
   expect(kilometres(path)).toBeCloseTo(20.8, 1);
 });
 
+test('pulls out of the station to reverse, when the points are further than the platforms', async () => {
+  // Two lines from the west pass the station side by side. Only the points beyond it join them, 0.7 km away.
+  const station: Point = [10, 0];
+  const points: Point = [10.7, 0];
+  const ways = [track([[0, 0], [5, 0], station, points, [10.9, 0]]), track([points, [10, 0.1], [5, 0.1], [0, 3]])];
+  const path = await find(ways, [[0, 0], station, [0, 3]]);
+  expect(passes(path, points)).toBe(true);
+  expect(kilometres(path)).toBeCloseTo(22.6, 1);
+  // It is not a place to stop: without reversing, the train stays at the platform.
+  expect(passes(await find(ways, [[0, 0], station]), points)).toBe(false);
+});
+
 test('finds the track that leads on from a stop, even if a dead end is reached long before', async () => {
   const ways = [
     track([
