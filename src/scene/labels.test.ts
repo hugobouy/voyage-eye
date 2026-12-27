@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { besideColumn, chooseTowns, type Label, placeStops, type Stop, screenBox, type Town } from './labels.ts';
+import { type Box, type Point, toScreen, type View } from './mercator.ts';
+import type { Measure } from './text-wrap.ts';
+
+const measure: Measure = (text, { size }) => (text.length * size) / 2;
+const finalView: View = { centre: { x: 0.5, y: 0.5 }, zoom: 6 };
+/** The world position shown at a place on the screen in the final view. */
+const at = (x: number, y: number): Point => ({ x: 0.5 + (x - 960) / 2 ** 15, y: 0.5 + (y - 540) / 2 ** 15 });
+const route = [at(1300, 900), at(1300, 500), at(1300, 200)];
+const surroundings = { finalView, route, columnRight: 600, measure };
+const stop = (name: string, position: Point, isEnd = false): Stop => ({ name, position, isEnd });
+const town = (name: string, position: Point, rank = 1): Town => ({
+  name,
+  localName: name,
+  position,
+  isCity: true,
+  rank,
+});
+
+const boxIn = (view: View, { box, position }: Label): Box => screenBox(box, toScreen(view, position));
+const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const ends = [stop('Marseille', at(1300, 900), true), stop('Paris', at(1300, 200), true)];
+
+describe('placeStops', () => {
+  it('names a stop beside the route', () => {
+    const [departure] = placeStops(ends, surroundings);
+    expect(departure?.lines).toEqual(['Marseille']);
+    expect(boxIn(finalView, departure as Label).left).toBeGreaterThan(1300);
+  });
+
+  it('leaves out the name of a stop on the way when there is no room', () => {
+    const crowd = [500, 502, 504, 506].map((y, index) => stop(`Stop ${index}`, at(1300, y)));
+    const labels = placeStops([ends[0] as Stop, ...crowd, ends[1] as Stop], surroundings);
+    expect(labels.at(0)).not.toBeNull();
+    expect(labels.at(-1)).not.toBeNull();
+    expect(labels).toContain(null);
+  });
+
+  it('gives one name to a journey that ends where it began', () => {
+    const position = at(1300, 500);
+    const labels = placeStops([stop('Lens', position, true), stop('Lens', position, true)], surroundings);
+    expect(labels.filter((label) => label !== null)).toHaveLength(1);
+  });
+});
+
+describe('chooseTowns', () => {
+  const choose = (towns: Town[], stopNames: string[] = [], labels: Label[] = []) =>
+    chooseTowns(towns, stopNames, labels, surroundings).map(({ lines }) => lines[0]);
+
+  it('prefers the most important town, in whatever order the tiles arrive', () => {
+    const towns = [town('Small', at(1000, 500), 9), town('Large', at(1010, 505), 2)];
+    expect(choose(towns)).toEqual(['Large']);
+    expect(choose(towns.reverse())).toEqual(['Large']);
+  });
+
+  it('leaves out towns on the route, under the texts, at the edge, or named twice by the tiles', () => {
+    const towns = [
+      town('Route', at(1300, 600)),
+      town('Texts', at(500, 600)),
+      town('Edge', at(1910, 600)),
+      town('Twice', at(1000, 600)),
+      town('Twice', at(1000, 600)),
+    ];
+    expect(choose(towns)).toEqual(['Twice']);
+  });
+
+  it('does not repeat the town of a stop, in English or in its own language', () => {
+    const towns = [
+      { ...town('Milan', at(1000, 300)), localName: 'Milano' },
+      town('Orléans', at(1000, 500)),
+      town('Nice', at(1000, 700)),
+    ];
+    expect(choose(towns, ['Milano Centrale', 'Gare d’ORLEANS', 'Venice'])).toEqual(['Nice']);
+  });
+
+  it('keeps names apart in closer views', () => {
+    const stops = placeStops(ends, surroundings).filter((label) => label !== null);
+    const grid = Array.from({ length: 200 }, (_, i) =>
+      town(`Town ${i}`, at(700 + ((i * 97) % 1200), 40 + ((i * 61) % 1000)), i),
+    );
+    const labels = [...stops, ...chooseTowns(grid, [], stops, surroundings)];
+    expect(labels.length).toBeGreaterThan(6);
+    for (const zoom of [6, 6.3, 7, 8, 9]) {
+      const boxes = labels.map((label) => boxIn({ ...finalView, zoom }, label));
+      boxes.forEach((a, i) => {
+        for (const b of boxes.slice(i + 1)) expect(overlap(a, b)).toBe(false);
+      });
+    }
+  });
+});
+
+it('hides names before they touch the texts', () => {
+  expect(besideColumn(600, 600)).toBe(0);
+  expect(besideColumn(650, 600)).toBeGreaterThan(0);
+  expect(besideColumn(700, 600)).toBe(1);
+});
+
+it('writes a long name in full, clear of the route', () => {
+  // The route leaves to the right and then down, so only the space above it is free.
+  const line = [at(1300, 900), at(1100, 160), at(965, 112)];
+  const stops = [stop('Paris', at(1300, 900), true), stop('London St Pancras International', at(965, 112), true)];
+  const label = placeStops(stops, { ...surroundings, route: line })[1] as Label;
+  expect(label.lines.join(' ')).toBe('London St Pancras International');
+  expect(boxIn(finalView, label).bottom).toBeLessThan(112);
+});

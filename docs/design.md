@@ -39,4 +39,11 @@ This is what viewers see, so it deserves real design work rather than a UI kit.
 - Fonts under an open licence (SIL OFL) so exports and the repository are both clear.
 - No operator logos: they are trademarks. Use names in text.
 
-Before building templates, collect three to five map sequences you like from other videos.
+### First style: Atlas
+
+Chosen by the owner on 2026-12-27 from three sketches (Light, Night, Atlas).
+
+- Cream land, blue-green sea, deep red line. IBM Plex Sans. Colours are in `src/scene/colours.ts`.
+- 8 seconds. The camera starts close on the departure, follows the train while pulling back, and ends on the whole route.
+- Texts on the left third, the route on the right.
+- Few town names, chosen once for the final view, so that none appears or disappears by itself.

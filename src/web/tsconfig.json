@@ -8,5 +8,5 @@
     "jsx": "react-jsx",
     "tsBuildInfoFile": "../../node_modules/.cache/tsc/web.tsbuildinfo"
   },
-  "include": [".", "../core"]
+  "include": [".", "../core", "../scene", "../export"]
 }

@@ -1,14 +1,20 @@
 import { Column, Grid, Link } from '@carbon/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { JourneyForm } from './JourneyForm.tsx';
 import { focusJourney, JourneyList } from './JourneyList.tsx';
 import { RouteView } from './RouteView.tsx';
 import { useJourneys } from './use-journeys.ts';
 import { useOpenJourney } from './use-open-journey.ts';
+import { VideoView } from './VideoView.tsx';
 
 export function App() {
   const { state, reload, forget } = useJourneys();
-  const openId = useOpenJourney();
+  const open = useOpenJourney();
+  const openId = open?.id ?? null;
+  // The journey whose video was opened last, until the user goes back to the list.
+  const [videoId, setVideoId] = useState<string | null>(null);
+  if (!open && videoId) setVideoId(null);
+  if (open?.view === 'video' && videoId !== open.id) setVideoId(open.id);
   const lastOpenId = useRef(openId);
 
   useEffect(() => {
@@ -23,7 +29,8 @@ export function App() {
           <h1 className="page-heading">Voyage Eye</h1>
         </Column>
       </Grid>
-      {openId && <RouteView key={openId} id={openId} />}
+      {open?.view === 'route' && <RouteView key={open.id} id={open.id} isBackFromVideo={videoId === open.id} />}
+      {open?.view === 'video' && <VideoView key={open.id} id={open.id} />}
       {/* Hidden rather than removed, to keep what was typed in the form. */}
       <div hidden={openId !== null}>
         <Grid>

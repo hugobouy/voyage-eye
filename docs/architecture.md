@@ -105,9 +105,9 @@ about 80,000 random networks (2026-12-27).
 
 1. Fix the project: journey, path, style, duration, size.
 2. For each frame, compute the scene from the frame number alone.
-3. Draw the map at 3840×2160, wait until all its tiles are loaded, redraw it twice so that labels settle, then draw
-   overlays.
-4. Encode as H.264 MP4, BT.709, 60 fps, 53–68 Mbps.
+3. Draw the map at 3840×2160 and wait until all its tiles are loaded, then draw the route and all texts over it. The map
+   itself has no text: MapLibre's labels depend on earlier frames, and would run into the title.
+4. Encode as H.264 MP4, BT.709, 60 fps, 60 Mbps at most. A quiet map needs less: about 27 Mbps.
 
 Preview and export share the same scene code, so what is previewed is what is exported.
 The [4K export test](../experiments/export-4k/README.md) proved these steps and lists the traps.

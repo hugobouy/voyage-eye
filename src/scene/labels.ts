@@ -1,0 +1,236 @@
+import { type Box, type Point, SCENE_HEIGHT, SCENE_WIDTH, toScreen, type View } from './mercator.ts';
+import { type Measure, type TextStyle, wrap } from './text-wrap.ts';
+
+// Names are placed once, in the final view, and keep their place next to their dot. A name counts as colliding when
+// the box around it AND its dot does. Such boxes that are apart in the final view stay apart in closer ones: zooming
+// in only moves the dots, and the route, further from each other.
+
+const STOP_STYLE: TextStyle = { size: 40, weight: 600 };
+const PASSED_STOP_STYLE: TextStyle = { size: 34, weight: 600 };
+const TOWN_STYLE: TextStyle = { size: 30, weight: 400 };
+/** In order of preference. A long name can be clear of the route on one line, or on several short ones. */
+const LABEL_WIDTHS = [380, 240, Infinity];
+const LINE_HEIGHT = 1.1;
+/** Between the centre of a dot and its name. */
+const STOP_GAP = 26;
+const TOWN_GAP = 12;
+/** Free space around the name of a town. */
+const TOWN_PADDING = 14;
+const MAX_TOWNS = 8;
+const FRAME_MARGIN = 36;
+/** How far from the text column names are fully visible. */
+export const COLUMN_FADE = 100;
+
+/**
+ * How enlarged the final view is when a name is on screen: it should be clear of the route in all these views. The
+ * departure is seen from the closest on, the others when the camera is almost at the end.
+ */
+const DEPARTURE_SCALES = [1, 2, 4, 6];
+const OTHER_SCALES = [1, 1.4];
+
+export interface Stop {
+  name: string;
+  /** World position. */
+  position: Point;
+  isEnd: boolean;
+}
+
+export interface Town {
+  /** In English if the map has it. */
+  name: string;
+  localName: string;
+  position: Point;
+  isCity: boolean;
+  /** 1 is the most important. */
+  rank: number;
+}
+
+export interface Label {
+  lines: string[];
+  style: TextStyle;
+  position: Point;
+  align: 'left' | 'center' | 'right';
+  /** The text, in pixels from the dot. */
+  box: Box;
+}
+
+/** What names must avoid. */
+interface Surroundings {
+  finalView: View;
+  route: Point[];
+  /** Where the text column ends. */
+  columnRight: number;
+  measure: Measure;
+}
+
+/** The label of each stop. Null for a stop on the way whose name has no room, and for a name already there. */
+export function placeStops(stops: Stop[], surroundings: Surroundings): (Label | null)[] {
+  const labels = new Map<Stop, Label>();
+  // The departure and the arrival choose first.
+  for (const stop of [...stops].sort((a, b) => Number(b.isEnd) - Number(a.isEnd))) {
+    // A journey can end where it began: one name is enough.
+    if (stop.isEnd && [...labels.keys()].some((other) => isSamePlace(stop, other))) continue;
+    const scales = stop === stops[0] ? DEPARTURE_SCALES : OTHER_SCALES;
+    const label = placeStop(stop, scales, [...labels.values()], surroundings);
+    if (label) labels.set(stop, label);
+  }
+  return stops.map((stop) => labels.get(stop) ?? null);
+}
+
+const isSamePlace = (a: Stop, b: Stop): boolean =>
+  a.name === b.name && a.position.x === b.position.x && a.position.y === b.position.y;
+
+function placeStop(
+  stop: Stop,
+  scales: number[],
+  others: Label[],
+  { finalView, route, columnRight, measure }: Surroundings,
+) {
+  const style = stop.isEnd ? STOP_STYLE : PASSED_STOP_STYLE;
+  const dot = toScreen(finalView, stop.position);
+  const fromDot = route.map((point) => {
+    const { x, y } = toScreen(finalView, point);
+    return { x: x - dot.x, y: y - dot.y };
+  });
+  const areas = others.map((other) => screenBox(withDot(other.box), toScreen(finalView, other.position)));
+
+  let best: { label: Label; cost: number } | undefined;
+  const candidates = LABEL_WIDTHS.flatMap((maxWidth): Label[] => {
+    const { lines, isCut } = wrap(stop.name, style, maxWidth, measure);
+    // On one line, no name is cut.
+    if (isCut) return [];
+    const width = Math.max(...lines.map((line) => measure(line, style)));
+    const height = lines.length * style.size * LINE_HEIGHT;
+    return placesAround(width, height).map((place) => ({ lines, style, position: stop.position, ...place }));
+  });
+  for (const label of candidates) {
+    const area = screenBox(withDot(label.box), dot);
+    const isBlocked = !isInFrame(area, columnRight) || areas.some((other) => overlap(area, other));
+    const onRoute = scales.map((scale) => lengthInside(fromDot, label.box, scale));
+    if (!stop.isEnd && (isBlocked || onRoute[0])) continue;
+    // The ends always have a name, in the least bad place.
+    const cost = (isBlocked ? 10_000 : 0) + onRoute.reduce((sum, length) => sum + length, 0);
+    if (!best || cost < best.cost) best = { label, cost };
+  }
+  return best?.label;
+}
+
+/** In order of preference. */
+function placesAround(width: number, height: number): Pick<Label, 'box' | 'align'>[] {
+  const near = STOP_GAP * 0.7;
+  const right = { left: STOP_GAP, right: STOP_GAP + width };
+  const left = { left: -STOP_GAP - width, right: -STOP_GAP };
+  const nearRight = { left: near, right: near + width };
+  const nearLeft = { left: -near - width, right: -near };
+  const centre = { left: -width / 2, right: width / 2 };
+  const middle = { top: -height / 2, bottom: height / 2 };
+  const above = (gap: number) => ({ top: -gap - height, bottom: -gap });
+  const below = (gap: number) => ({ top: gap, bottom: gap + height });
+  return [
+    { align: 'left', box: { ...right, ...middle } },
+    { align: 'right', box: { ...left, ...middle } },
+    { align: 'center', box: { ...centre, ...above(STOP_GAP) } },
+    { align: 'center', box: { ...centre, ...below(STOP_GAP) } },
+    { align: 'left', box: { ...nearRight, ...above(near) } },
+    { align: 'left', box: { ...nearRight, ...below(near) } },
+    { align: 'right', box: { ...nearLeft, ...above(near) } },
+    { align: 'right', box: { ...nearLeft, ...below(near) } },
+  ];
+}
+
+/** A few towns for orientation, the most important first. */
+export function chooseTowns(
+  towns: Town[],
+  /** Names of the stations and of the ends of the route: their towns are not named again. */
+  stopNames: string[],
+  stopLabels: Label[],
+  { finalView, route, columnRight, measure }: Surroundings,
+): Label[] {
+  const line = route.map((point) => toScreen(finalView, point));
+  const taken = stopLabels.map(({ box, position }) => screenBox(withDot(box), toScreen(finalView, position)));
+  const named = stopNames.map(asWords);
+  const chosen: Label[] = [];
+  for (const town of [...towns].sort(byImportance)) {
+    if (chosen.length === MAX_TOWNS) break;
+    if (named.some((name) => name.includes(asWords(town.name)) || name.includes(asWords(town.localName)))) continue;
+    const width = measure(town.name, TOWN_STYLE);
+    const box = { left: -width / 2, right: width / 2, top: -TOWN_GAP - TOWN_STYLE.size, bottom: -TOWN_GAP };
+    const area = screenBox(withDot(box), toScreen(finalView, town.position));
+    const padded = grow(area, TOWN_PADDING);
+    if (!isInFrame(area, columnRight) || taken.some((other) => overlap(padded, other))) continue;
+    if (lengthInside(line, padded, 1) > 0) continue;
+    // The same town can come from several tiles: the second one finds its place taken.
+    taken.push(area);
+    chosen.push({ lines: [town.name], style: TOWN_STYLE, position: town.position, align: 'center', box });
+  }
+  return chosen;
+}
+
+function byImportance(a: Town, b: Town): number {
+  // The name last: tiles arrive in any order, and the choice must not depend on it.
+  return Number(b.isCity) - Number(a.isCity) || a.rank - b.rank || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+}
+
+/** " saint etienne chateaucreux ", so that whole words can be looked for. */
+function asWords(name: string): string {
+  const plain = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return ` ${(plain.match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')} `;
+}
+
+/** Names fade out before they reach the texts on the left. `left` is where the name starts on the screen. */
+export function besideColumn(left: number, columnRight: number): number {
+  const t = Math.min(Math.max((left - columnRight - 10) / (COLUMN_FADE - 10), 0), 1);
+  return t * t * (3 - 2 * t);
+}
+
+export const screenBox = (box: Box, dot: Point): Box => ({
+  left: dot.x + box.left,
+  top: dot.y + box.top,
+  right: dot.x + box.right,
+  bottom: dot.y + box.bottom,
+});
+
+const withDot = ({ left, top, right, bottom }: Box): Box => ({
+  left: Math.min(left, 0),
+  top: Math.min(top, 0),
+  right: Math.max(right, 0),
+  bottom: Math.max(bottom, 0),
+});
+
+const grow = ({ left, top, right, bottom }: Box, by: number): Box => ({
+  left: left - by,
+  top: top - by,
+  right: right + by,
+  bottom: bottom + by,
+});
+
+const overlap = (a: Box, b: Box): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const isInFrame = ({ left, top, right, bottom }: Box, columnRight: number): boolean =>
+  left >= columnRight + COLUMN_FADE &&
+  right <= SCENE_WIDTH - FRAME_MARGIN &&
+  top >= FRAME_MARGIN &&
+  bottom <= SCENE_HEIGHT - FRAME_MARGIN;
+
+/** How many pixels of a line are inside a box, once the line is enlarged around the origin. */
+function lengthInside(line: Point[], box: Box, scale: number): number {
+  let length = 0;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1] as Point;
+    const b = line[i] as Point;
+    const [dx, dy] = [(b.x - a.x) * scale, (b.y - a.y) * scale];
+    const [startX, endX] = crossing(a.x * scale, dx, box.left, box.right);
+    const [startY, endY] = crossing(a.y * scale, dy, box.top, box.bottom);
+    const share = Math.min(endX, endY, 1) - Math.max(startX, startY, 0);
+    if (share > 0) length += share * Math.hypot(dx, dy);
+  }
+  return length;
+}
+
+/** When a move from `from` by `by` enters and leaves a range, as shares of the move. */
+function crossing(from: number, by: number, min: number, max: number): [number, number] {
+  if (by === 0) return from > min && from < max ? [-Infinity, Infinity] : [Infinity, -Infinity];
+  const [a, b] = [(min - from) / by, (max - from) / by];
+  return a < b ? [a, b] : [b, a];
+}
