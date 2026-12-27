@@ -86,9 +86,18 @@ details on each request, and promises no availability. Good for comparison, not 
 
 | Need | Source | Licence |
 |---|---|---|
-| Rail network | OpenStreetMap extracts | ODbL |
+| Rail network | OpenStreetMap extracts from [Geofabrik](https://download.geofabrik.de/europe.html) | ODbL |
 | Base map | [OpenFreeMap](https://openfreemap.org/) | Free including commercial use. Data ODbL, map design CC BY 4.0 |
 | Station names, positions and identifiers | [Trainline stations](https://github.com/trainline-eu/stations) | ODbL |
+
+**Rail network** (checked 2026-12-27). Data of 26 December 2026 for France, Great Britain, Italy, Belgium, the Netherlands,
+North Rhine-Westphalia and Spain. `scripts/rail-network.sh` lists the regions, downloads the latest copy of each and
+checks its MD5. The four added last are 4.6 GB to download and 13 MB once reduced to their railways.
+
+- Geofabrik keeps daily copies for about a week only, so an exact date cannot be downloaded again later.
+- Neighbouring regions both contain the tracks that cross their border, with the same ids. The script keeps the newest
+  version of each.
+- Spain: nearly every track has its gauge (116 km do not, yards aside, out of about 23,000 km).
 
 **Trainline stations** (checked 2026-12-27). The server downloads one fixed version (commit `d379d236`, 16 MB) and checks
 its SHA-256, so a change on their side cannot reach users unseen. To update it, change both in `src/providers/trainline`.
