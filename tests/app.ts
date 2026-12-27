@@ -3,7 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { createServer } from 'vite';
+import { indicativePathFinder } from '../src/modes/indicative/path-finder.ts';
 import { loadRailPathFinder } from '../src/modes/rail/load.ts';
+import { ports } from '../src/providers/ports/ports.ts';
 import { parseStations } from '../src/providers/trainline/parse.ts';
 import { createApp } from '../src/server/app.ts';
 import { openJourneyStore } from '../src/server/journey-store.ts';
@@ -19,11 +21,16 @@ const WEB = join(import.meta.dirname, '../src/web');
  * app that is already running. Journeys are kept in memory, and nothing here knows the data folder.
  */
 export async function startApp() {
-  const stations = createStationDirectory(async () =>
-    parseStations(await readFile(join(FIXTURES, 'stations.csv'), 'utf8')),
+  const stations = createStationDirectory(
+    async () => parseStations(await readFile(join(FIXTURES, 'stations.csv'), 'utf8')),
+    ports,
   );
   const journeys = openJourneyStore(':memory:');
-  const paths = createLazyPathFinder(() => loadRailPathFinder(join(FIXTURES, 'ways.opl')));
+  const paths = {
+    rail: createLazyPathFinder(() => loadRailPathFinder(join(FIXTURES, 'ways.opl'))),
+    ferry: indicativePathFinder,
+    bus: indicativePathFinder,
+  };
   const trains = createTrainSearch([], stations);
   const { fetch } = createApp({ stations, journeys, paths, trains });
 

@@ -12,16 +12,13 @@ test.beforeAll(async () => {
 test.afterAll(() => app?.close());
 
 test('enter a journey, see its route, start the export', async ({ page }) => {
-  const problems = watchProblems(page);
-  const blocked = await replaceInternet(page);
   await allowSoftwareEncoding(page);
-  await page.goto(app.url);
+  const checkPage = await openApp(page);
 
   await test.step('enter a journey by hand', async () => {
-    await page.getByRole('tab', { name: 'Enter by hand' }).click();
-    const form = page.getByRole('form', { name: 'Enter by hand' });
+    const form = await openForm(page);
     await form.getByLabel('Date of departure').fill('2026-12-17');
-    await form.getByLabel('Train').fill('TER 1234');
+    await form.getByRole('textbox', { name: 'Train' }).fill('TER 1234');
 
     const departure = form.getByRole('combobox', { name: 'Departure station' });
     await departure.pressSequentially('lille');
@@ -75,9 +72,45 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Export video' })).toBeEnabled();
   });
 
-  expect(blocked, 'requests to the internet').toEqual([]);
-  expect(problems, 'errors in the page').toEqual([]);
+  checkPage();
 });
+
+test('enter a ferry, see its indicative route', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const form = await openForm(page);
+  await form.getByText('Ferry', { exact: true }).click();
+  await form.getByLabel('Date of departure').fill('2026-12-17');
+  await form.getByRole('textbox', { name: 'Ferry name or number' }).fill('Ulysses');
+
+  const departure = form.getByRole('combobox', { name: 'Departure port' });
+  await departure.pressSequentially('holyhead');
+  await choose(departure, 'Holyhead Port, United Kingdom');
+  const arrival = form.getByRole('combobox', { name: 'Arrival port' });
+  await arrival.pressSequentially('dublin');
+  await choose(arrival, 'Dublin Port, Ireland');
+  await form.getByRole('button', { name: 'Save journey' }).click();
+
+  await page.getByRole('button', { name: 'Show route of Ulysses' }).click();
+  await expect(page.getByText(/^About 1\d\d km$/)).toBeVisible();
+  await expect(page.getByText('Indicative line, not the real route')).toBeVisible();
+  checkPage();
+});
+
+/** Opens the app without the internet. Call the function it returns at the end: it checks that nothing went wrong. */
+async function openApp(page: Page) {
+  const problems = watchProblems(page);
+  const blocked = await replaceInternet(page);
+  await page.goto(app.url);
+  return () => {
+    expect(blocked, 'requests to the internet').toEqual([]);
+    expect(problems, 'errors in the page').toEqual([]);
+  };
+}
+
+async function openForm(page: Page): Promise<Locator> {
+  await page.getByRole('tab', { name: 'Enter by hand' }).click();
+  return page.getByRole('form', { name: 'Enter by hand' });
+}
 
 /** Chooses a station in the open list. */
 async function choose(field: Locator, name: string) {

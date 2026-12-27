@@ -57,7 +57,7 @@ The browser test is in `tests`, and `npm run test:browser` runs it alone. It nee
 
 It uses the real page and server on free ports, with hand-written stations, one railway and an empty map. It never touches
 `data`, and fails if the page asks the internet for anything else. It covers what a user does up to the first
-percent of the export, then cancels. It does **not** cover:
+percent of the export, then cancels. A second, short case enters a ferry and looks at its route. It does **not** cover:
 
 - a finished video file, and how the map and the video look: watch one exported video;
 - hardware encoding: the test lets Chromium encode in software, because the machine may have no graphics card;
