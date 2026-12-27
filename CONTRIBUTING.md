@@ -61,7 +61,8 @@ percent of the export, then cancels. A second, short case enters a ferry and loo
 
 - a finished video file, and how the map and the video look: watch one exported video;
 - hardware encoding: the test lets Chromium encode in software, because the machine may have no graphics card, as on
-  GitHub. It draws and encodes in 4K there too, at about 0.6 seconds per frame (2026-12-27);
+  GitHub. It draws and encodes in 4K there too, at 0.6 to 5 seconds per frame, depending on
+  the machine (2026-12-27);
 - the search for a train, via points, and browsers other than Chromium.
 
 Each test arrives with the code it protects. Run the local ones when you change that area or update MapLibre or
