@@ -1,8 +1,10 @@
-import { Button, Form, InlineNotification, Stack, TextInput } from '@carbon/react';
+import { Button, Form, InlineNotification, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
 import { type FormEvent, useRef, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
+import { MODES, type Mode } from '../core/journey.ts';
 import { ApiFailure, type FailureCode, failureCode, saveJourney } from './api.ts';
 import {
+  changeMode,
   emptyForm,
   errorsFromServer,
   type JourneyForm as FormContent,
@@ -13,6 +15,7 @@ import {
   validate,
 } from './journey-form.ts';
 import { formatDate, localDate } from './journey-text.ts';
+import { MODE_TEXTS } from './mode-text.ts';
 import { StationList } from './StationList.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
@@ -38,6 +41,7 @@ export function JourneyForm({ onSaved }: { onSaved: () => void }) {
   const saveLock = useRef(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
   const focusAfterRender = useFocusAfterRender();
+  const texts = MODE_TEXTS[form.mode];
 
   /** Changes the form, and removes the messages of the fields that changed. */
   function change(update: (form: FormContent) => FormContent) {
@@ -84,6 +88,16 @@ export function JourneyForm({ onSaved }: { onSaved: () => void }) {
   return (
     <Form noValidate onSubmit={submit} aria-label="Enter by hand">
       <Stack gap={7}>
+        <RadioButtonGroup
+          legendText="Type of transport"
+          name="mode"
+          valueSelected={form.mode}
+          onChange={(value) => change((current) => changeMode(current, value as Mode))}
+        >
+          {MODES.map((mode) => (
+            <RadioButton key={mode} id={`mode-${mode}`} value={mode} labelText={MODE_TEXTS[mode].label} />
+          ))}
+        </RadioButtonGroup>
         <TextInput
           id="serviceDate"
           type="date"
@@ -98,9 +112,9 @@ export function JourneyForm({ onSaved }: { onSaved: () => void }) {
         />
         <TextInput
           id="serviceName"
-          labelText="Train"
+          labelText={texts.serviceLabel}
           maxLength={MAX_TEXT}
-          helperText="Type and number, for example TGV INOUI 6607"
+          helperText={texts.serviceHelp}
           autoComplete="off"
           value={form.serviceName}
           onChange={(event) => {
@@ -114,7 +128,7 @@ export function JourneyForm({ onSaved }: { onSaved: () => void }) {
           id="operator"
           labelText="Operator (optional)"
           maxLength={MAX_TEXT}
-          helperText="The company that ran the train, for example SNCF Voyageurs"
+          helperText={texts.operatorHelp}
           autoComplete="off"
           value={form.operator}
           onChange={(event) => {
@@ -152,6 +166,8 @@ function describeSaved(journey: SavedJourney): string {
 }
 
 function withoutCorrected(errors: FormErrors, before: FormContent, after: FormContent): FormErrors {
+  // The messages name a train, a ferry or a bus.
+  if (before.mode !== after.mode) return {};
   const remaining = { ...errors };
   for (const field of ['serviceDate', 'serviceName', 'operator'] as const) {
     if (before[field] !== after[field]) delete remaining[field];
