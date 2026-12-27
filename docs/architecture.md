@@ -1,6 +1,6 @@
 # Architecture
 
-Accepted, not built yet. Decisions: `docs/decisions.md`.
+Accepted, being built. Decisions: `docs/decisions.md`.
 
 ## Flow
 
@@ -11,6 +11,9 @@ snapshots)  source)       model)                     f(frame))
 ```
 
 ## Modules
+
+Each module is a folder in `src`, created when it is first needed. `biome.json` rejects imports that cross the
+boundaries between `core`, `server` and `web`: extend it when adding a module.
 
 | Module | Responsibility | Must not know about |
 |---|---|---|
@@ -101,4 +104,6 @@ Preview and export share the same scene code, so what is previewed is what is ex
 
 ## Development environment
 
-Vite 8 needs Node.js 20.19+ or 22.12+. The assessment machine has 22.4.1, so update first.
+Node.js 26 (LTS) or newer, with npm. Node.js runs the server's TypeScript directly, so only `web` has a build step.
+In development, Vite serves the page on port 5173 and forwards `/api` to the server on port 8787. Both listen on
+127.0.0.1 only.

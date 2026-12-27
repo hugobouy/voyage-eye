@@ -55,6 +55,8 @@ and keeps the overview.
 
 ## Commands
 
+- `npm run dev` starts the API and the page, on http://127.0.0.1:5173.
+- `npm run check` runs every check: lint, types, tests, build. `npm run format` fixes formatting.
 - `node scripts/snapshot.mjs [source-id ...]` saves the current timetables to `data/snapshots`.
   Sources are listed in `scripts/sources.json`. `--missing` skips those already fetched today.
 - `scripts/daily-snapshot.sh install | uninstall | status` manages the daily background job (macOS).

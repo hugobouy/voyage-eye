@@ -73,7 +73,10 @@ async function snapshot({ id, url, file }) {
     await writeFile(`${target}.part`, body);
     await rename(`${target}.part`, target);
   }
-  await appendFile(join(dir, 'index.jsonl'), `${JSON.stringify({ fetchedAt, sha256, bytes: body.length, unchanged, url })}\n`);
+  await appendFile(
+    join(dir, 'index.jsonl'),
+    `${JSON.stringify({ fetchedAt, sha256, bytes: body.length, unchanged, url })}\n`,
+  );
   return `${(body.length / 1e6).toFixed(1)} MB${unchanged ? ', unchanged' : ', saved'}`;
 }
 

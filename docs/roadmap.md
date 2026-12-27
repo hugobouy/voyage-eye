@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 1, not started. Phase 0 is done.
+**Status:** accepted. **Current phase:** 1, in progress. Phase 0 is done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -19,7 +19,7 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 
 ## Phase 1: First video (France)
 
-- [ ] Project setup: modules, tests, automatic checks
+- [x] Project setup: modules, tests, automatic checks
 - [ ] Short test of 4K 60 fps export in the browser, before building on it
 - [ ] Path finder in TypeScript, tested on the reference routes
 - [ ] Manual journey entry
