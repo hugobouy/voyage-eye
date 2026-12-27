@@ -170,13 +170,17 @@ its SHA-256, so a change on their side cannot reach users unseen. To update it, 
   Spanish stations with both codes. We make it for the 15 that have only the Renfe code, such as Gijón and Badalona.
 - Of the 1,006 stops of Renfe, 887 are found by code, 17 by position (France, Portugal, tourist trains) and 102 are not in
   the list, nearly all on the narrow-gauge lines of the north coast.
-- Some Spanish positions differ from Renfe's: 14 by more than 3 km, among them Almería (5.7 km), Villena AVE (5.2 km),
-  Medina del Campo AV (3.2 km) and Villarrubia de Córdoba (19 km). One code leads to another place: Heras, in
-  Cantabria, becomes Las Heras, 296 km away.
+- **Corrected positions.** Where the list and a timetable were over 1 km apart, or only one of them was near a track, we
+  looked up the station in OpenStreetMap. The list was wrong for 68 stations, among them Almería (5.7 km), Villena AVE
+  (5.3 km), Villarrubia de Córdoba (19 km), Huelva and Susa. `src/providers/trainline/corrections.ts` gives their positions in
+  OpenStreetMap. In the other cases the timetable was wrong, and we use the list anyway.
+- One entry has the code of Heras, in Cantabria, but the name and position of a village 296 km away, "Las Heras". It is
+  corrected too. We do not refuse a code because the position is far: elsewhere it was the position that was wrong, by
+  4,000 km for Napoli Afragola.
+- Not checked: stations that no timetable gives a code for, such as those of Great Britain.
 - About 240 small Italian stations have no UIC code there, but they have Trenitalia's, which is the same number. We use it
   from 8300000 to 8312999: higher ones are mostly bus stops. One is wrong: Brianco has the code of Agognate.
-- Of the 1,810 railway stops of Trenitalia's file, 1,789 are found by code. The others are mostly abroad. 21 are more than
-  1.5 km from the position in the list, nearly all small stations: the position of the list is used.
+- Of the 1,810 railway stops of Trenitalia's file, 1,789 are found by code. The others are mostly abroad.
 - Italo has codes of its own, so its stops are found by position: all 58 railway stops are.
 - Some stations are marked as cities. We keep those that have no other station or are part of a city themselves, such as
   Poitiers, or have the same code at Trenitalia, such as Brescia. A few are still missing: Naucelle, Müllheim (Baden),

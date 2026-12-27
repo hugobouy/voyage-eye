@@ -83,13 +83,22 @@ join, one train under several numbers, and one station under different ids in ea
 1. Each timetable source picks the copy to use for the date (rules in `src/providers/copies.ts`) and reads the trains
    of that day and of the day before, for trains still running after midnight.
 2. The server links each stop to our station list by its UIC code, or to the nearest station within 1,500 m when the stop
-   has no code. A stop that is not in the list keeps the name and position of the timetable.
+   has no code. A stop that is not in the list keeps the name and position of the timetable. A code always wins over the
+   position, however far: the only wrong codes found are corrected in the list (`data-sources.md`).
 3. A train is found when passengers can board at the first station and get off later at the second. Entries of the station
    list within 400 m count as one station, because large stations have several.
 4. Trains with the same name and stations, leaving and arriving at the same times, are shown once: Renfe lists parts of a
-   train as separate trains, and has some trains in two feeds.
+   train as separate trains, and has some trains in two feeds. A train without any number in its name is left out when the
+   same operator has one with a number, between the same stations at the same minutes: Trenitalia's trains in France.
 5. Only that part of the train becomes a journey. Saving repeats the search, so the page cannot change what the
    timetable says.
+
+Times are written with the time zone of each station, and the date is the local one at departure. The page shows them as
+clocks at the stations do, and adds "(local times)" when the clocks at both ends differ.
+
+The page then asks which stops have no railway in our data (`hasTrackNear` in `modes/rail`), to warn before saving. It is
+a request of its own so that the search never waits for the rail network. Building the network pauses regularly: it held up
+the server for 1.6 s, now for less than 0.1 s at a time (2026-12-27).
 
 Nothing is stored: the last date searched stays in memory. A first search takes about 1 second, the next ones on the
 same date a few milliseconds.
@@ -130,7 +139,8 @@ past snapshots. Reconsider it if importing NeTEx proves painful.
 2. Search for the fastest path (Dijkstra), using speed limits. Trains cannot turn by more than 60° at a junction.
 3. A station means any piece of track that ends within 500 m of its point, closer ones preferred. No platform is
    chosen (D7).
-4. At a stop the train continues, or reverses at a high cost, as at a terminus.
+4. At a stop the train continues, or reverses at a high cost, as at a terminus. To reverse it may go up to 1 km from the
+   station, because the points to its next line can be beyond the platforms (Alcázar de San Juan).
 5. The tracks are chosen for the journey as a whole, not stop by stop.
 
 **Gauge.** Spain has two networks: 1668 mm for conventional lines, 1435 mm for most high-speed ones. The path finder keeps

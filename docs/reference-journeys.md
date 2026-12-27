@@ -55,6 +55,21 @@ lines (at least 1 km away). The expected lengths do not come from our own result
 | Madrid – Gijón, changes gauge near León | 483 km, approximate | 477.3 km | 345.5 to León by kilometre posts, then the lengths of the three sections: 25.0, 50 and 62.8 |
 | Paris – Barcelona, through Perpignan and Figueres | 1,079 km, approximate | 1,082.7 km | Kilometre posts from Valence. Before it, the lengths of the high-speed lines towards Lyon and around it |
 
+### Cross-border journeys through the app
+
+Checked 2026-12-27 through the API: search on 27 December, save, route. The first stops and times are those of the timetable.
+
+| Route | Trains found | Length | Plausible because |
+|---|---|---|---|
+| Paris Nord – Amsterdam | 14 | 524.8 km | Paris – Brussels as part of Paris – Cologne, then Brussels – Amsterdam, both above |
+| Brussels – London | 9 | 371.8 km | Not compared with a published length |
+| Paris – Milan Centrale, Frecciarossa 9281 | 2 | 881.6 km | Through Lyon, Chambéry, Modane, the Fréjus tunnel (29.9 km from Modane to Oulx) and the high-speed line from Turin |
+| Paris – Turin Porta Susa | 5 | 734.0 km without Lyon, 738.8 km through it | Same line |
+| Lyon – Barcelona, AVE 9742 | 1 | 658.1 km | Paris – Barcelona above, less Paris – Lyon |
+| Madrid – Marseille, AVE 9725 | 1 | 1,153.0 km | 625 to Barcelona, then through Perpignan, Nîmes and Avignon TGV |
+| Paris – Cologne | 6 | 536.0 km | As above |
+| Paris – Zürich, Geneva; Vigo – Porto | 6, 7, 2 | No route | Warned before saving: no rail data in Switzerland and Portugal |
+
 Kilometre posts and section lengths were read on the French and Spanish Wikipedia pages of each line. Railway Gazette gives
 508 km for Madrid – Gijón, close to the length by the old line over the pass (516 km).
 
@@ -68,6 +83,12 @@ Kilometre posts and section lengths were read on the French and Spanish Wikipedi
 - **SNCF:** a copy can announce one or two trains a day for months it does not cover yet.
 - **SNCF:** trains that split have one entry per part, and some trains are listed under two numbers (8502 and 12250).
 - **Trenitalia France:** all times are in UTC, and there are no train numbers.
+- **Trenitalia France:** until the copy of 4 December, Avignon TGV and Aix-en-Provence TGV have the position of the stations in
+  town, on another line. We give these two stops their codes.
+- **Trenitalia France:** some stops are not for passengers (St-Cassin-la-Cascade, Pressins), and nothing marks them.
+- **SNCF:** on the nights when the clocks change, night trains have the same times as on other nights. Read by the rule of
+  GTFS (hours since noon minus 12), their arrival is then one hour early in October and one hour late in March. Not
+  corrected: about ten trains, two nights a year.
 - **Trenitalia:** one train number has several variants. Pick the one valid on the date.
 - **Trenitalia:** the days are in `ValidDayBits`, one digit a day from `FromDate`.
 - **Trenitalia:** the May file puts Napoli Afragola at latitude 10.1 and longitude 40.1, in Ethiopia, and the December file
@@ -79,8 +100,11 @@ Kilometre posts and section lengths were read on the French and Spanish Wikipedi
   no entry uses it yet.
 - **Trenitalia:** trains that split (night trains to Sicily, Vienna and Munich, Intercity to Sicily) have one entry per part,
   with the same number. The search shows them once up to where they split.
-- **Trenitalia:** its trains in France are here with their numbers, and in the feed of Trenitalia France without. A search
-  such as Paris – Lyon finds each of them twice.
+- **Trenitalia:** its trains in France are here with their numbers, and in the feed of Trenitalia France without. We show the
+  one with the number when the times are the same: always on 20 June, 10 July and 24, 26 and
+  27 December 2026. On 2 October the two copies are three months apart, so 43 of 222 results still appear twice, a few minutes apart.
+- **Trenitalia and Italo:** two different trains can leave Venezia S. Lucia and reach Mestre at the same minutes (Regionale
+  16310 and Italo 8974). Same times do not mean the same train: compare the operator.
 - **Renfe:** every line is filled up with spaces, and train numbers with zeros ("03142").
 - **Renfe:** `calendar.txt` says every day of the week for all trains. The days without the train are in `calendar_dates.txt`.
 - **Renfe:** one train can have several entries with the same number: the whole run, then parts of it. On 27 December 2026,
@@ -91,13 +115,15 @@ Kilometre posts and section lengths were read on the French and Spanish Wikipedi
 - **Renfe:** the names of the kinds of train changed between 1 November and 4 December 2026. Before: ALVIA, MD, REG.EXP.,
   PROXIMDAD, TRENCELTA. Since: "Alvia" does not appear, and all regional trains are "Regional". We show the names of the feed,
   written out, so they can differ from the ticket.
+- **Renfe:** Barcelona – Figueres trains have two numbers (Avant 34125 and AVE 9725). Both are shown.
+- **Renfe and SNCF** share no train: each lists only its own between France and Spain. The same goes for SNCF and Eurostar.
 - **Renfe:** stations in France have made-up codes (87089 is Marseille), and so do those of tourist trains (99…) and in
   Portugal. Times are in Spanish time, also in Portugal.
 - **Renfe:** the copy of 27 December also has trains on the 26th, but only 8 Intercity instead of about 140.
 - **Renfe international:** the server sometimes re-zips the same timetable, so our snapshots can hold
   two files with identical contents. Harmless.
-- **Renfe:** "Medina del Campo AV" has the position of the station in town, 3 km from the high-speed line. A train that
-  stops there is sent to the wrong line.
+- **Renfe:** "Medina del Campo AV" has the position of the station in town, 3 km from the high-speed line. We use the
+  position of the station list, which is right.
 - **Italo:** stops are often stored out of order. Sort them by the `order` attribute.
 - **Italo:** connecting coaches are marked `rail`. Seven stops have "BUS" in their name (Cortina,
   Sorrento, Treviso and others): never draw those legs on railway tracks. The coach to Cortina also stops at
