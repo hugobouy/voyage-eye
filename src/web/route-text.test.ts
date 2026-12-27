@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Call } from '../core/journey.ts';
 import type { PathFailure } from '../core/path.ts';
-import { describeDistance, describeViaPoint, failureMessage, failureTitle, formatDistance } from './route-text.ts';
+import {
+  describeDistance,
+  describeMissingRoute,
+  describeViaPoint,
+  failureMessage,
+  failureTitle,
+  formatDistance,
+} from './route-text.ts';
 
 const calls: Call[] = ['Paris', 'Dijon', 'Madrid'].map((name) => ({
   station: { id: name, name, position: [2, 48], timeZone: 'Europe/Paris' },
@@ -57,5 +64,23 @@ it('never lets unsaved via points pass for saved', () => {
   expect(failureTitle(failure)).toBe('Via points not saved');
   expect(failureMessage(failure, calls)).toBe(
     'Cannot reach the local server. Check that Voyage Eye is still running. Your last changes are only on this page.',
+  );
+});
+
+it('warns before saving that a train has no route, and names the stops', () => {
+  const at = (...ids: string[]) => describeMissingRoute(calls, new Set(ids));
+  expect(at()).toBeUndefined();
+  expect(at('Madrid')).toBe('Route not available: no rail data near Madrid.');
+  expect(at('Dijon', 'Madrid')).toBe('Route not available: no rail data near Dijon and Madrid.');
+});
+
+it('does not list all the stops of a long train', () => {
+  const long = ['A', 'B', 'C', 'D', 'E'].map(
+    (name): Call => ({
+      station: { id: name, name, position: [8, 47], timeZone: 'Europe/Zurich' },
+    }),
+  );
+  expect(describeMissingRoute(long, new Set(['A', 'B', 'C', 'D', 'E']))).toBe(
+    'Route not available: no rail data near A, B, C and 2 other stops.',
   );
 });

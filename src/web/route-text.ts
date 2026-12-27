@@ -26,6 +26,18 @@ export function describeDistance({ distance, isIndicative }: Path): string {
   return isIndicative ? `About ${formatDistance(distance)}` : `${formatDistance(distance)} by rail`;
 }
 
+const names = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+const MAX_NAMES = 3;
+
+/** For a train that is not saved yet. Undefined when all its stops have a railway nearby. */
+export function describeMissingRoute(calls: Call[], withoutTrack: ReadonlySet<string>): string | undefined {
+  const stops = calls.filter(({ station }) => withoutTrack.has(station.id)).map(({ station }) => station.name);
+  if (stops.length === 0) return undefined;
+  const others = stops.length - MAX_NAMES;
+  const named = others > 1 ? [...stops.slice(0, MAX_NAMES), `${others} other stops`] : stops;
+  return `Route not available: no rail data near ${names.format(named)}.`;
+}
+
 /** "Via point 1, between Paris and Lyon" */
 export function describeViaPoint(calls: Call[], { afterCall }: ViaPoint, index: number): string {
   return `Via point ${index + 1}, between ${stopName(calls, afterCall)} and ${stopName(calls, afterCall + 1)}`;

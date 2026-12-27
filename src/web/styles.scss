@@ -79,6 +79,8 @@
   @include type.type-style("helper-text-01");
 
   color: theme.$text-secondary;
+  // The credits have long addresses, wider than a narrow window.
+  overflow-wrap: anywhere;
 }
 
 .secondary-text {
@@ -204,6 +206,19 @@
   align-items: flex-start;
   justify-content: space-between;
   column-gap: $spacing-05;
+}
+
+.train-row__warning {
+  @include type.type-style("helper-text-01");
+
+  display: flex;
+  align-items: flex-start;
+  column-gap: $spacing-03;
+  margin-block-start: $spacing-02;
+
+  svg {
+    flex-shrink: 0;
+  }
 }
 
 .train-row__error {

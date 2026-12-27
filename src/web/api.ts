@@ -6,6 +6,7 @@ import type {
   NewViaPoints,
   SavedJourney,
   Station,
+  StopsWithoutTrack,
   TrainQuery,
   TrainSearchResult,
 } from '../core/api.ts';
@@ -49,6 +50,13 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 export async function searchStations(query: string, mode: Mode, signal: AbortSignal): Promise<Station[]> {
   const response = await request(`/api/stations?${new URLSearchParams({ q: query, mode })}`, { signal });
   return ((await response.json()) as { stations: Station[] }).stations;
+}
+
+/** The ids of the stops of these trains that have no railway in our data. Slow until the rail network is loaded. */
+export async function findStopsWithoutTrack({ date, from, to }: TrainQuery, signal: AbortSignal): Promise<string[]> {
+  const parameters = new URLSearchParams({ date, from, to });
+  const response = await request(`/api/trains/stops-without-track?${parameters}`, { signal });
+  return ((await response.json()) as StopsWithoutTrack).stationIds;
 }
 
 export async function searchTrains({ date, from, to }: TrainQuery, signal: AbortSignal): Promise<TrainSearchResult> {
