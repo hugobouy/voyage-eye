@@ -16,7 +16,7 @@
     "format": "biome check --write",
     "types": "tsc --build",
     "test": "vitest run --dir src",
-    "check": "npm run lint && npm run types && npm test && npm run build",
+    "check": "node scripts/check-node.mjs && npm run lint && npm run types && npm test && npm run build",
     "check:routes": "node scripts/check-routes.ts"
   },
   "dependencies": {
