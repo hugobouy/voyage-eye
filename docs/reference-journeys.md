@@ -67,9 +67,12 @@ using the nearest one had forced two false reversals.
 - **Renfe:** `calendar.txt` says every day of the week for all trains. The days without the train are in `calendar_dates.txt`.
 - **Renfe:** one train can have several entries with the same number: the whole run, then parts of it. On 27 December 2026,
   115 of its numbers did. Some differ in their stops, so both are shown (18030, Madrid – Jaén).
-- **Renfe:** no entry is marked as a coach. Short entries such as 18030, Vilches – Linares-Baeza, may be connecting
-  coaches: their times do not fit the train with the same number. Not confirmed.
-- **Renfe:** the name "Alvia" does not appear. We show the names of the feed, so they can differ from the ticket.
+- **Renfe:** no entry of the daily copies is marked as a coach (one of January has two "Bus" routes, which we leave out).
+  Short entries such as 18030, Vilches – Linares-Baeza, may be connecting coaches: their times do not fit the train with
+  the same number. Not confirmed.
+- **Renfe:** the names of the kinds of train changed between 1 November and 4 December 2026. Before: ALVIA, MD, REG.EXP.,
+  PROXIMDAD, TRENCELTA. Since: "Alvia" does not appear, and all regional trains are "Regional". We show the names of the feed,
+  written out, so they can differ from the ticket.
 - **Renfe:** stations in France have made-up codes (87089 is Marseille), and so do those of tourist trains (99…) and in
   Portugal. Times are in Spanish time, also in Portugal.
 - **Renfe:** the copy of 27 December also has trains on the 26th, but only 8 Intercity instead of about 140.

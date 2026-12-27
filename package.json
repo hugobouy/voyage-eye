@@ -15,7 +15,7 @@
     "lint": "biome check --error-on-warnings",
     "format": "biome check --write",
     "types": "tsc --build",
-    "test": "vitest run --dir src",
+    "test": "vitest run src scripts",
     "test:browser": "playwright test --config tests",
     "check": "node scripts/check-node.mjs && npm run lint && npm run types && npm test && npm run build && npm run test:browser",
     "check:routes": "node scripts/check-routes.ts"

@@ -31,7 +31,7 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 | `src/web` | The interface, in the browser |
 | `tests` | The browser test of the main path. The other tests are next to the code they check |
 | `experiments` | Small tests that answer one question. Not part of the app |
-| `scripts` | Saving the timetables every day, preparing rail data and checking routes |
+| `scripts` | Saving the timetables every day, adding past ones, preparing rail data and checking routes |
 | `docs` | Decisions, plans, sources and design |
 | `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
 
