@@ -21,4 +21,4 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       # Downloads nothing when the browser is in the cache.
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run check
+      - run: nproc; lscpu | grep "Model name"; npx playwright test --config tests probe
