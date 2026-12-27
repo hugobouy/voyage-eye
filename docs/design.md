@@ -1,0 +1,42 @@
+# Design (proposed)
+
+Two separate things to design: the **tool** and the **video**. They share nothing by default.
+
+## The tool: adopt an existing system
+
+| System | For | Against |
+|---|---|---|
+| **[Carbon](https://carbondesignsystem.com/)** (IBM), recommended | Complete written guidance on layout, wording, states and accessibility, which people and agents can follow. Suits data-heavy tools | Recognisably IBM without theming |
+| [Spectrum 2](https://react-spectrum.adobe.com/) (Adobe) | Made for creative software, strong accessibility | Looks like an Adobe product |
+| [Primer](https://primer.style/) (GitHub) | Clean and compact | Shaped around GitHub's own needs |
+| Material 3 (Google) | Very complete | Feels like an Android app |
+
+Carbon and Spectrum are Apache-2.0; Primer's React library is MIT.
+
+shadcn/ui is left out on purpose. It is good, but it is a starting kit rather than a set of
+guidelines, and its default look is exactly the one associated with generated apps.
+
+### Rules
+
+1. Use the system's components and tokens. No custom colours, spacing or shadows in the UI.
+2. No gradients, glass effects, glow, emoji as icons, or decorative cards.
+3. One primary action per screen. The map gets the space.
+4. Write plainly: "Export video", not "Create your magic journey".
+5. Design loading, empty, error and partial-data states along with the main one.
+6. Say where data comes from: "Timetable from 3 November", not just a time.
+7. Meet WCAG 2.2 AA, including keyboard use.
+
+## The video: its own identity
+
+This is what viewers see, so it deserves real design work rather than a UI kit.
+
+- Quiet base map: few labels, low contrast. The route is the only strong colour.
+- Information in this order: where, date, which train, then distance. No departure or arrival
+  times in the first version (D2).
+- Text readable on a phone: check every template at phone size, not only in 4K.
+- Slow eased camera moves. No bouncing.
+- Keep text inside safe margins, clear of the YouTube player controls.
+- Fonts under an open licence (SIL OFL) so exports and the repository are both clear.
+- No operator logos: they are trademarks. Use names in text.
+
+Before building templates, collect three to five map sequences you like from other videos.

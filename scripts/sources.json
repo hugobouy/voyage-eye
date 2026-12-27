@@ -1,0 +1,9 @@
+[
+  { "id": "fr-sncf", "url": "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip", "file": "gtfs.zip" },
+  { "id": "fr-trenitalia", "url": "https://thello.axelor.com/public/gtfs/gtfs.zip", "file": "gtfs.zip" },
+  { "id": "eu-eurostar", "url": "https://integration-storage.dm.eurostar.com/gtfs-prod/gtfs_static_commercial_v2.zip", "file": "gtfs.zip" },
+  { "id": "eu-renfe-international", "url": "https://ssl.renfe.com/gtransit/Fichero_AV_INT/Renfe_AVE_Int.zip", "file": "gtfs.zip" },
+  { "id": "es-renfe", "url": "https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip", "file": "gtfs.zip" },
+  { "id": "it-trenitalia", "url": "https://www.cciss.it/nap/mmtis/public/api/v1/download/blob/Asset/1080596/checkedResource", "file": "netex.xml.gz" },
+  { "id": "it-italo", "url": "https://www.cciss.it/nap/mmtis/public/api/v1/download/blob/Asset/1814124/checkedResource", "file": "netex.xml.gz" }
+]

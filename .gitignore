@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+dist/
+.env*
+!.env.example
+# Downloaded timetables, OSM extracts, caches and exports: never committed (size + data licences)
+/data/
+/exports/

@@ -1,0 +1,65 @@
+# Agent guide
+
+Voyage Eye is a local web app that turns a past train journey into an animated map
+video (3840×2160, 60 fps). It will be open source. Trains first (FR, IT, ES, GB);
+other transport modes later.
+
+## Read first
+
+| Working on | Read |
+|---|---|
+| Anything | `docs/status.md` (where we are, what is next), `docs/roadmap.md` (phases), `docs/decisions.md` (Proposed is not Accepted) |
+| Feeds, licences, history | `docs/data-sources.md`, `docs/reference-journeys.md` (test cases, feed traps) |
+| Branches, commits, pull requests | `CONTRIBUTING.md` |
+| Modules, domain model, export | `docs/architecture.md` |
+| UI or video look | `docs/design.md` |
+
+## Rules
+
+1. **Licences.** Before adding a dependency, dataset, font, icon or map style, check its
+   licence and record it: data in `docs/data-sources.md`, other items in the PR
+   description. Runtime dependencies must have an OSI-approved licence.
+   Data sources must allow commercial use, because videos may be monetised (D1).
+2. **No data in git.** Feeds, OSM extracts and caches live in `/data`, which is ignored.
+   Test fixtures are tiny and hand-written.
+3. **No secrets in git or in browser code.** API tokens are used by the local server only.
+4. **Be honest about the data.** Never present a timetable as proof that a train ran.
+   Every journey carries its provenance: `scheduled`, `observed` or `manual`.
+5. **Provider details stay in the provider.** Nothing outside a provider module knows about
+   SNCF, Renfe, GTFS or NeTEx.
+6. **Train specifics stay in the rail module.** The core speaks of journeys, stops and paths.
+7. **Export is deterministic.** Rendering is a pure function of (project, frame number):
+   no wall clock, no `Math.random()`, no CSS animation in the video scene.
+8. **Attribution is a feature.** Exports always come with the credits their sources require.
+9. **Respect services.** Do not scrape, work around blocks, or depend on demo servers.
+
+## Delegation
+
+The owner asks for subagents to be used by default, so that the main conversation stays short
+and keeps the overview.
+
+- **The main agent** plans, talks to the owner, makes decisions, reviews results, and updates
+  `docs/status.md`.
+- **Subagents** do work that produces a lot of output: web research, inspecting feeds, exploring
+  code, implementing a self-contained task, running long checks.
+- **Do it directly** when it takes only a few short steps. Delegating has a cost too.
+- **Brief each subagent fully:** goal, files to read, limits, what "done" means. It does not see
+  the conversation.
+- **Ask for a short report:** the result, evidence, files changed, open problems. No raw output.
+- **Run in parallel** only when tasks are independent, and never let two agents edit the same files.
+- **Check before accepting:** look at the diff or rerun the key check. A report is not proof.
+- **Permissions do not widen.** What needs the owner's approval still does when delegated;
+  subagents bring such questions back to the main agent.
+
+## Commands
+
+- `node scripts/snapshot.mjs [source-id ...]` saves the current timetables to `data/snapshots`.
+  Sources are listed in `scripts/sources.json`.
+
+## Keeping docs useful
+
+- Update `docs/status.md` at the end of each task, so a new session can continue from it alone.
+- Tick items in `docs/roadmap.md` when they are done and checked, and update the current phase.
+- Record a decision in `docs/decisions.md` in the same change that relies on it.
+- Mark facts about external services with the date checked. They change often.
+- Correct outdated text rather than adding a note beside it.
