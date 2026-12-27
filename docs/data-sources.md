@@ -22,8 +22,8 @@ To add a country: find its NAP, take GTFS if it exists, otherwise NeTEx.
 | Spain | [Renfe AVE, long and medium distance](https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia) | GTFS | CC BY 4.0 | Updated daily. Commercial use allowed |
 | Spain | Ouigo España, on the [Spanish NAP](https://nap.transportes.gob.es/licencia-datos) | GTFS | Ministry open data licence | Commercial use allowed. NAP downloads appear to need a free API key |
 | Spain | Iryo | None found | – | Manual entry |
-| Italy | [Trenitalia, on the Italian NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Dataset/1077621) | NeTEx | Marked "No licence – No contract" | See below |
-| Italy | [Italo, on the Italian NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Asset/1814124) | NeTEx | Marked "No licence – No contract" | Read, usable. See below |
+| Italy | [Trenitalia, on the Italian NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Dataset/1077621) | NeTEx | Marked "No licence – No contract" | Read by the app. See below |
+| Italy | [Italo, on the Italian NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Asset/1814124) | NeTEx | Marked "No licence – No contract" | Read by the app. See below |
 | Italy | [Trenord](https://www.dati.lombardia.it/) | GTFS | CC BY 4.0 | Regional trains in Lombardy |
 | Great Britain | [Network Rail open data](https://www.networkrail.co.uk/who-we-are/transparency-and-ethics/transparency/open-data-feeds/network-rail-infrastructure-limited-data-feeds-licence/) | CIF or JSON schedule | Open Government Licence | Commercial use allowed. Get it from the Rail Data Marketplace, see below. Not opened yet |
 
@@ -32,17 +32,22 @@ To add a country: find its NAP, take GTFS if it exists, otherwise NeTEx.
 - **Coverage: settled.** The official file of 18 December has 774 Frecciarossa, 32 Frecciabianca
   and 15 Frecciargento entries, plus Intercity and regional trains.
 - **Licence.** [One project](https://github.com/StructuralWizard/TrainRadar/pull/94) reports a Ministry reply that NAP data may be downloaded
-  freely without an agreement. Second-hand: ask for our own confirmation before release.
+  freely without an agreement. Second-hand: ask for our own confirmation before release. Until then the credit names the
+  operator, the access point and its address, and says nothing about a licence.
+- **Trenitalia file, read 2026-12-27.** Published 18 December, valid from 19 December to 12 June 2027. About 6,200 trains
+  on a weekday and 3,600 on a Sunday: high-speed, Intercity, night, regional and suburban trains, and the whole route of the
+  trains to France, Switzerland, Germany and Austria. It names one operator only, Trenitalia. Trenord's trains are not in it:
+  no direct train from Milan to Bergamo, for example.
 - **Excluded (D1):** the ready-made BusOne Trenitalia GTFS. It is
   [non-commercial only](https://proxy.busone.app/#data-terms). (Its Italo feed is
   listed as free for commercial use too.)
 - **Avoid:** the unofficial ViaggiaTreno endpoints. No published terms found, and they
   refused our request.
 
-- **Italo file, read 2026-12-27.** Published 26 December, valid to 12 June 2027. 253 train numbers,
-  66 stops, all with coordinates, about 190 to 240 trains a day. It falls to about 110 a day from
-  April, probably because later dates are not all published yet. Traps are listed in
-  [reference journeys](reference-journeys.md).
+- **Italo file, read 2026-12-27.** Published 26 December, valid to 12 June 2027. 66 stops, all with coordinates. 122 train
+  numbers and 20 coach numbers, 80 to 120 trains a day. It has about twice as many entries, because many describe a
+  journey with a change (see below).
+- **Traps** of both files are listed in [reference journeys](reference-journeys.md).
 
 ### Great Britain: where to get the schedule
 
@@ -93,12 +98,18 @@ details on each request, and promises no availability. Good for comparison, not 
 **Trainline stations** (checked 2026-12-27). The server downloads one fixed version (commit `d379d236`, 16 MB) and checks
 its SHA-256, so a change on their side cannot reach users unseen. To update it, change both in `src/providers/trainline`.
 
-- About 21,000 stations are kept, from all countries, each with a position and a time zone.
+- About 21,500 stations are kept, from all countries, each with a position and a time zone.
 - 40 names are shared by several stations, mostly in different countries (Lens in France and Belgium). Show the country.
 - Its UIC codes link it to the timetables of SNCF and Eurostar. About 35 SNCF stops are not in it, mostly small Swiss
   stations and the trams of Mulhouse.
+- About 240 small Italian stations have no UIC code there, but they have Trenitalia's, which is the same number. We use it
+  from 8300000 to 8312999: higher ones are mostly bus stops. One is wrong: Brianco has the code of Agognate.
+- Of the 1,810 railway stops of Trenitalia's file, 1,789 are found by code. The others are mostly abroad. 21 are more than
+  1.5 km from the position in the list, nearly all small stations: the position of the list is used.
+- Italo has codes of its own, so its stops are found by position: all 58 railway stops are.
 - Some stations are marked as cities. We keep those that have no other station or are part of a city themselves, such as
-  Poitiers. A few are still missing: Naucelle, Müllheim (Baden), Brescia, Luzern.
+  Poitiers, or have the same code at Trenitalia, such as Brescia. A few are still missing: Naucelle, Müllheim (Baden),
+  Luzern.
 
 OpenFreeMap allows small offline downloads (up to 3,000 tiles and 50 MB each), not bulk copying.
 
