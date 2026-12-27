@@ -38,7 +38,13 @@ export function createStationDirectory(
       return {
         search: createStationSearch(list),
         byId: new Map(list.map(({ station }) => [station.id, station])),
-        byUic: new Map(list.flatMap(({ station, uic }) => (uic ? [[uic, station] as const] : []))),
+        // The main codes come last, because they win over the other ones.
+        byUic: new Map(
+          [
+            ...list.map(({ station, otherUic }) => [otherUic, station] as const),
+            ...list.map(({ station, uic }) => [uic, station] as const),
+          ].filter(([code]) => code !== undefined),
+        ),
         stations: list.map(({ station }) => station),
       };
     } catch (error) {

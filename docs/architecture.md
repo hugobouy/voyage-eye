@@ -18,7 +18,7 @@ boundaries between `core`, `providers`, `modes`, `server` and `web`: extend it w
 | Module | Responsibility | Must not know about |
 |---|---|---|
 | `core` | Journey, Stop, Path, Provenance; interfaces | Trains, feeds, UI |
-| `providers/*` | One per source or format: fetch, normalise. `gtfs` reads several feeds; what is particular to each is in its `feeds.ts`. `ports` is a list written by hand | Other providers, UI |
+| `providers/*` | One per source or format: fetch, normalise. `gtfs` and `netex` read several feeds each; what is particular to each feed is in their `feeds.ts`. What they share, choosing a saved copy, is in `providers/copies.ts`. `ports` is a list written by hand | Other providers, UI |
 | `modes/rail` | Path finding on rails, train categories | Feeds, video |
 | `modes/indicative` | A smooth curve through the stops and via points, for ferries and buses | Feeds, video |
 | `scene` | Draws frame *n* of a journey: camera, line, labels | Feeds, network, clock |
@@ -80,17 +80,26 @@ join, one train under several numbers, and one station under different ids in ea
 
 ## Train search
 
-1. Each timetable source picks the copy to use for the date (rules in `src/providers/gtfs/copies.ts`) and reads the trains
+1. Each timetable source picks the copy to use for the date (rules in `src/providers/copies.ts`) and reads the trains
    of that day and of the day before, for trains still running after midnight.
-2. The server links each stop to our station list by its UIC code, or to the nearest station within 1,500 m when the feed
-   has no codes. A stop that is not in the list keeps the name and position of the timetable.
+2. The server links each stop to our station list by its UIC code, or to the nearest station within 1,500 m when the stop
+   has no code. A stop that is not in the list keeps the name and position of the timetable.
 3. A train is found when passengers can board at the first station and get off later at the second. Entries of the station
    list within 400 m count as one station, because large stations have several.
-4. Only that part of the train becomes a journey. Saving repeats the search, so the page cannot change what the
+4. Trains with the same name and stations, leaving and arriving at the same times, are shown once: Renfe lists parts of a
+   train as separate trains, and has some trains in two feeds.
+5. Only that part of the train becomes a journey. Saving repeats the search, so the page cannot change what the
    timetable says.
 
 Nothing is stored: the last date searched stays in memory. A first search takes about 1 second, the next ones on the
 same date a few milliseconds.
+
+Trenitalia's file is much larger: 320 MB of XML. Reading it takes 3 to 6 seconds, of which 2 for the XML alone, in small
+pieces, so that the server still answers other requests (it never stopped for more than 0.1 s). What we need of it is
+small, about 40 MB, so the last two copies read stay in memory: another date then takes about 0.3 seconds, without
+answering anything else. The wait comes back when the server restarts or when a date needs another copy. We preferred that
+to a cache on disk, which would need its own format, version and cleaning. Reconsider it if people complain about the
+wait. Measured 2026-12-27.
 
 ## Stack
 
@@ -103,6 +112,7 @@ same date a few milliseconds.
 | Encoding | WebCodecs with Mediabunny | MPL-2.0 | Hardware encoding, no FFmpeg install |
 | Local server | Hono on Node.js | MIT | Small |
 | Unpacking timetables | fflate | MIT | Small, no dependencies |
+| Reading NeTEx | saxes | ISC | Reads XML piece by piece, and refuses a damaged file |
 | Storage | SQLite | Public domain | One file, enough for this volume |
 | Rail routing | Our own path finder | MIT | No Java (D5), in `src/modes/rail`. Checked against OpenRailRouting |
 | Tests, formatting | Vitest, Playwright, Biome | MIT, Apache-2.0 | – |

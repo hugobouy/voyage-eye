@@ -5,6 +5,7 @@ import { serve } from '@hono/node-server';
 import { indicativePathFinder } from '../modes/indicative/path-finder.ts';
 import { loadRailPathFinder } from '../modes/rail/load.ts';
 import { createGtfsSources } from '../providers/gtfs/source.ts';
+import { createNetexSources } from '../providers/netex/source.ts';
 import { ports } from '../providers/ports/ports.ts';
 import { loadTrainlineStations } from '../providers/trainline/stations.ts';
 import { createApp } from './app.ts';
@@ -24,7 +25,8 @@ const paths = {
   bus: indicativePathFinder,
 };
 // Daily copies, and older ones taken from an archive.
-const timetables = createGtfsSources([join(data, 'snapshots'), join(data, 'archive')]);
+const copies = [join(data, 'snapshots'), join(data, 'archive')];
+const timetables = [...createGtfsSources(copies), ...createNetexSources(copies)];
 const trains = createTrainSearch(timetables, stations);
 const app = createApp({ stations, journeys, paths, trains });
 

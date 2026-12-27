@@ -87,7 +87,7 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
       );
       const departure = ({ journey }: FoundTrain) => Date.parse(journey.calls[0]?.departure ?? '');
       return {
-        trains: results.flatMap(({ trains }) => trains).sort((a, b) => departure(a) - departure(b)),
+        trains: withoutRepeats(results.flatMap(({ trains }) => trains)).sort((a, b) => departure(a) - departure(b)),
         timetables: results.map(({ source: { name, credit }, snapshotDate }) => ({
           name,
           credit,
@@ -123,6 +123,22 @@ function cut(
   if (last === -1) return undefined;
   const boarding = calls.findLastIndex((call, i) => i < last && call.canBoard && isFrom(call.stop));
   return calls.slice(boarding, last + 1);
+}
+
+/**
+ * A timetable can list a train once more for a part of its run, or list each part of a train that splits. Two timetables
+ * can also share a train. The same name and stations, leaving and arriving at the same times, mean the same train. In
+ * between, times can differ by a minute.
+ */
+function withoutRepeats(trains: FoundTrain[]): FoundTrain[] {
+  const seen = new Set<string>();
+  return trains.filter(({ journey: { serviceName, calls } }) => {
+    const stations = calls.map(({ station }) => station.id);
+    const key = JSON.stringify([serviceName, calls[0]?.departure, calls.at(-1)?.arrival, stations]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function toCall({ arrival, departure }: TimetableCall, station: StationRef): Call {
