@@ -33,6 +33,10 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 ## Phase 2: Four countries
 
 - [ ] Browser test of the main path (`CONTRIBUTING.md`), before its screens change
+- [ ] Ferry and bus, entered by hand, one per journey. The line is a smooth curve through the stops and via points, starting
+      with Holyhead – Dublin. Needs a short list of ports
+- [ ] Dashed line wherever the real path is not known
+- [ ] Icon in the video showing the type of transport
 - [ ] Rail data for Belgium, the Netherlands and western Germany: most Eurostar trains go there. Until then, warn in the
       search results
 - [ ] Spain
@@ -42,9 +46,19 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 - [ ] Older dates from the monthly archive, where licences allow it
 
 **Done when** one real journey per country exports correctly, using manual entry where no
-feed is available.
+feed is available, and the Holyhead – Dublin ferry exports too.
 
-## Phase 3: Public release
+## Phase 3: Several types of transport in one journey
+
+- [ ] A journey made of several legs, each with its own type of transport, for example train, replacement bus, train
+- [ ] Enter, change and reorder the legs. A leg can come from the train search or be entered by hand
+- [ ] One video for the whole journey: the icon and the line style change with each leg, and so do the texts
+- [ ] Credits and provenance for each leg
+- [ ] Journeys already saved still open
+
+**Done when** a real journey with a train and a replacement bus exports as one video.
+
+## Phase 4: Public release
 
 - [ ] More video options
 - [ ] Ready-made rail network file, published under ODbL (D8)
@@ -56,4 +70,4 @@ feed is available.
 
 ## Later
 
-Journeys with several legs, other countries, then other modes: bus, ferry, plane.
+Buses that follow the real roads (needs road data, not tested), other countries, planes.

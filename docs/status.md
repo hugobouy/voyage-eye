@@ -34,9 +34,11 @@ exported in one of five looks. A French train can also be found by stations and 
 ## Next, in order
 
 1. Browser test of the main path, before phase 2 changes its screens.
-2. Rail data for Belgium, the Netherlands and western Germany (see the first limitation below).
-3. The rest of phase 2, following the [roadmap](roadmap.md): Spain first. Its feeds are GTFS too, so they fit in
-   `src/providers/gtfs/feeds.ts`, but they may need `calendar.txt`, which the reader refuses for now.
+2. Ferry and bus entered by hand, with a dashed line and an icon for the type of transport. The owner needs
+   Holyhead – Dublin for an upcoming video. Icon position to be chosen from renders (P11 in the [decisions](decisions.md)).
+3. Rail data for Belgium, the Netherlands and western Germany (see the first limitation below).
+4. The rest of phase 2, following the [roadmap](roadmap.md): Spain first. Its feeds are GTFS too, so they fit in
+   `src/providers/gtfs/feeds.ts`, but both use `calendar.txt`, which the reader refuses for now.
 
 Small, any time: `npm run check` with a Node.js older than 26 fails with 16 unclear test errors. Say which version is needed.
 

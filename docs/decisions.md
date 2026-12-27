@@ -44,6 +44,9 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Train search: a copy covers a day only if it has at least a tenth of the trains of its busiest day. SNCF's copy of 3 August has 11,039 trains on 11 December, then 1 a day from the 13th | 2026-12-27 |
 | Train search: the page names the timetables that do not cover the date. An empty list must not look like "no such train" | 2026-12-27 |
 | Train search: a saved train keeps only the part travelled, with its planned times and the credit of its timetable. The video does not show the times (D2) | 2026-12-27 |
+| Ferry and bus are added in phase 2, entered by hand. Their line is a simple curve: no sea routes or road data to download | 2026-12-27 |
+| A line that does not follow a known path is dashed in the video, so that it is not taken for the real route | 2026-12-27 |
+| Journeys with several types of transport get their own phase, before the public release | 2026-12-27 |
 
 ## Open
 
@@ -51,4 +54,5 @@ None.
 
 ## Proposed
 
-None.
+- **P11. Icon for the type of transport:** on the moving dot, so that it is seen where the viewer already looks. Alternative:
+  beside the name of the train in the texts on the left. To be chosen from renders. See `design.md`.
