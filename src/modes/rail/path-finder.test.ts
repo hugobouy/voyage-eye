@@ -493,5 +493,55 @@ test('reverses once at a terminus that is also a via point', async () => {
 });
 
 test('gives a single point when all calls are in the same place', async () => {
-  expect(await find(terminusLine, [TERMINUS, TERMINUS])).toEqual({ line: [at(TERMINUS)], distance: 0 });
+  expect(await find(terminusLine, [TERMINUS, TERMINUS])).toEqual({
+    line: [at(TERMINUS)],
+    distance: 0,
+    passes: [0, 0],
+  });
+});
+
+test.each<[string, ways: Way[], stops: Point[], via: Point[], expected: Point[]]>([
+  [
+    'the ends of a direct train',
+    slowAndFast,
+    [
+      [0, 0],
+      [20, 0],
+    ],
+    [],
+    [
+      [0, 0],
+      [20, 0],
+    ],
+  ],
+  [
+    'a via point between its two calls',
+    slowAndFast,
+    [
+      [0, 0],
+      [20, 0],
+    ],
+    [SLOW_MIDDLE],
+    [[0, 0], SLOW_MIDDLE, [20, 0]],
+  ],
+  ['a reversal, where the line turns back', terminusLine, [[0, 0], TERMINUS, [0, 3]], [], [[0, 0], TERMINUS, [0, 3]]],
+  [
+    'two points in the same place, twice',
+    terminusLine,
+    [[0, 0], TERMINUS, [0, 3]],
+    [[0, 0], TERMINUS],
+    [[0, 0], [0, 0], TERMINUS, TERMINUS, [0, 3]],
+  ],
+])('says where the train passes each point: %s', async (_, ways, stops, via, expected) => {
+  const path = await find(
+    ways,
+    stops,
+    via.map((point) => ({ position: at(point), afterCall: 0 })),
+  );
+  const inKilometres = path.passes.map((index) =>
+    path.line[index]?.map((degrees) => +(degrees * KM_PER_DEGREE).toFixed(3)),
+  );
+  expect(inKilometres).toEqual(expected);
+  expect(path.passes).toEqual(path.passes.toSorted((a, b) => a - b));
+  expect([path.passes[0], path.passes.at(-1)]).toEqual([0, path.line.length - 1]);
 });

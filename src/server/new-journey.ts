@@ -16,12 +16,16 @@ export class InvalidRequestError extends Error {
   }
 }
 
-/** Checks a request body, and returns it with its texts trimmed. */
-export function parseNewJourney(body: unknown): NewJourney {
+export function parseObject(body: unknown): Record<string, unknown> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new InvalidRequestError('The body must be a JSON object');
   }
-  const { serviceDate, serviceName, operator, stationIds } = body as Record<string, unknown>;
+  return body as Record<string, unknown>;
+}
+
+/** Checks a request body, and returns it with its texts trimmed. */
+export function parseNewJourney(body: unknown): NewJourney {
+  const { serviceDate, serviceName, operator, stationIds } = parseObject(body);
 
   if (typeof serviceDate !== 'string' || !isCalendarDate(serviceDate)) {
     throw new InvalidRequestError('serviceDate must be a real date, as YYYY-MM-DD', 'serviceDate');

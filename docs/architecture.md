@@ -95,7 +95,8 @@ past snapshots. Reconsider it if importing NeTEx proves painful.
 
 5. The tracks are chosen for the journey as a whole, not stop by stop.
 
-The user corrects a wrong path with via points: same 500 m rule, but the train cannot reverse there.
+The user corrects a wrong path with via points: same 500 m rule, but the train cannot reverse there. They are saved with
+the journey. The page only lets the user place them from zoom 9, because 500 m is too small to aim at further out.
 
 Checked by tests on tiny networks, by `npm run check:routes` on real ones, and once against a brute-force search on
 about 80,000 random networks (2026-12-27).

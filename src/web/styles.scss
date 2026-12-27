@@ -59,6 +59,11 @@
 
 .journey-heading {
   @include type.type-style("heading-compact-01");
+
+  // The heading of the via points, as above.
+  &:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+  }
 }
 
 .journey-line {
@@ -73,6 +78,71 @@
 
 .secondary-text {
   color: theme.$text-secondary;
+}
+
+.show-route {
+  margin-block-start: $spacing-03;
+}
+
+.route-map {
+  // The background map is light, also when the page is dark. So is everything on it.
+  @include theme.theme(themes.$white);
+
+  position: relative;
+  block-size: 65vh;
+  min-block-size: 20rem;
+  color: theme.$text-primary;
+
+  // Carbon's reset gives every section a display, which would show it again.
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Each receives the focus when its button to try again is gone.
+.route-map,
+.route-status {
+  &:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+  }
+}
+
+.route-map__canvas {
+  block-size: 100%;
+
+  canvas:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+    outline-offset: -$spacing-01;
+  }
+}
+
+.route-map__loading {
+  position: absolute;
+  inset-block-start: $spacing-03;
+  inset-inline-start: $spacing-05;
+  inline-size: auto;
+}
+
+.route-map__centre {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  fill: theme.$icon-primary;
+  pointer-events: none;
+}
+
+.via-marker {
+  @include type.type-style("heading-compact-01");
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: $spacing-01 solid theme.$background;
+  border-radius: 50%;
+  background-color: theme.$interactive;
+  block-size: $spacing-07;
+  color: theme.$text-on-color;
+  inline-size: $spacing-07;
 }
 
 .add-stop {

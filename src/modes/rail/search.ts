@@ -45,8 +45,16 @@ export interface Waypoint {
   canReverse: boolean;
 }
 
-/** `start` is the node where the first run begins. There are no runs if all waypoints are in the same place. */
-export type SearchResult = { start: number; runs: Run[] } | { failedLeg: number };
+export interface FoundRuns {
+  /** The node where the first run begins. */
+  start: number;
+  /** Empty if all waypoints are in the same place. */
+  runs: Run[];
+  /** For each waypoint, how many of the runs the train has done when it is there. */
+  runsDone: number[];
+}
+
+export type SearchResult = FoundRuns | { failedLeg: number };
 
 /**
  * Where a train is and which way it can go, as a number so that it can index arrays. Either the run it has just
@@ -101,6 +109,7 @@ export function findRuns(network: RailNetwork, waypoints: Waypoint[]): SearchRes
   // Walk back from the cheapest last arrival to the first departure. A leg adds no run when its second waypoint
   // was reached without moving.
   const runs: Run[] = [];
+  const runsLeft = [0];
   let state = cheapest(legs.at(-1)?.leg.arrivals ?? departures.costs);
   for (const { leg, departures: origin } of legs.toReversed()) {
     for (let before = leg.previous[state] ?? NONE; before !== NONE; before = leg.previous[state] ?? NONE) {
@@ -108,8 +117,13 @@ export function findRuns(network: RailNetwork, waypoints: Waypoint[]): SearchRes
       state = before;
     }
     state = origin.reversedFrom.get(state) ?? state;
+    runsLeft.push(runs.length);
   }
-  return { start: currentNode(network, state), runs: runs.reverse() };
+  return {
+    start: currentNode(network, state),
+    runs: runs.reverse(),
+    runsDone: runsLeft.reverse().map((left) => runs.length - left),
+  };
 }
 
 /** A train can leave the first waypoint in any direction. */

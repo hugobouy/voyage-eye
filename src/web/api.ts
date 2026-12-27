@@ -1,4 +1,5 @@
-import type { ApiError, ApiErrorCode, NewJourney, SavedJourney, Station } from '../core/api.ts';
+import type { ApiError, ApiErrorCode, NewJourney, NewViaPoints, SavedJourney, Station } from '../core/api.ts';
+import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
 
 // The only file that talks to the local server. The contract is in docs/api.md.
 
@@ -8,12 +9,14 @@ export type FailureCode = ApiErrorCode | 'unreachable';
 export class ApiFailure extends Error {
   readonly code: FailureCode;
   readonly field: string | undefined;
+  readonly failure: PathFailure | undefined;
 
-  constructor(code: FailureCode, message: string, field?: string) {
+  constructor(code: FailureCode, message: string, details: { field?: string; failure?: PathFailure } = {}) {
     super(message);
     this.name = 'ApiFailure';
     this.code = code;
-    this.field = field;
+    this.field = details.field;
+    this.failure = details.failure;
   }
 }
 
@@ -29,7 +32,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 
   const body = (await response.json().catch(() => null)) as Partial<ApiError> | null;
   if (!body?.error) throw new ApiFailure('unreachable', `Unexpected answer ${response.status}`);
-  throw new ApiFailure(body.error.code, body.error.message, body.error.field);
+  throw new ApiFailure(body.error.code, body.error.message, body.error);
 }
 
 export async function searchStations(query: string, signal: AbortSignal): Promise<Station[]> {
@@ -51,8 +54,31 @@ export async function saveJourney(journey: NewJourney): Promise<SavedJourney> {
   return (await response.json()) as SavedJourney;
 }
 
+export async function getJourney(id: string): Promise<SavedJourney> {
+  const response = await request(journeyUrl(id));
+  return (await response.json()) as SavedJourney;
+}
+
+/** Replaces all via points of the journey. */
+export async function saveViaPoints(id: string, via: ViaPoint[]): Promise<void> {
+  await request(`${journeyUrl(id)}/via`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ via } satisfies NewViaPoints),
+  });
+}
+
+export async function findPath(id: string, signal: AbortSignal): Promise<Path> {
+  const response = await request(`${journeyUrl(id)}/path`, { signal });
+  return (await response.json()) as Path;
+}
+
 export async function deleteJourney(id: string): Promise<void> {
-  await request(`/api/journeys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await request(journeyUrl(id), { method: 'DELETE' });
+}
+
+function journeyUrl(id: string): string {
+  return `/api/journeys/${encodeURIComponent(id)}`;
 }
 
 export function failureCode(error: unknown): FailureCode {

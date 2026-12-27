@@ -1,0 +1,72 @@
+import type { Call } from '../core/journey.ts';
+import type { PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
+import type { FailureCode } from './api.ts';
+
+// What the route view says about a route, its via points and what went wrong.
+
+export interface RouteFailure {
+  /** What did not work: saving the via points, or finding the line through them. */
+  step: 'save' | 'find';
+  code: FailureCode;
+  /** Only with "path-not-found". */
+  failure?: PathFailure | undefined;
+}
+
+const RAIL_DATA_LIMIT = 'The rail data covers France, Great Britain and Italy only.';
+
+const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+
+export function formatDistance(metres: number): string {
+  return `${kilometres.format(metres / 1000)} km`;
+}
+
+/** "Via point 1, between Paris and Lyon" */
+export function describeViaPoint(calls: Call[], { afterCall }: ViaPoint, index: number): string {
+  return `Via point ${index + 1}, between ${stopName(calls, afterCall)} and ${stopName(calls, afterCall + 1)}`;
+}
+
+export function failureTitle({ step, code }: RouteFailure): string {
+  if (step === 'save') return 'Via points not saved';
+  return code === 'rail-network-unavailable' ? 'Rail network not available' : 'Route not found';
+}
+
+export function failureMessage({ step, code, failure }: RouteFailure, calls: Call[]): string {
+  if (failure) return describePathFailure(failure, calls);
+  const next = step === 'save' ? 'Your last changes are only on this page.' : '';
+  return `${causeOf(code)} ${next}`.trim();
+}
+
+function causeOf(code: FailureCode): string {
+  switch (code) {
+    case 'rail-network-unavailable':
+      return 'The rail network is not on this computer. Run scripts/rail-network.sh in the Voyage Eye folder, then try again.';
+    case 'unreachable':
+      return 'Cannot reach the local server. Check that Voyage Eye is still running.';
+    case 'not-found':
+      return 'This journey no longer exists. It may have been deleted in another tab.';
+    case 'forbidden':
+      return 'Open this page at http://127.0.0.1:5173 and try again.';
+    default:
+      return 'Something went wrong in the local server. Its log has the details.';
+  }
+}
+
+function describePathFailure(failure: PathFailure, calls: Call[]): string {
+  if (failure.reason === 'no-track') {
+    const { point } = failure;
+    const advice = point.kind === 'via' ? 'Move it or remove it.' : RAIL_DATA_LIMIT;
+    return `No railway within 500 m of ${pointName(point, calls)}. ${advice}`;
+  }
+  const { from, to } = failure;
+  const viaNames = [from, to].filter(({ kind }) => kind === 'via').map((point) => pointName(point, calls));
+  const advice = viaNames.length > 0 ? `Move or remove ${viaNames.join(' or ')}.` : RAIL_DATA_LIMIT;
+  return `No railway found from ${pointName(from, calls)} to ${pointName(to, calls)}. ${advice}`;
+}
+
+function pointName({ kind, index }: PathPointRef, calls: Call[]): string {
+  return kind === 'via' ? `via point ${index + 1}` : stopName(calls, index);
+}
+
+function stopName(calls: Call[], index: number): string {
+  return calls[index]?.station.name ?? `stop ${index + 1}`;
+}

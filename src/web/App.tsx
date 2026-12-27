@@ -1,30 +1,58 @@
 import { Column, Grid, Link } from '@carbon/react';
+import { useEffect, useRef } from 'react';
 import { JourneyForm } from './JourneyForm.tsx';
-import { JourneyList } from './JourneyList.tsx';
+import { focusJourney, JourneyList } from './JourneyList.tsx';
+import { RouteView } from './RouteView.tsx';
 import { useJourneys } from './use-journeys.ts';
+import { useOpenJourney } from './use-open-journey.ts';
 
 export function App() {
   const { state, reload, forget } = useJourneys();
+  const openId = useOpenJourney();
+  const lastOpenId = useRef(openId);
+
+  useEffect(() => {
+    if (!openId && lastOpenId.current) focusJourney(lastOpenId.current);
+    lastOpenId.current = openId;
+  }, [openId]);
 
   return (
-    <Grid as="main" className="page">
-      <Column sm={4} md={8} lg={16}>
-        <h1 className="page-heading">Voyage Eye</h1>
-      </Column>
-      <Column sm={4} md={8} lg={7} className="page-section">
-        <JourneyForm onSaved={reload} />
-      </Column>
-      <Column sm={4} md={8} lg={{ span: 8, offset: 8 }} className="page-section">
-        <JourneyList state={state} onRetry={reload} onDeleted={forget} />
-      </Column>
-      <Column sm={4} md={8} lg={16} className="page-section">
-        <p className="helper-text">
-          Stations:{' '}
-          <Link href="https://github.com/trainline-eu/stations" inline size="sm">
-            Trainline, ODbL
-          </Link>
-        </p>
-      </Column>
-    </Grid>
+    <main className="page">
+      <Grid>
+        <Column sm={4} md={8} lg={16}>
+          <h1 className="page-heading">Voyage Eye</h1>
+        </Column>
+      </Grid>
+      {openId && <RouteView key={openId} id={openId} />}
+      {/* Hidden rather than removed, to keep what was typed in the form. */}
+      <div hidden={openId !== null}>
+        <Grid>
+          <Column sm={4} md={8} lg={7} className="page-section">
+            <JourneyForm onSaved={reload} />
+          </Column>
+          <Column sm={4} md={8} lg={{ span: 8, offset: 8 }} className="page-section">
+            <JourneyList state={state} onRetry={reload} onDeleted={forget} />
+          </Column>
+        </Grid>
+      </div>
+      <Grid>
+        <Column sm={4} md={8} lg={16} className="page-section">
+          <p className="helper-text">
+            Stations:{' '}
+            <Link href="https://github.com/trainline-eu/stations" inline size="sm">
+              Trainline, ODbL
+            </Link>
+            . Railways:{' '}
+            <Link href="https://www.openstreetmap.org/copyright" inline size="sm">
+              OpenStreetMap contributors, ODbL
+            </Link>
+            . Map:{' '}
+            <Link href="https://openfreemap.org/" inline size="sm">
+              OpenFreeMap
+            </Link>
+          </p>
+        </Column>
+      </Grid>
+    </main>
   );
 }

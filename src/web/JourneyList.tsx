@@ -6,6 +6,7 @@ import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
 import { describeProvenance, describeRoute, describeStops, formatDate } from './journey-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import type { JourneysState } from './use-journeys.ts';
+import { openJourney } from './use-open-journey.ts';
 
 const HEADING_ID = 'your-journeys';
 
@@ -120,8 +121,31 @@ function JourneySummary({ journey }: { journey: SavedJourney }) {
       <p className="journey-line">{describeRoute(journey)}</p>
       <p className="journey-line">{describeStops(journey)}</p>
       <p className="helper-text">{describeProvenance(journey.provenance)}</p>
+      <Button
+        id={routeButtonId(journey.id)}
+        className="show-route"
+        kind="tertiary"
+        size="sm"
+        onClick={() => openJourney(journey.id)}
+      >
+        Show route
+        <span className="cds--visually-hidden">
+          {' '}
+          of {journey.serviceName}, {formatDate(journey.serviceDate)}
+        </span>
+      </Button>
     </>
   );
+}
+
+/** Gives the focus back to the journey whose route was open. */
+export function focusJourney(id: string) {
+  const target = document.getElementById(routeButtonId(id)) ?? document.getElementById(HEADING_ID);
+  target?.focus();
+}
+
+function routeButtonId(id: string): string {
+  return `route-${id}`;
 }
 
 function deleteButtonId(journey: SavedJourney): string {

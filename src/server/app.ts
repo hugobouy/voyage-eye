@@ -1,23 +1,34 @@
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { ApiError, ApiErrorCode } from '../core/api.ts';
+import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
+import { RailNetworkUnavailableError } from './lazy-path-finder.ts';
 import { InvalidRequestError, parseNewJourney, toJourney } from './new-journey.ts';
 import { type StationDirectory, StationsUnavailableError } from './station-directory.ts';
+import { parseNewViaPoints } from './via-points.ts';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const STATUS = {
   'invalid-request': 400,
   forbidden: 403,
   'not-found': 404,
+  'path-not-found': 422,
   'stations-unavailable': 503,
+  'rail-network-unavailable': 503,
   internal: 500,
 } as const;
 
 const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
 
+interface Services {
+  stations: StationDirectory;
+  journeys: JourneyStore;
+  paths: PathFinder;
+}
+
 /** The API described in docs/api.md. */
-export function createApp({ stations, journeys }: { stations: StationDirectory; journeys: JourneyStore }): Hono {
+export function createApp({ stations, journeys, paths }: Services): Hono {
   const app = new Hono();
 
   // A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding).
@@ -43,18 +54,37 @@ export function createApp({ stations, journeys }: { stations: StationDirectory; 
 
   app.get('/api/journeys/:id', (c) => {
     const journey = journeys.get(c.req.param('id'));
-    return journey ? c.json(journey) : fail(c, 'not-found', 'No such journey');
+    return journey ? c.json(journey) : noSuchJourney(c);
   });
 
-  app.delete('/api/journeys/:id', (c) =>
-    journeys.remove(c.req.param('id')) ? c.body(null, 204) : fail(c, 'not-found', 'No such journey'),
-  );
+  app.put('/api/journeys/:id/via', limit, async (c) => {
+    const journey = journeys.get(c.req.param('id'));
+    if (!journey) return noSuchJourney(c);
+    const { via } = parseNewViaPoints(await readJson(c), journey.calls.length);
+    // The journey may have been deleted while the body was read.
+    const saved = journeys.setVia(journey.id, via);
+    return saved ? c.json(saved) : noSuchJourney(c);
+  });
+
+  app.get('/api/journeys/:id/path', async (c) => {
+    const journey = journeys.get(c.req.param('id'));
+    if (!journey) return noSuchJourney(c);
+    return c.json(await paths.find(journey.calls, { via: journey.via }));
+  });
+
+  app.delete('/api/journeys/:id', (c) => (journeys.remove(c.req.param('id')) ? c.body(null, 204) : noSuchJourney(c)));
 
   app.notFound((c) => fail(c, 'not-found', 'No such address'));
 
   app.onError((error, c) => {
-    if (error instanceof InvalidRequestError) return fail(c, 'invalid-request', error.message, error.field);
+    if (error instanceof InvalidRequestError) {
+      return fail(c, 'invalid-request', error.message, error.field ? { field: error.field } : {});
+    }
+    if (error instanceof PathNotFoundError) {
+      return fail(c, 'path-not-found', error.message, { failure: error.failure });
+    }
     if (error instanceof StationsUnavailableError) return fail(c, 'stations-unavailable', error.message);
+    if (error instanceof RailNetworkUnavailableError) return fail(c, 'rail-network-unavailable', error.message);
     console.error(error);
     return fail(c, 'internal', 'Something went wrong in the server');
   });
@@ -62,8 +92,14 @@ export function createApp({ stations, journeys }: { stations: StationDirectory; 
   return app;
 }
 
-function fail(c: Context, code: ApiErrorCode, message: string, field?: string) {
-  return c.json<ApiError>({ error: { code, message, ...(field && { field }) } }, STATUS[code]);
+type ErrorDetails = Pick<ApiError['error'], 'field' | 'failure'>;
+
+function fail(c: Context, code: ApiErrorCode, message: string, details: ErrorDetails = {}) {
+  return c.json<ApiError>({ error: { code, message, ...details } }, STATUS[code]);
+}
+
+function noSuchJourney(c: Context) {
+  return fail(c, 'not-found', 'No such journey');
 }
 
 async function readJson(c: Context): Promise<unknown> {

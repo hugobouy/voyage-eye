@@ -3,8 +3,8 @@
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
 **Updated:** 2026-12-27. **Phase:** 0 is done, 1 (first video, France) in progress.
-A journey can be entered by hand, saved and deleted. The path finder works but is not connected to the app yet: no map. All proposals are accepted:
-see [decisions](decisions.md).
+A journey can be entered by hand, saved and deleted, and its route shown on a map and corrected. No video yet. All
+proposals are accepted: see [decisions](decisions.md).
 
 ## Done
 
@@ -20,9 +20,11 @@ see [decisions](decisions.md).
   Findings and open points are in [the experiment](../experiments/export-4k/README.md).
 - Manual journey entry: date, train, optional operator and stations, without times. Built with Carbon; the page and the
   server talk through the [local API](api.md). Reviewed by a second agent, and tried in the built-in browser.
+- Route on a map, with via points to add, drag and remove. Tried in the built-in browser with the real server and rail
+  data: Paris – London 491 km, Paris – Marseille 750 km, or 799 km with a via point at Dijon.
 - TypeScript project: `core`, `providers/trainline` (stations), `modes/rail`, `server` and `web`. `npm run check`
   runs lint, types, tests and build, and also enforces the module boundaries. The GitHub workflow runs the same
-  command. MapLibre and Mediabunny are installed, for the experiment only so far.
+  command. Mediabunny is installed, for the experiment only so far.
 
 ## Next, in order
 
@@ -30,8 +32,8 @@ Phase 1, following the [roadmap](roadmap.md). One pull request each.
 
 | # | Task | Notes |
 |---|---|---|
-| 1 | Route on the map, with via points | Connects the path finder to the server. See its limits below |
-| 2 | Search by stations and date | Match the stations of the timetables with the Trainline list |
+| 1 | Search by stations and date | Match the stations of the timetables with the Trainline list |
+| 2 | One video style, with preview, export and credits | Start from the [export test](../experiments/export-4k/README.md) |
 
 Also check that the daily job has saved copies since 27 December: `scripts/daily-snapshot.sh status`.
 Until then it has not been seen saving a new day by itself.
@@ -57,15 +59,24 @@ Until then it has not been seen saving a new day by itself.
   Tab after typing: both once chose the wrong station.
 - `.npmrc` blocks install scripts, because Carbon's packages run a telemetry script. Do not allow it.
 
+## Route on the map
+
+- The background map comes from OpenFreeMap, so it needs an internet connection. The route itself does not.
+- The base map shows railways from zoom 13 only, so `src/web/route-map.ts` adds its own layer.
+- `Path.passes` tells where each stop and via point is on the line. The video can use it too.
+- If the last save fails after leaving the route view, nothing tells the user.
+- Not checked: screen readers, touch, Safari, Firefox.
+
 ## Path finder
 
 `scripts/rail-network.sh` writes `data/rail/ways.opl` (275 MB) from the extract in `data/routing/osm`. Limits, none
 blocking for now:
 
-- **Loading** takes 6 s and about 1 GB of memory. Prepare the data once, together with the file to publish (D8).
-- **Speed:** about 0.3 s per leg between two stops, so a train with 20 stops would take about 6 s (estimate).
+- **Loading** takes 6 s and about 1 GB of memory, at the first route shown after the server starts. Prepare the data once, together with the file to publish (D8).
+- **Speed:** about 0.3 s per leg between two stops: 3 s measured with 11 stops. It runs again after each change of via point,
+  and the server answers nothing else meanwhile.
 - **Passing near counts as stopping.** Arras – Lille Flandres – Dunkerque passes 448 m from Flandres instead of
-  entering it. A via point within 500 m of a stop changes little. A smaller radius may help: decide with the map screen.
+  entering it. A via point within 500 m of a stop changes little. A smaller radius may help: compare on the map.
 - **Spain:** only standard gauge is read, so conventional Spanish lines (1668 mm) are missing.
 
 ## OpenRailRouting, for checking only
