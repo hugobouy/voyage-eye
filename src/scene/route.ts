@@ -30,7 +30,13 @@ export function createRoute({ line, distance }: Path): Route {
   return { points, metres, distance };
 }
 
-/** The part of the route travelled after some metres. Its last point is where the train is. */
+/** In world widths. Unlike metres, they become pixels with one scale for the whole view. */
+export const lengthOf = ({ points }: Route): number =>
+  points
+    .slice(1)
+    .reduce((sum, b, i) => sum + Math.hypot(b.x - (points[i] as Point).x, b.y - (points[i] as Point).y), 0);
+
+/** The part of the route travelled after some metres. Its last point is where the traveller is. */
 export function travelled({ points, metres }: Route, distance: number): Point[] {
   const next = firstAfter(metres, distance);
   return [...points.slice(0, next), positionBefore(points, metres, next, distance)];
