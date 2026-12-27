@@ -1,6 +1,6 @@
 import type { ListedStation } from '../../core/station-list.ts';
 
-const COUNTRIES = new Set(['FR', 'IT', 'ES', 'GB', 'BE', 'NL', 'DE', 'CH', 'LU', 'AT', 'MC', 'AD']);
+const COUNTRIES = new Set(['FR', 'IT', 'ES', 'GB', 'BE', 'NL', 'DE', 'CH', 'LU', 'AT', 'MC', 'AD', 'PT']);
 
 /** Reads Trainline's stations.csv: separated by semicolons, "t" and "f" for booleans, never quoted. */
 export function parseStations(csv: string): ListedStation[] {
@@ -21,10 +21,14 @@ export function parseStations(csv: string): ListedStation[] {
   const timeZone = column('time_zone');
   const isCity = column('is_city');
   const sameAs = column('same_as');
-  const uic = column('uic');
+  const listedUic = column('uic');
+  const renfeId = column('renfe_id');
+  // Gijón and a few others have no UIC code here, but in Spain it is 71 followed by the national code, which Renfe uses.
+  const uic = (row: string[]) =>
+    listedUic(row) || (country(row) === 'ES' && /^\d{5}$/.test(renfeId(row)) ? `71${renfeId(row)}` : '');
   // Rows without any of these are mostly bus stops, or copies of a station for one seller.
   // `is_suggestable` is no help: it hides real stations such as Meaux.
-  const railwayIds = ['uic', 'atoc_id', 'trenord_id'].map(column);
+  const railwayIds = [uic, ...['atoc_id', 'trenord_id'].map(column)];
   const translations = columns.filter((title) => title.startsWith('info:')).map(column);
   const translatedNames = (row: string[]) => translations.map((read) => read(row)).filter((text) => text !== '');
 
