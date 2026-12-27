@@ -57,13 +57,13 @@ export function failureMessage({ step, code, failure }: RouteFailure, calls: Cal
 function causeOf(code: FailureCode): string {
   switch (code) {
     case 'rail-network-unavailable':
-      return 'The rail network is not on this computer. Run scripts/rail-network.sh in the Voyage Eye folder, then try again.';
+      return 'The rail network (rail/ways.opl) is not in the data folder. Run scripts/rail-network.sh in the Voyage Eye folder, then try again.';
     case 'unreachable':
       return 'Cannot reach the local server. Check that Voyage Eye is still running.';
     case 'not-found':
       return 'This journey no longer exists. It may have been deleted in another tab.';
     case 'forbidden':
-      return 'Open this page at http://127.0.0.1:5173 and try again.';
+      return 'Open this page at 127.0.0.1, with the same port, and try again.';
     default:
       return 'Something went wrong in the local server. Its log has the details.';
   }

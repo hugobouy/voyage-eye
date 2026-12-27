@@ -26,7 +26,7 @@ Errors are `ApiError` with a `code`:
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `invalid-request` | `field` names what to correct |
-| 403 | `forbidden` | Called by another name than `127.0.0.1` or `localhost` |
+| 403 | `forbidden` | Called by another name than `127.0.0.1` or `localhost`, or by another website |
 | 404 | `not-found` | No such journey, train or address |
 | 422 | `path-not-found` | Trains only: no railway near a point, or no way between two points. `failure` says which |
 | 503 | `stations-unavailable` | The station list could not be downloaded. The next request tries again |

@@ -29,6 +29,8 @@ const STATUS = {
 } as const;
 
 const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
+/** Values of the Sec-Fetch-Site header: from our page, or typed in the address bar. */
+const OWN_REQUESTS = new Set([undefined, 'same-origin', 'none']);
 
 interface Services {
   stations: StationDirectory;
@@ -45,6 +47,9 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   // A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding).
   app.use(async (c, next) => {
     if (!LOCAL_NAMES.has(new URL(c.req.url).hostname)) return fail(c, 'forbidden', 'Only for this computer');
+    // Any website can make the browser call this address, for example as a picture. It cannot read the answer, but a
+    // search loads large files. Browsers say where a request comes from; other programs send nothing.
+    if (!OWN_REQUESTS.has(c.req.header('sec-fetch-site'))) return fail(c, 'forbidden', 'Only for the page of this app');
     await next();
   });
 

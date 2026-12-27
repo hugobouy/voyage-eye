@@ -17,7 +17,7 @@ import { type Point, SCENE_WIDTH, scaleAt, toScreen, toWorld, type View } from '
 import type { VideoProject } from './project.ts';
 import { callIndexes, createRoute, lengthOf, travelled } from './route.ts';
 import type { Measure, TextStyle } from './text-wrap.ts';
-import { CREDIT, dateText, distanceText, trainTexts } from './texts.ts';
+import { CREDIT, counterText, dateText, trainTexts } from './texts.ts';
 import { metresAt, stopOpacity, textOpacities } from './timeline.ts';
 
 const LINE_WIDTH = { ahead: 5, travelled: 10 };
@@ -42,7 +42,7 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
       to,
       date: dateText(journey.serviceDate),
       train: trainTexts(journey),
-      distance: distanceText(route.distance),
+      distance: counterText(path, route.distance),
     },
     measure,
   );
@@ -102,7 +102,7 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
     context.globalAlpha = 1;
     paintVehicle(context, done.at(-1) as Point, icon, look);
 
-    paintColumn(context, column, distanceText(metres), textOpacities(frame), look);
+    paintColumn(context, column, counterText(path, metres), textOpacities(frame), look);
   };
 }
 

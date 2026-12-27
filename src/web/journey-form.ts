@@ -66,10 +66,10 @@ export function emptyForm(): JourneyForm {
   return { ...emptyTrainForm(), mode: 'rail', serviceName: '', operator: '' };
 }
 
-/** Only ferries stop at ports: for another type of transport, the ports already chosen are emptied. */
+/** Only ferries stop at ports: for another type of transport, the ports already chosen become empty fields. */
 export function changeMode(form: JourneyForm, mode: Mode): JourneyForm {
   const stations = form.stations.map((entry) =>
-    mode !== 'ferry' && entry.station && isPort(entry.station) ? { ...entry, text: '', station: null } : entry,
+    mode !== 'ferry' && entry.station && isPort(entry.station) ? emptyEntry() : entry,
   );
   return { ...form, mode, stations };
 }

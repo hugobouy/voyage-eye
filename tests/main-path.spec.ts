@@ -86,6 +86,12 @@ test('enter a ferry, see its indicative route', async ({ page }) => {
   const departure = form.getByRole('combobox', { name: 'Departure port' });
   await departure.pressSequentially('holyhead');
   await choose(departure, 'Holyhead Port, United Kingdom');
+  // A bus does not stop at a port, so the field must be empty, and not only look filled.
+  await form.getByText('Bus', { exact: true }).click();
+  await expect(form.getByRole('combobox', { name: 'Departure stop' })).toHaveValue('');
+  await form.getByText('Ferry', { exact: true }).click();
+  await departure.pressSequentially('holyhead');
+  await choose(departure, 'Holyhead Port, United Kingdom');
   const arrival = form.getByRole('combobox', { name: 'Arrival port' });
   await arrival.pressSequentially('dublin');
   await choose(arrival, 'Dublin Port, Ireland');
