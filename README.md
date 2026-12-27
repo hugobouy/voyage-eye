@@ -30,7 +30,7 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 | `src/export` | Turns the frames into an MP4 file |
 | `src/web` | The interface, in the browser |
 | `experiments` | Small tests that answer one question. Not part of the app |
-| `scripts` | Saving the timetables every day, preparing rail data and checking routes |
+| `scripts` | Saving the timetables every day, adding past ones, preparing rail data and checking routes |
 | `docs` | Decisions, plans, sources and design |
 | `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
 

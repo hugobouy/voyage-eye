@@ -171,6 +171,14 @@ test('names Renfe trains as on the ticket', () => {
   expect(name('AVANT EXP', '35869')).toBe('Avant 35869');
 });
 
+test('names Renfe trains the same way in copies from before December 2026', () => {
+  const trains = (routeName: string) => readTrains(renfe(routeName, '03142'), '2026-12-11', feed('es-renfe'));
+  expect(trains('ALVIA')?.[0]?.serviceName).toBe('Alvia 3142');
+  expect(trains('AVE INT')?.[0]?.serviceName).toBe('AVE 3142');
+  expect(trains('REG.EXP.')?.[0]?.serviceName).toBe('Regional Exprés 3142');
+  expect(trains('Bus')).toEqual([]);
+});
+
 test('gives a Renfe stop its UIC code only in Spain', () => {
   const [train] = readTrains(renfe('AVE', '09725'), '2026-12-11', feed('eu-renfe-international')) ?? [];
   expect(train?.calls.map(({ stop }) => stop.uic)).toEqual(['7160000', undefined, undefined]);
