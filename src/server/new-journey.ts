@@ -1,5 +1,5 @@
 import type { NewJourney, NewTrainJourney, Station, TrainQuery } from '../core/api.ts';
-import type { Journey } from '../core/journey.ts';
+import { type Journey, MODES, type Mode } from '../core/journey.ts';
 import type { StationDirectory } from './station-directory.ts';
 
 const MAX_TEXT = 100;
@@ -24,8 +24,8 @@ export function parseObject(body: unknown): Record<string, unknown> {
 }
 
 /** Checks a request body, and returns it with its texts trimmed. */
-export function parseNewJourney(body: unknown): NewJourney {
-  const { serviceDate, serviceName, operator, stationIds } = parseObject(body);
+export function parseNewJourney(body: unknown): NewJourney & { mode: Mode } {
+  const { mode, serviceDate, serviceName, operator, stationIds } = parseObject(body);
 
   if (typeof serviceDate !== 'string' || !isCalendarDate(serviceDate)) {
     throw new InvalidRequestError('serviceDate must be a real date, as YYYY-MM-DD', 'serviceDate');
@@ -44,7 +44,20 @@ export function parseNewJourney(body: unknown): NewJourney {
     throw new InvalidRequestError('stationIds has the same station twice in a row', 'stationIds');
   }
 
-  return { serviceDate, serviceName: name, ...(company && { operator: company }), stationIds };
+  return {
+    mode: parseMode(mode),
+    serviceDate,
+    serviceName: name,
+    ...(company && { operator: company }),
+    stationIds,
+  };
+}
+
+/** A request without a type of transport is about trains. */
+export function parseMode(value: unknown): Mode {
+  const mode = value === undefined ? 'rail' : MODES.find((known) => known === value);
+  if (!mode) throw new InvalidRequestError(`mode must be one of ${MODES.join(', ')}`, 'mode');
+  return mode;
 }
 
 export function parseTrainQuery({ date, from, to }: Record<string, unknown>): TrainQuery {
@@ -65,11 +78,10 @@ export function parseNewTrainJourney(body: unknown): NewTrainJourney {
 }
 
 /** Replaces station ids by a copy of each station, so that a later station list does not change the journey. */
-export async function toJourney(request: NewJourney, stations: StationDirectory): Promise<Journey> {
+export async function toJourney(request: NewJourney & { mode: Mode }, stations: StationDirectory): Promise<Journey> {
   const { stationIds, ...service } = request;
-  const found = await Promise.all(stationIds.map((id) => stations.find(id)));
+  const found = await Promise.all(stationIds.map((id) => stations.find(id, request.mode)));
   return {
-    mode: 'rail',
     ...service,
     calls: found.map((station) => {
       if (!station) throw new InvalidRequestError('stationIds has an unknown station', 'stationIds');
