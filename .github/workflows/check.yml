@@ -21,4 +21,13 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       # Downloads nothing when the browser is in the cache.
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: nproc; lscpu | grep "Model name"; npx playwright test --config tests probe
+      - run: npm run check
+      # What the browser test saw, step by step. Open it with: npx playwright show-trace trace.zip
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-test
+          path: node_modules/.cache/playwright
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
