@@ -260,6 +260,21 @@ test('says which point has no track nearby', async () => {
   });
 });
 
+test('tells where there is track nearby', async () => {
+  const line = track([
+    [0, 0],
+    [10, 0],
+  ]);
+  const finder = createRailPathFinder(await buildRailNetwork([line]));
+  const nearby: [Point, boolean][] = [
+    [[10, 0.4], true],
+    [[5.2, 0.3], true], // Far from both ends of the way.
+    [[10, 0.6], false],
+    [[10.6, 0], false],
+  ];
+  for (const [point, expected] of nearby) expect(finder.hasTrackNear(at(point))).toBe(expected);
+});
+
 test('rejects calls and via points that make no sense', async () => {
   const line = [
     track([

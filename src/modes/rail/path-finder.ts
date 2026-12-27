@@ -8,16 +8,23 @@ import {
   type ViaPoint,
 } from '../../core/path.ts';
 import { isBackwards, nodeAt, type RailNetwork, trackOf } from './network.ts';
-import { type FoundRuns, findRuns, nodesNear } from './search.ts';
+import { type FoundRuns, findRuns, isNear, nodesNear } from './search.ts';
 
 interface Point {
   ref: PathPointRef;
   position: LngLat;
 }
 
+export interface RailPathFinder extends PathFinder {
+  /** False where `find` would fail with "no-track": no railway in our data within 500 m. */
+  hasTrackNear(position: LngLat): boolean;
+}
+
 /** Finds the line a train follows on the given network. */
-export function createRailPathFinder(network: RailNetwork): PathFinder {
+export function createRailPathFinder(network: RailNetwork): RailPathFinder {
   return {
+    hasTrackNear: (position) => network.nodes.some((node) => isNear(node.position, position)),
+
     async find(calls: Call[], { via = [] }: FindPathOptions = {}): Promise<Path> {
       const points = pointsInOrder(calls, via);
       const waypoints = points.map(({ ref, position }) => {

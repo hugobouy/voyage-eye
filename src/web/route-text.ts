@@ -12,7 +12,8 @@ export interface RouteFailure {
   failure?: PathFailure | undefined;
 }
 
-const RAIL_DATA_LIMIT = 'The rail data covers France, Great Britain and Italy only.';
+const RAIL_DATA_LIMIT =
+  'The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 

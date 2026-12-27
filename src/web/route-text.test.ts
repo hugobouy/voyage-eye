@@ -24,7 +24,7 @@ describe('no route', () => {
       'No railway within 500 m of via point 2. Move it or remove it.',
     );
     expect(notFound({ reason: 'no-track', point: { kind: 'call', index: 2 } })).toBe(
-      'No railway within 500 m of Madrid. The rail data covers France, Great Britain and Italy only.',
+      'No railway within 500 m of Madrid. The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.',
     );
   });
 
@@ -35,7 +35,7 @@ describe('no route', () => {
       'No railway found from Dijon to via point 1. Move or remove via point 1.',
     );
     expect(notFound({ reason: 'no-connection', from: dijon, to: { kind: 'call', index: 2 } })).toBe(
-      'No railway found from Dijon to Madrid. The rail data covers France, Great Britain and Italy only.',
+      'No railway found from Dijon to Madrid. The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.',
     );
   });
 });

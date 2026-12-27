@@ -79,15 +79,16 @@ interface Departures {
 }
 
 export function nodesNear(network: RailNetwork, position: LngLat): Map<number, number> {
-  const maxLatitudeGap = AREA_RADIUS / METRES_PER_DEGREE;
   const near = new Map<number, number>();
   network.nodes.forEach((node, index) => {
-    // Cheap test first: this loop goes over the whole network.
-    if (Math.abs(node.position[1] - position[1]) > maxLatitudeGap) return;
-    const metres = distance(position, node.position);
-    if (metres <= AREA_RADIUS) near.set(index, metres * AREA_COST);
+    if (isNear(node.position, position)) near.set(index, distance(position, node.position) * AREA_COST);
   });
   return near;
+}
+
+export function isNear(a: LngLat, b: LngLat): boolean {
+  // Cheap test first: callers go over the whole network.
+  return Math.abs(a[1] - b[1]) <= AREA_RADIUS / METRES_PER_DEGREE && distance(a, b) <= AREA_RADIUS;
 }
 
 /**
