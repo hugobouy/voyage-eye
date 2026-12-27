@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { parseStations } from './parse.ts';
 
 const COLUMNS =
-  'id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;is_suggestable;trenord_id;atoc_id;renfe_id;same_as;info:de;info:en'.split(
+  'id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;is_suggestable;trenitalia_id;renfe_id;trenord_id;atoc_id;same_as;info:de;info:en'.split(
     ';',
   );
 
@@ -100,4 +100,29 @@ test('keeps a city that is a station itself', () => {
     { id: '7', name: 'Paris Est', parent_station_id: '6' },
   );
   expect(names(text)).toEqual(['Poitiers', 'Poitiers Gare Routière', 'Girona', 'Paris Est']);
+});
+
+test("uses Trenitalia's code for the Italian stations that have no other, but not for its bus stops", () => {
+  const italian = { country: 'IT', uic: '' };
+  const stations = parseStations(
+    csv(
+      { id: '1', name: 'Lecce', trenitalia_id: '8311145', ...italian },
+      { id: '2', name: 'Lecce Ecotekne', trenitalia_id: '8341259', ...italian },
+      { id: '3', name: 'Torino Porta Susa', trenitalia_id: '8300222', country: 'IT', uic: '8300035' },
+    ),
+  );
+  expect(stations.map(({ station, uic, otherUic }) => [station.name, uic, otherUic])).toEqual([
+    ['Lecce', '8311145', undefined],
+    ['Torino Porta Susa', '8300035', '8300222'],
+  ]);
+});
+
+test('keeps an Italian city that has the code of its main station', () => {
+  const text = csv(
+    { id: '1', name: 'Brescia', is_city: 't', uic: '8301717', trenitalia_id: '8301717', country: 'IT' },
+    { id: '2', name: 'Brescia Borgo San Giovanni', parent_station_id: '1', country: 'IT' },
+    { id: '3', name: 'Roma', is_city: 't', uic: '', trenitalia_id: '8308349', country: 'IT' },
+    { id: '4', name: 'Roma Termini', parent_station_id: '3', country: 'IT' },
+  );
+  expect(names(text)).toEqual(['Brescia', 'Brescia Borgo San Giovanni', 'Roma Termini']);
 });

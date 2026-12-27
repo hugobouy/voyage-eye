@@ -152,6 +152,23 @@ test('keeps a stop that is not in the station list', async () => {
   });
 });
 
+test('shows the parts of a train that splits later on as one', async () => {
+  const start = [call(paris, '2026-12-17T08:00Z'), call(lille, '2026-12-17T09:00Z')];
+  const parts = [train('1', ...start, call(london, '2026-12-17T10:00Z')), train('2', ...start)];
+  const search = searchIn(...parts.map((part) => ({ ...part, serviceName: 'Night train' })));
+  expect(await ids(search('paris', 'lille'))).toEqual(['1']);
+});
+
+test('finds a station by the other code a timetable may use', async () => {
+  const both = createStationDirectory(async () => [
+    { station: station('susa', [7.67, 45.07]), aliases: [], uic: '35', otherUic: '222' },
+    { station: station('nuova', [7.68, 45.06]), aliases: [], uic: '219', otherUic: '35' },
+  ]);
+  const idOf = async (uic: string) => (await both.match({ name: '', position: [0, 0], uic }))?.id;
+  expect(await idOf('222')).toBe('susa');
+  expect(await idOf('35')).toBe('susa');
+});
+
 test('refuses a station it does not know', async () => {
   await expect(searchIn()('paris', 'nowhere')).rejects.toMatchObject({ field: 'to' });
 });

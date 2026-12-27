@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { loadRailPathFinder } from '../modes/rail/load.ts';
 import { createGtfsSources } from '../providers/gtfs/source.ts';
+import { createNetexSources } from '../providers/netex/source.ts';
 import { loadTrainlineStations } from '../providers/trainline/stations.ts';
 import { createApp } from './app.ts';
 import { openJourneyStore } from './journey-store.ts';
@@ -18,7 +19,8 @@ const stations = createStationDirectory(() => loadTrainlineStations(join(data, '
 const journeys = openJourneyStore(join(data, 'voyage-eye.sqlite'));
 const paths = createLazyPathFinder(() => loadRailPathFinder(join(data, 'rail', 'ways.opl')));
 // Daily copies, and older ones taken from an archive.
-const timetables = createGtfsSources([join(data, 'snapshots'), join(data, 'archive')]);
+const copies = [join(data, 'snapshots'), join(data, 'archive')];
+const timetables = [...createGtfsSources(copies), ...createNetexSources(copies)];
 const trains = createTrainSearch(timetables, stations);
 const app = createApp({ stations, journeys, paths, trains });
 

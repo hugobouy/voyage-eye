@@ -7,4 +7,6 @@ export interface ListedStation {
   aliases: string[];
   /** The 7 digits that identify a station across Europe, when known. Links it to the timetables. */
   uic?: string;
+  /** Another code that some timetables use for the same station. */
+  otherUic?: string;
 }

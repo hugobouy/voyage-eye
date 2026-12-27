@@ -126,8 +126,9 @@ function cut(
 }
 
 /**
- * A timetable can list a train once more for a part of its run, and two timetables can share a train. The same name and
- * stations, leaving and arriving at the same times, mean the same train. In between, times can differ by a minute.
+ * A timetable can list a train once more for a part of its run, or list each part of a train that splits. Two timetables
+ * can also share a train. The same name and stations, leaving and arriving at the same times, mean the same train. In
+ * between, times can differ by a minute.
  */
 function withoutRepeats(trains: FoundTrain[]): FoundTrain[] {
   const seen = new Set<string>();

@@ -1,17 +1,12 @@
 import type { LngLat } from '../../core/journey.ts';
 import type { TimetableCall, TimetableStop, TimetableTrain } from '../../core/timetable.ts';
+import { isCovered } from '../copies.ts';
 import type { Feed } from './feeds.ts';
 import { readServices } from './services.ts';
 import { readTable } from './table.ts';
 
 /** Gives the text of a table such as "trips.txt". Undefined when the feed does not have it. */
 export type Tables = (name: string) => string | undefined;
-
-/**
- * A feed can announce a few trains long before the others: SNCF's of August had 11,000 on 11 December, then one a day.
- * A date with a smaller share than this of the trains of the busiest day is not covered.
- */
-const MIN_SHARE = 0.1;
 
 /**
  * The trains of a date and of the day before, whose night trains are still running. Undefined when the feed does not
@@ -37,8 +32,7 @@ export function readTrains(tables: Tables, date: string, feed: Feed): TimetableT
     tripsOfService,
     days.map(({ number }) => number),
   );
-  const count = services.tripsOn(toDayNumber(day));
-  if (count === 0 || count < services.busiest * MIN_SHARE) return undefined;
+  if (!isCovered(services.tripsOn(toDayNumber(day)), services.busiest)) return undefined;
 
   const agencies = new Map<string, { name: string; timeZone: string }>();
   for (const row of readTable(table('agency.txt'), ['agency_name', 'agency_timezone'], ['agency_id'])) {
