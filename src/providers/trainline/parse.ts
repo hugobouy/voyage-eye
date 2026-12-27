@@ -1,4 +1,5 @@
 import type { ListedStation } from '../../core/station-list.ts';
+import { NAMES, POSITIONS } from './corrections.ts';
 
 /** Trenitalia's own code is the European one for railway stations. The higher numbers are mostly bus stops. */
 const ITALIAN_STATION = /^83(0\d|1[0-2])\d{3}$/;
@@ -64,8 +65,8 @@ export function parseStations(csv: string): ListedStation[] {
     .map((row) => ({
       station: {
         id: `trainline:${id(row)}`,
-        name: name(row),
-        position: [Number(longitude(row)), Number(latitude(row))],
+        name: NAMES[id(row)] ?? name(row),
+        position: POSITIONS[id(row)] ?? [Number(longitude(row)), Number(latitude(row))],
         timeZone: timeZone(row),
         country: country(row),
       },

@@ -126,3 +126,15 @@ test('keeps an Italian city that has the code of its main station', () => {
   );
   expect(names(text)).toEqual(['Brescia', 'Brescia Borgo San Giovanni', 'Roma Termini']);
 });
+
+test('corrects the stations that the list puts in the wrong place', () => {
+  const spanish = { country: 'ES', uic: '', time_zone: 'Europe/Madrid' };
+  const [almeria, heras] = parseStations(
+    csv(
+      { id: '6606', name: 'Almería', latitude: '36.883792', longitude: '-2.435914', ...spanish, renfe_id: '56312' },
+      { id: '24025', name: 'Las Heras', latitude: '40.745604', longitude: '-4.057599', ...spanish, renfe_id: '05661' },
+    ),
+  );
+  expect(almeria?.station).toMatchObject({ name: 'Almería', position: [-2.4547, 36.835] });
+  expect(heras).toMatchObject({ station: { name: 'Heras', position: [-3.7666, 43.401] }, uic: '7105661' });
+});

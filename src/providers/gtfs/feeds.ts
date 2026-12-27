@@ -49,6 +49,15 @@ const RENFE_KINDS: Record<string, string> = {
 };
 const RENFE_PORTUGAL = new Set(['22402', '94021', '94033', '94346', '96122']);
 
+/**
+ * Trenitalia France has no station codes, and the position is enough for its other stops. Until December 2026 it put
+ * these two at the station in town, on another line.
+ */
+const TRENITALIA_TGV_STATIONS: Record<string, string> = {
+  10015: '8731901', // Aix-en-Provence TGV
+  10016: '8731896', // Avignon TGV
+};
+
 /** Both Renfe feeds have the same format. */
 const RENFE: Pick<Feed, 'describe' | 'uic'> = {
   // Train numbers are filled up with zeros: "03142".
@@ -87,6 +96,7 @@ export const FEEDS: Feed[] = [
       'Trenitalia France, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-des-trains-trenitalia-france',
     // This feed has no train numbers.
     describe: () => ({ serviceName: 'Trenitalia', operator: 'Trenitalia' }),
+    uic: ({ id }) => TRENITALIA_TGV_STATIONS[id],
   },
   {
     id: 'eu-eurostar',
