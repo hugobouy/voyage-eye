@@ -18,6 +18,21 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | D2. The timetable is enough. Train times help the user recognise their train; the first version of the video does not show them. Differences of a few minutes are acceptable | 2026-12-27 |
 | Short-lived branches, squash merge, Conventional Commits. See `CONTRIBUTING.md` | 2026-12-27 |
 | The main agent coordinates and delegates substantial work to subagents. See `AGENTS.md` | 2026-12-27 |
+| D3. Plug and play: the tool must work without creating any account. Sources that need one are optional extras at most | 2026-12-27 |
+| Manual journey entry is the fallback wherever no timetable is available (was P2) | 2026-12-27 |
+| Great Britain: no timetable search for now, manual entry only, because of D3 | 2026-12-27 |
+| MIT licence for our code (was P7) | 2026-12-27 |
+| D4. Front end and back end are clearly separated, so that the app could be hosted on a server one day | 2026-12-27 |
+| D5. Avoid requiring Java when possible | 2026-12-27 |
+| Our own small path finder, without Java (was P6). Tested: it matches OpenRailRouting on the four reference routes | 2026-12-27 |
+| TypeScript for the front end and the back end | 2026-12-27 |
+| D6. Keep the tool simple, so that it is easy to understand and contribute to | 2026-12-27 |
+| D7. The first version shows the railway line, not the exact track or platform (replaces P9) | 2026-12-27 |
+| Daily feed snapshots, because past timetables disappear (was P1) | 2026-12-27 |
+| Build France end to end first: good official feed, clear licence (was P3) | 2026-12-27 |
+| Carbon for the interface (was P4) | 2026-12-27 |
+| MapLibre, WebCodecs and Mediabunny for the map and video (was P5) | 2026-12-27 |
+| D8. Publish a small ready-made rail network file, under ODbL with OpenStreetMap credit. Timetables are still downloaded by each user from the operators, never redistributed (replaces P8) | 2026-12-27 |
 
 ## Open
 
@@ -25,13 +40,4 @@ None.
 
 ## Proposed
 
-| Id | Decision | Reason |
-|---|---|---|
-| P1 | Start daily feed snapshots before anything else | Past timetables disappear |
-| P2 | Include manual journey entry in the first version | Covers every data gap |
-| P3 | Build France end to end first | Good official feed, clear licence |
-| P4 | Carbon for the interface | Strongest written guidance |
-| P5 | MapLibre, WebCodecs, Mediabunny for video | Open source, tested at 4K |
-| P6 | OpenRailRouting run locally | Purpose-built, Apache-2.0 |
-| P7 | Apache-2.0 for our code | Permissive, with a patent grant. MIT is a fine simpler option |
-| P8 | Users download data themselves; none is redistributed | Avoids ODbL share-alike obligations |
+None.

@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 0, in progress.
+**Status:** accepted. **Current phase:** 1, not started. Phase 0 is done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -8,22 +8,23 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 ## Phase 0: Prove the data
 
 - [x] Script that saves copies of the timetables (`scripts/snapshot.mjs`)
-- [ ] Run it every day automatically
+- [x] Run it every day automatically (`scripts/daily-snapshot.sh`)
 - [x] Open the Italian file: are the Frecce in it? Yes
 - [x] Find a British source that allows commercial use: Network Rail open data
-- [ ] Open the British schedule feed (needs a Network Rail account)
-- [ ] Compute the four [reference journeys](reference-journeys.md) with our own router and compare
-      them with the real lines
-- [ ] Confirm or change the proposed stack in `decisions.md`
+- [x] Compute the four [reference journeys](reference-journeys.md) with our own router and compare
+      them with the real lines (the British stop list is incomplete)
+- [x] Confirm or change the proposed stack in `decisions.md`
 
-**Done when** we know, for each country, which source we use, and the four routes look right.
+**Done when** we know, for each country, which source we use (or that it is manual entry), and the four routes look right.
 
 ## Phase 1: First video (France)
 
 - [ ] Project setup: modules, tests, automatic checks
-- [ ] Search by stations and date, then choose a train
+- [ ] Short test of 4K 60 fps export in the browser, before building on it
+- [ ] Path finder in TypeScript, tested on the reference routes
 - [ ] Manual journey entry
 - [ ] Route on the map, with via points to correct it
+- [ ] Search by stations and date, then choose a train
 - [ ] One video style, with preview, 4K 60 fps export and credits
 
 **Done when** you use an exported clip in a real YouTube video.
@@ -31,7 +32,7 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 ## Phase 2: Four countries
 
 - [ ] Spain
-- [ ] Great Britain, if the terms allow it
+- [ ] Great Britain, with manual entry only (its schedule needs an account, see D3)
 - [ ] Italy
 - [ ] Cross-border trains and time zones
 - [ ] Older dates from the monthly archive, where licences allow it
@@ -42,6 +43,7 @@ feed is available.
 ## Phase 3: Public release
 
 - [ ] More video styles and options
+- [ ] Ready-made rail network file, published under ODbL (D8)
 - [ ] Simple installation, tested on a clean machine
 - [ ] Final licence review, including written confirmation for Italy
 - [ ] Licence file, contribution guide, screenshots

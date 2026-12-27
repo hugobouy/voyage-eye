@@ -1,6 +1,6 @@
-# Architecture (proposed)
+# Architecture
 
-Nothing here is built. Status of each choice: `docs/decisions.md`.
+Accepted, not built yet. Decisions: `docs/decisions.md`.
 
 ## Flow
 
@@ -21,6 +21,11 @@ snapshots)  source)       model)                     f(frame))
 | `export` | Steps through frames, encodes MP4 | What the scene shows |
 | `server` | Local API, storage, jobs, secrets | UI |
 | `web` | Interface | Feed formats |
+
+**Front end and back end (D4).** `web` talks to `server` only through a documented HTTP API. It never reads
+local files or databases, and the API never exposes file paths. `server` never depends on `web`. Preview and
+export run in the browser, so a hosted server would not have to encode video. Hosting would still need work
+on users, storage and limits; none of that is planned now.
 
 A new country adds a provider. A new mode (bus, ferry, plane) adds a `modes/*` module with
 its own path finder. Neither should require changes to `scene` or `export`.
@@ -55,7 +60,7 @@ interface PathFinder {
 Known traps: services running past midnight, London–Paris time zones, trains that split or
 join, one train under several numbers, and one station under different ids in each feed.
 
-## Proposed stack
+## Stack
 
 | Need | Choice | Licence | Why |
 |---|---|---|---|
@@ -66,15 +71,24 @@ join, one train under several numbers, and one station under different ids in ea
 | Encoding | WebCodecs with Mediabunny | MPL-2.0 | Hardware encoding, no FFmpeg install |
 | Local server | Hono on Node.js | MIT | Small |
 | Storage | SQLite | Public domain | One file, enough for this volume |
-| Rail routing | OpenRailRouting, run locally | Apache-2.0 | Purpose-built for rails. Needs Java |
+| Rail routing | Our own path finder | MIT | No Java (D5), about 65 lines in the prototype. Checked against OpenRailRouting |
 | Tests, formatting | Vitest, Playwright, Biome | MIT, Apache-2.0 | – |
 
 **Alternative considered: [MOTIS](https://github.com/motis-project/motis)** (MIT). One program that reads
 GTFS and NeTEx, searches trains and computes shapes from OpenStreetMap. Tempting, but it is
 built to plan future trips over one current timetable, while we need simple lookups across many
-past snapshots. Reconsider it if NeTEx import or OpenRailRouting proves painful in phase 0.
+past snapshots. Reconsider it if importing NeTEx proves painful.
 
 **pfaedle** also computes shapes, but is GPL-3.0. Usable as a separate tool, not as a library.
+
+## Path finder
+
+1. Cut OpenStreetMap railways into pieces of track between junctions.
+2. Search for the fastest path (Dijkstra), using speed limits. Trains cannot turn by more than 60° at a junction.
+3. A station means any track within 500 m of its point, closer ones preferred. No platform is chosen (D7).
+4. At a stop the train continues, or reverses at a high cost, as at a terminus.
+
+The user corrects a wrong path with via points.
 
 ## Export
 
