@@ -100,7 +100,8 @@ details on each request, and promises no availability. Good for comparison, not 
 metres, sometimes over 1 km: enough for an indicative line. No credit is required.
 
 **Fault in the base map** (seen 2026-12-27). The version of OpenFreeMap served that day (`20261220_080001_pt`) shows the
-island of Anglesey, next to Holyhead, as sea. A newer version may correct it: check before exporting a video there.
+island of Anglesey, next to Holyhead, as sea, and so does the next one (`20261227_080001_pt`). A later version may correct
+it: check before exporting a video there.
 
 **Trainline stations** (checked 2026-12-27). The server downloads one fixed version (commit `d379d236`, 16 MB) and checks
 its SHA-256, so a change on their side cannot reach users unseen. To update it, change both in `src/providers/trainline`.
