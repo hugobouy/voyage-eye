@@ -7,7 +7,7 @@ export default defineConfig({
   // A test that only passes the second time is a problem to look at.
   retries: 0,
   // About 15 seconds on a laptop. Machines without a graphics card can be much slower.
-  timeout: 90_000,
+  timeout: 180_000,
   expect: { timeout: 15_000 },
   forbidOnly: Boolean(process.env.CI),
   use: {

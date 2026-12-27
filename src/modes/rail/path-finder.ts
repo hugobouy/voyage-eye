@@ -15,9 +15,16 @@ interface Point {
   position: LngLat;
 }
 
+export interface RailPathFinder extends PathFinder {
+  /** False where `find` would fail with "no-track": no railway in our data within 500 m. */
+  hasTrackNear(position: LngLat): boolean;
+}
+
 /** Finds the line a train follows on the given network. */
-export function createRailPathFinder(network: RailNetwork): PathFinder {
+export function createRailPathFinder(network: RailNetwork): RailPathFinder {
   return {
+    hasTrackNear: (position) => nodesNear(network, position).size > 0,
+
     async find(calls: Call[], { via = [] }: FindPathOptions = {}): Promise<Path> {
       const points = pointsInOrder(calls, via);
       const waypoints = points.map(({ ref, position }) => {

@@ -4,13 +4,20 @@ import type { Way, WayNode } from './network.ts';
 import type { Tags } from './track-rules.ts';
 
 // OPL is the text format written by osmium, one object per line: https://osmcode.org/opl-file-format/
-// A way is a line of space-separated fields that start with a letter, here with node coordinates:
-//   w740 v27 dV Tmaxspeed=45%20%mph,railway=rail Nn1x-1.81y52.57,n2x-1.82y52.58
+// An object is a line of space-separated fields that start with a letter. Ways have the coordinates of their nodes, but
+// not their tags, so the nodes that matter to us have lines of their own, before the ways:
+//   n2 Trailway=gauge_conversion
+//   w740 Tmaxspeed=45%20%mph,railway=rail Nn1x-1.81y52.57,n2x-1.82y52.58
 
 export async function* readOplWays(file: string): AsyncGenerator<Way> {
+  const gaugeChangers = new Set<number>();
   for await (const line of createInterface({ input: createReadStream(file) })) {
+    const [, gaugeChanger] = /^n(\d+) Trailway=gauge_conversion$/.exec(line) ?? [];
+    if (gaugeChanger) gaugeChangers.add(Number(gaugeChanger));
     const way = parseOplWay(line);
-    if (way) yield way;
+    if (!way) continue;
+    for (const node of way.nodes) if (gaugeChangers.has(node.id)) node.changesGauge = true;
+    yield way;
   }
 }
 

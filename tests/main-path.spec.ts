@@ -67,7 +67,8 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
     const progress = page.getByRole('progressbar', { name: 'Exporting the video' });
     // 1% is 5 frames of 480, drawn and given to the encoder.
     await untilAboveZero(progress);
-    await page.getByRole('button', { name: 'Cancel' }).press('Enter');
+    // The page only answers between two frames. Without a graphics card, one can take 5 seconds.
+    await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
     await expect(page.getByText('Export cancelled.')).toBeAttached();
     await expect(page.getByRole('button', { name: 'Export video' })).toBeEnabled();
   });

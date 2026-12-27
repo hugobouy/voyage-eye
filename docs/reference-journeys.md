@@ -40,6 +40,24 @@ covers London – Edinburgh, and Lyon – Marseille St-Charles – Nice, where t
 It treats a station as any track nearby, because station coordinates do not identify a track: at Crewe,
 using the nearest one had forced two false reversals.
 
+### Routes without a reference line
+
+Checked 2026-12-27 with `npm run check:routes`: length, stations the line must pass (within 300 m) and stations on other
+lines (at least 1 km away). The expected lengths do not come from our own results.
+
+| Route | Expected | Ours | Source of the expected length |
+|---|---|---|---|
+| Paris Nord – Brussels – Cologne | 535.7 km | 535.9 km | Line drawn in the Eurostar timetable |
+| Brussels – Amsterdam, through Rotterdam | 214.1 km | 211.9 km | Same. It runs up to 2 km further east between Brussels and Mechelen |
+| Madrid – Zaragoza – Barcelona | 621 km | 625.0 km | Kilometre posts of the line, which avoids Zaragoza. Without that stop: 620.0 km |
+| Madrid – Ávila – Salamanca, 1668 mm | 231.7 km | 232.3 km | Kilometre posts: 120.6 to Ávila, then 111.1 |
+| Madrid – Santiago, changes gauge at Taboadela | 550.8 km | 549.6 km | Kilometre posts |
+| Madrid – Gijón, changes gauge near León | 483 km, approximate | 477.3 km | 345.5 to León by kilometre posts, then the lengths of the three sections: 25.0, 50 and 62.8 |
+| Paris – Barcelona, through Perpignan and Figueres | 1,079 km, approximate | 1,082.7 km | Kilometre posts from Valence. Before it, the lengths of the high-speed lines towards Lyon and around it |
+
+Kilometre posts and section lengths were read on the French and Spanish Wikipedia pages of each line. Railway Gazette gives
+508 km for Madrid – Gijón, close to the length by the old line over the pass (516 km).
+
 ## Traps found in the feeds
 
 - **Eurostar:** all times are in Paris time, including London stops (11:00 means 10:00 in
@@ -78,6 +96,8 @@ using the nearest one had forced two false reversals.
 - **Renfe:** the copy of 27 December also has trains on the 26th, but only 8 Intercity instead of about 140.
 - **Renfe international:** the server sometimes re-zips the same timetable, so our snapshots can hold
   two files with identical contents. Harmless.
+- **Renfe:** "Medina del Campo AV" has the position of the station in town, 3 km from the high-speed line. A train that
+  stops there is sent to the wrong line.
 - **Italo:** stops are often stored out of order. Sort them by the `order` attribute.
 - **Italo:** connecting coaches are marked `rail`. Seven stops have "BUS" in their name (Cortina,
   Sorrento, Treviso and others): never draw those legs on railway tracks. The coach to Cortina also stops at

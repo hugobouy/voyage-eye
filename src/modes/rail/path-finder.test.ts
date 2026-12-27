@@ -260,6 +260,21 @@ test('says which point has no track nearby', async () => {
   });
 });
 
+test('tells where there is track nearby', async () => {
+  const line = track([
+    [0, 0],
+    [10, 0],
+  ]);
+  const finder = createRailPathFinder(await buildRailNetwork([line]));
+  const nearby: [Point, boolean][] = [
+    [[10, 0.4], true],
+    [[5.2, 0.3], true], // Far from both ends of the way.
+    [[10, 0.6], false],
+    [[10.6, 0], false],
+  ];
+  for (const [point, expected] of nearby) expect(finder.hasTrackNear(at(point))).toBe(expected);
+});
+
 test('rejects calls and via points that make no sense', async () => {
   const line = [
     track([
@@ -286,6 +301,7 @@ test.each([
   ['railway=rail', true],
   ['railway=rail,gauge=1435', true],
   ['railway=tram', false],
+  ['railway=rail,gauge=1668', true],
   ['railway=rail,gauge=1000', false],
   ['railway=rail,service=yard', false],
 ])('OpenStreetMap way with %s: usable is %s', async (tags, usable) => {
@@ -300,6 +316,72 @@ test.each([
   if (usable) expect(kilometres(await result)).toBeCloseTo(5.56, 2);
   else await expect(result).rejects.toMatchObject({ failure: { reason: 'no-track' } });
 });
+
+// A standard gauge line to (10, 0), then an Iberian gauge line to (20, 0).
+const GAUGE_BREAK: Point = [10, 0];
+const standardLine = track([[0, 0], GAUGE_BREAK], { gauge: '1435' });
+const iberianLine = track([GAUGE_BREAK, [20, 0]], { gauge: '1668' });
+const bothLines: Point[] = [
+  [0, 0],
+  [20, 0],
+];
+
+test('does not pass from one gauge to another where the tracks only meet', async () => {
+  await expect(find([standardLine, iberianLine], bothLines)).rejects.toMatchObject({
+    failure: { reason: 'no-connection' },
+  });
+});
+
+test('changes gauge at a gauge changer', async () => {
+  const withChanger = [standardLine, iberianLine].map(({ tags, nodes }) => ({
+    tags,
+    nodes: nodes.map((node) => ({ ...node, changesGauge: node.position[0] === at(GAUGE_BREAK)[0] })),
+  }));
+  expect(kilometres(await find(withChanger, bothLines))).toBeCloseTo(20, 3);
+});
+
+test.each([['1435;1668'], [undefined]])(
+  'trains of both gauges use a track with gauge %s, but stay on theirs',
+  async (gauge) => {
+    const shared = track(
+      [
+        [10, 0],
+        [20, 0],
+      ],
+      gauge ? { gauge } : {},
+    );
+    const branch = (from: Point, to: Point, own: string) => track([from, to], { gauge: own });
+    const ways = [
+      branch([0, 0], [10, 0], '1435'),
+      branch([0, -2], [10, 0], '1668'),
+      shared,
+      branch([20, 0], [30, 0], '1435'),
+      branch([20, 0], [30, -2], '1668'),
+    ];
+    expect(
+      kilometres(
+        await find(ways, [
+          [0, 0],
+          [30, 0],
+        ]),
+      ),
+    ).toBeCloseTo(30, 1);
+    expect(
+      kilometres(
+        await find(ways, [
+          [0, -2],
+          [30, -2],
+        ]),
+      ),
+    ).toBeCloseTo(30.4, 1);
+    await expect(
+      find(ways, [
+        [0, 0],
+        [30, -2],
+      ]),
+    ).rejects.toMatchObject({ failure: { reason: 'no-connection' } });
+  },
+);
 
 test('reads speed limits in miles per hour', async () => {
   const ways = [
