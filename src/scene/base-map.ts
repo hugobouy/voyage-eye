@@ -38,6 +38,9 @@ export async function createBaseMap(firstView: View, width: number, look: Look) 
     canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
   });
 
+  const gl = map.getCanvas().getContext('webgl2');
+  const pixel = new Uint8Array(4);
+
   let isRemoved = false;
   let fatalError: string | undefined;
   const failedTiles: TileId[] = [];
@@ -73,6 +76,9 @@ export async function createBaseMap(firstView: View, width: number, look: Look) 
         return;
       }
       if (performance.now() - start > TIME_LIMIT) throw new Error('The map did not load within 30 seconds');
+      // Reading a pixel waits until the graphics card has drawn. Without it, hundreds of drawings pile up while a tile
+      // arrives, and without a graphics card they take minutes.
+      gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
       await yieldToBrowser();
     }
   }
