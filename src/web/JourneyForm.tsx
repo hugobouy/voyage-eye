@@ -24,7 +24,7 @@ type SaveFailureCode = Exclude<FailureCode, 'path-not-found' | 'rail-network-una
 
 const failureMessages: Record<SaveFailureCode, string> = {
   'invalid-request': 'The local server did not accept this journey. Check what you entered.',
-  forbidden: 'Open this page at http://127.0.0.1:5173 and try again.',
+  forbidden: 'Open this page at 127.0.0.1, with the same port, and try again.',
   'not-found': 'The local server is of another version than this page. Restart Voyage Eye.',
   'stations-unavailable': 'The station list could not be downloaded. Check your internet connection, then save again.',
   internal: 'Something went wrong in the local server. Its log has the details.',

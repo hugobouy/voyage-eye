@@ -346,6 +346,16 @@ test('refuses to answer under another name than this computer', async () => {
   expect((await app.request('http://127.0.0.1:5173/api/journeys')).status).toBe(200);
 });
 
+test('refuses requests made by other websites', async () => {
+  const { app } = setUp();
+  const from = (site: string) => app.request('/api/journeys', { headers: { 'sec-fetch-site': site } });
+  expect((await from('cross-site')).status).toBe(403);
+  // Another local project, on another port.
+  expect((await from('same-site')).status).toBe(403);
+  expect((await from('same-origin')).status).toBe(200);
+  expect((await from('none')).status).toBe(200);
+});
+
 test('searches trains', async () => {
   const { app, search } = setUp();
   const response = await app.request('/api/trains?date=2026-05-01&from=t:1&to=t:2');

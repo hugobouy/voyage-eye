@@ -10,7 +10,7 @@ export interface LazyRailPathFinder extends PathFinder {
 }
 
 /**
- * Loads the path finder once, on first use, because the rail network takes about 1 GB of memory. Requests that
+ * Loads the path finder once, on first use, because the rail network takes about 1.4 GB of memory. Requests that
  * arrive meanwhile wait for the same load. A failure is logged, and the next request tries again.
  */
 export function createLazyPathFinder(load: () => Promise<RailPathFinder>): LazyRailPathFinder {

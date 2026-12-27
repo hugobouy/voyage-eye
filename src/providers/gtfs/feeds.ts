@@ -111,7 +111,7 @@ export const FEEDS: Feed[] = [
     name: 'Renfe',
     // The older copies come from the Spanish national access point, whose licence asks for the last part.
     credit:
-      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies until 4 December 2026: Powered by MITRAMS, https://nap.transportes.gob.es)',
+      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies from the Transitous archive: Powered by MITRAMS, https://nap.transportes.gob.es)',
     ...RENFE,
   },
   {

@@ -125,7 +125,9 @@ describe('type of transport', () => {
     expect(names(ferry)).toEqual(['Holyhead', 'port:Q1']);
     const bus = changeMode(ferry, 'bus');
     expect(names(bus)).toEqual(['Holyhead', '']);
-    expect(keyAt(bus, 1)).toBe(keyAt(ferry, 1));
+    // A new key makes a new field: the old one would go on showing the port.
+    expect(keyAt(bus, 0)).toBe(keyAt(ferry, 0));
+    expect(keyAt(bus, 1)).not.toBe(keyAt(ferry, 1));
   });
 
   it('changes the words of the form', () => {
