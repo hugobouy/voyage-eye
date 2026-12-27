@@ -18,6 +18,41 @@ export interface NewJourney {
   stationIds: string[];
 }
 
+export interface TrainQuery {
+  /** YYYY-MM-DD, local date of departure at `from`. */
+  date: string;
+  /** Station ids. */
+  from: string;
+  to: string;
+}
+
+export interface TrainSearchResult {
+  /** By time of departure. */
+  trains: FoundTrain[];
+  /** Every timetable we know, also those that could not be searched. */
+  timetables: SearchedTimetable[];
+}
+
+export interface FoundTrain {
+  id: string;
+  /** Only the part between the two stations. */
+  journey: Journey;
+}
+
+export interface SearchedTimetable {
+  /** For example "SNCF". */
+  name: string;
+  /** The credit its licence requires. */
+  credit: string;
+  /** YYYY-MM-DD, the day it was saved. Missing when no saved copy covers the date: its trains were not searched. */
+  snapshotDate?: string;
+}
+
+/** A train chosen from a search. The search is repeated, so that the journey comes from the timetable itself. */
+export interface NewTrainJourney extends TrainQuery {
+  trainId: string;
+}
+
 export interface SavedJourney extends Journey {
   id: string;
   /** Points added by the user to correct the route, in travel order. */

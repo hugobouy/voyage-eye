@@ -1,6 +1,6 @@
 import type { NewJourney, Station } from '../core/api.ts';
 
-// What the form "Add a journey" holds and how it changes. No React here, so that it can be tested alone.
+// What the forms to add a journey hold and how they change. No React here, so that it can be tested alone.
 
 export interface StationEntry {
   /** Stays the same when the entry moves. Also the id of its field on the page. */
@@ -11,12 +11,16 @@ export interface StationEntry {
   station: Station | null;
 }
 
-export interface JourneyForm {
+/** What the form "Find a train" holds. */
+export interface TrainForm {
   serviceDate: string;
-  serviceName: string;
-  operator: string;
   /** In travel order. The first is the departure, the last the arrival. */
   stations: StationEntry[];
+}
+
+export interface JourneyForm extends TrainForm {
+  serviceName: string;
+  operator: string;
 }
 
 /** Message for each wrong field. Fields are named "serviceDate", "serviceName", "operator" or a station key. */
@@ -50,8 +54,12 @@ function emptyEntry(): StationEntry {
   return { key: `station-${entryCount}`, text: '', station: null };
 }
 
+export function emptyTrainForm(): TrainForm {
+  return { serviceDate: '', stations: [emptyEntry(), emptyEntry()] };
+}
+
 export function emptyForm(): JourneyForm {
-  return { serviceDate: '', serviceName: '', operator: '', stations: [emptyEntry(), emptyEntry()] };
+  return { ...emptyTrainForm(), serviceName: '', operator: '' };
 }
 
 export function canAddStop(form: JourneyForm): boolean {
@@ -64,7 +72,7 @@ export function addStop(form: JourneyForm): { form: JourneyForm; key: string } {
   return { form: { ...form, stations: form.stations.toSpliced(-1, 0, entry) }, key: entry.key };
 }
 
-function isStop(form: JourneyForm, index: number): boolean {
+function isStop(form: TrainForm, index: number): boolean {
   return index > 0 && index < form.stations.length - 1;
 }
 
@@ -83,7 +91,11 @@ export function removeStop(form: JourneyForm, index: number): JourneyForm {
   return isStop(form, index) ? { ...form, stations: form.stations.toSpliced(index, 1) } : form;
 }
 
-export function updateStation(form: JourneyForm, key: string, change: Omit<StationEntry, 'key'>): JourneyForm {
+export function updateStation<Form extends TrainForm>(
+  form: Form,
+  key: string,
+  change: Omit<StationEntry, 'key'>,
+): Form {
   return { ...form, stations: form.stations.map((entry) => (entry.key === key ? { key, ...change } : entry)) };
 }
 
@@ -96,13 +108,13 @@ export function stationForText(text: string, chosen: Station | null, found: Stat
   return found.find((station) => stationText(station) === text) ?? null;
 }
 
-export function stationLabel(form: JourneyForm, index: number): string {
+export function stationLabel(form: TrainForm, index: number): string {
   if (index === 0) return 'Departure station';
   if (index === form.stations.length - 1) return 'Arrival station';
   return `Stop ${index}`;
 }
 
-function stationError(form: JourneyForm, index: number): string | undefined {
+function stationError(form: TrainForm, index: number): string | undefined {
   const entry = form.stations[index];
   if (!entry) return undefined;
   if (!entry.station) {
@@ -114,13 +126,12 @@ function stationError(form: JourneyForm, index: number): string | undefined {
   return undefined;
 }
 
-/** `today` as YYYY-MM-DD. */
-export function validate(form: JourneyForm, today: string): FormErrors {
+/** The date and the stations. `today` as YYYY-MM-DD. */
+export function validateTrainForm(form: TrainForm, today: string): FormErrors {
   const errors: FormErrors = {};
   if (!form.serviceDate) errors.serviceDate = 'Enter the complete date of departure.';
   else if (form.serviceDate < EARLIEST_DATE) errors.serviceDate = 'Check the year.';
   else if (form.serviceDate > today) errors.serviceDate = 'This date is in the future. Enter a past journey.';
-  if (!form.serviceName.trim()) errors.serviceName = 'Enter the train, for example “TGV INOUI 6607”.';
   form.stations.forEach((entry, index) => {
     const error = stationError(form, index);
     if (error) errors[entry.key] = error;
@@ -128,8 +139,17 @@ export function validate(form: JourneyForm, today: string): FormErrors {
   return errors;
 }
 
+export function validate(form: JourneyForm, today: string): FormErrors {
+  const { serviceDate, ...stations } = validateTrainForm(form, today);
+  return {
+    ...(serviceDate && { serviceDate }),
+    ...(!form.serviceName.trim() && { serviceName: 'Enter the train, for example “TGV INOUI 6607”.' }),
+    ...stations,
+  };
+}
+
 /** The wrong field that comes first on the page. */
-export function firstWrongField(form: JourneyForm, errors: FormErrors): string | undefined {
+export function firstWrongField(form: TrainForm, errors: FormErrors): string | undefined {
   const fields = ['serviceDate', 'serviceName', 'operator', ...form.stations.map((entry) => entry.key)];
   return fields.find((field) => errors[field]);
 }

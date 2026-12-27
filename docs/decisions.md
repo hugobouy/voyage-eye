@@ -46,4 +46,11 @@ None.
 
 ## Proposed
 
-None.
+Made while building the train search, 2026-12-27. In use, to be confirmed by the owner.
+
+| Decision | Why |
+|---|---|
+| Search the last copy of a timetable saved by the day of travel. If it does not cover that day, try up to five older ones, then the first one saved later | It knows the latest changes. A copy saved after the journey has usually forgotten it |
+| A copy covers a day only if it has at least a tenth of the trains of its busiest day | SNCF's copy of 3 August has 11,039 trains on 11 December, then 1 a day from the 13th |
+| The page names the timetables that do not cover the date | An empty list must not look like "no such train" |
+| A saved train keeps only the part travelled, with its planned times and the credit of its timetable | The video does not show the times (D2) |

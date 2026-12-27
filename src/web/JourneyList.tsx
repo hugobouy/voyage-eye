@@ -2,6 +2,7 @@ import { TrashCan } from '@carbon/icons-react';
 import { Button, ContainedList, ContainedListItem, InlineNotification, SkeletonText, Stack } from '@carbon/react';
 import { useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
+import { trainTexts } from '../scene/texts.ts';
 import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
 import { describeProvenance, describeRoute, describeStops, formatDate } from './journey-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
@@ -113,10 +114,7 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
 function JourneySummary({ journey }: { journey: SavedJourney }) {
   return (
     <>
-      <h3 className="journey-heading">
-        {journey.serviceName}
-        {journey.operator && `, ${journey.operator}`}
-      </h3>
+      <h3 className="journey-heading">{trainTexts(journey).join(', ')}</h3>
       <p className="journey-line">{formatDate(journey.serviceDate)}</p>
       <p className="journey-line">{describeRoute(journey)}</p>
       <p className="journey-line">{describeStops(journey)}</p>

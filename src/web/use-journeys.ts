@@ -8,6 +8,7 @@ export type JourneysState =
 export function useJourneys() {
   const [state, setState] = useState<JourneysState>({ status: 'loading' });
   const [version, setVersion] = useState(0);
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new version means "ask again"
   useEffect(() => {
@@ -28,6 +29,7 @@ export function useJourneys() {
 
   /** Takes a deleted journey off the list. */
   const forget = useCallback((id: string) => {
+    setDeletedIds((current) => new Set([...current, id]));
     setState((current) =>
       current.status === 'ready'
         ? { status: 'ready', journeys: current.journeys.filter((journey) => journey.id !== id) }
@@ -35,5 +37,5 @@ export function useJourneys() {
     );
   }, []);
 
-  return { state, reload, forget };
+  return { state, deletedIds, reload, forget };
 }

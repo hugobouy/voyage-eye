@@ -4,7 +4,8 @@ Handover between sessions. Keep it to one page: replace old text, do not append 
 
 **Updated:** 2026-12-27. **Phase:** 0 is done, 1 (first video, France) in progress.
 A journey can be entered by hand, saved and deleted, its route shown on a map and corrected, and its video
-exported. There is no train search yet. All proposals are accepted: see [decisions](decisions.md).
+exported. A French train can also be found by stations and date. Phase 1 ends when a clip is used in a real YouTube
+video. The choices made for the train search wait for the owner's approval: see [decisions](decisions.md).
 
 ## Done
 
@@ -24,17 +25,17 @@ exported. There is no train search yet. All proposals are accepted: see [decisio
   data: Paris – London 491 km, Paris – Marseille 750 km, or 799 km with a via point at Dijon.
 - Video in the Atlas style (`src/scene`, `src/export`): preview, 4K 60 fps export, credits to copy. A real Paris – London
   clip took about 10 s to export: 480 frames, 27 MB, no jump between frames.
-- TypeScript project: `core`, `providers/trainline` (stations), `modes/rail`, `server` and `web`. `npm run check`
+- Train search by two stations and a date, in the saved timetables of SNCF, Trenitalia France and Eurostar. Tried in the
+  built-in browser with the real data: TGV 8805 of 11 December found, saved, its route shown (303 km) and its video previewed.
+- TypeScript project: `core`, `providers/trainline` (stations), `providers/gtfs` (timetables), `modes/rail`, `server` and `web`. `npm run check`
   runs lint, types, tests and build, and also enforces the module boundaries. The GitHub workflow runs the same
   command.
 
 ## Next, in order
 
-Phase 1, following the [roadmap](roadmap.md). One pull request each.
-
-| # | Task | Notes |
-|---|---|---|
-| 1 | Search by stations and date | Match the stations of the timetables with the Trainline list |
+1. The owner uses an exported clip in a real YouTube video, which ends phase 1.
+2. Phase 2, following the [roadmap](roadmap.md): Spain first. Its feeds are GTFS too, so they fit in
+   `src/providers/gtfs/feeds.ts`, but they may need `calendar.txt`, which the reader refuses for now.
 
 Also check that the daily job has saved copies since 27 December: `scripts/daily-snapshot.sh status`.
 Until then it has not been seen saving a new day by itself.
@@ -60,6 +61,17 @@ Until then it has not been seen saving a new day by itself.
   Tab after typing: both once chose the wrong station.
 - `.npmrc` blocks install scripts, because Carbon's packages run a telemetry script. Do not allow it.
 
+## Train search
+
+- **Dates covered:** from 26 December 2026 on, thanks to the daily copies. Before that, only what `data/archive` holds:
+  SNCF from 3 August to 12 December 2026, Eurostar from 4 December.
+- Only direct trains, and only departures up to today, like manual entry.
+- Trenitalia France has no train numbers: its trains are called "Trenitalia". The name cannot be changed once saved.
+- Coupled trains appear once per part, at the same time. The user picks the number on the ticket.
+- On the first day a copy covers (26 December for SNCF), trains boarded after midnight that left the day before are missing.
+- After an update of a feed, a new copy may no longer be readable: the server log says so and an older copy is used.
+- Not checked: screen readers, Safari, Firefox.
+
 ## Route on the map
 
 - The background map comes from OpenFreeMap, so it needs an internet connection. The route itself does not.
@@ -75,7 +87,7 @@ Until then it has not been seen saving a new day by itself.
 - The names in the title start as station names. The user can shorten them, but they are not saved.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
 - Not checked: Safari, Firefox, screen readers, a hidden tab during export. The browser test of the main path
-  (`CONTRIBUTING.md`) can now be written.
+  (`CONTRIBUTING.md`) is still to be written.
 
 ## Path finder
 

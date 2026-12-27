@@ -82,11 +82,8 @@ export function JourneyForm({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <Form noValidate onSubmit={submit} aria-labelledby="add-journey">
+    <Form noValidate onSubmit={submit} aria-label="Enter by hand">
       <Stack gap={7}>
-        <h2 id="add-journey" className="section-heading">
-          Add a journey
-        </h2>
         <TextInput
           id="serviceDate"
           type="date"

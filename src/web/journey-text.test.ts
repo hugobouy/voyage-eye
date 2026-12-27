@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 import type { Journey } from '../core/journey.ts';
-import { describeProvenance, describeRoute, describeStops, formatDate, localDate } from './journey-text.ts';
+import {
+  describeProvenance,
+  describeRoute,
+  describeStops,
+  describeTimes,
+  formatDate,
+  localDate,
+} from './journey-text.ts';
 
 function journeyThrough(...names: string[]): Journey {
   return {
@@ -35,4 +42,25 @@ it('never presents a timetable as proof that the train ran', () => {
 it('gives the calendar date here, not in UTC', () => {
   expect(localDate(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05');
   expect(localDate(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+});
+
+it('gives times as clocks at the stations show them', () => {
+  const run = (departure: string, arrival: string) => {
+    const journey = journeyThrough('Paris', 'London');
+    const [first, last] = journey.calls;
+    return {
+      ...journey,
+      calls:
+        first && last
+          ? [
+              { ...first, departure },
+              { ...last, arrival },
+            ]
+          : [],
+    };
+  };
+  expect(describeTimes(run('2026-12-17T08:42:00+01:00', '2026-12-17T10:00:00+00:00'))).toBe('08:42 – 10:00');
+  expect(describeTimes(run('2026-12-17T21:52:00+01:00', '2026-12-18T07:05:00+01:00'))).toBe(
+    '21:52 – 07:05 the next day',
+  );
 });

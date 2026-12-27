@@ -3,8 +3,8 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { distance } from '../src/core/distance.ts';
 import type { Call, LngLat } from '../src/core/journey.ts';
-import { distance } from '../src/modes/rail/geometry.ts';
 import { buildRailNetwork } from '../src/modes/rail/network.ts';
 import { readOplWays } from '../src/modes/rail/opl.ts';
 import { createRailPathFinder } from '../src/modes/rail/path-finder.ts';

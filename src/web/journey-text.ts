@@ -28,6 +28,21 @@ export function describeStops(journey: Journey): string {
   return count === 1 ? '1 stop in between' : `${count} stops in between`;
 }
 
+/** From "2026-12-17T08:42:00+01:00" to "08:42", as clocks at the station show it. */
+const clockTime = (time: string): string => time.slice(11, 16);
+
+/** "10:52 – 12:14", in local times. */
+export function describeTimes(journey: Journey): string {
+  const departure = journey.calls.at(0)?.departure ?? '';
+  const arrival = journey.calls.at(-1)?.arrival ?? '';
+  const isNextDay = arrival.slice(0, 10) > departure.slice(0, 10);
+  return `${clockTime(departure)} – ${clockTime(arrival)}${isNextDay ? ' the next day' : ''}`;
+}
+
+export function countTrains(count: number): string {
+  return count === 1 ? '1 train' : `${count} trains`;
+}
+
 /** A timetable is a plan: never word it as proof that the train ran. */
 export function describeProvenance({ kind, snapshotDate }: Provenance): string {
   const date = snapshotDate ? ` of ${formatDate(snapshotDate)}` : '';

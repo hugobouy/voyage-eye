@@ -26,6 +26,7 @@
 @use "@carbon/react/scss/components/skeleton-styles";
 @use "@carbon/react/scss/components/slider";
 @use "@carbon/react/scss/components/stack";
+@use "@carbon/react/scss/components/tabs";
 @use "@carbon/react/scss/components/text-area";
 @use "@carbon/react/scss/components/text-input";
 @use "@carbon/react/scss/components/tooltip";
@@ -190,6 +191,24 @@
   block-size: $spacing-07;
   color: theme.$text-on-color;
   inline-size: $spacing-07;
+}
+
+// The tabs start and end with the column, like everything else in it.
+.add-journey__panel {
+  padding-inline: 0;
+}
+
+.train-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: $spacing-05;
+}
+
+.train-row__error {
+  @include type.type-style("helper-text-01");
+
+  color: theme.$text-error;
 }
 
 .add-stop {

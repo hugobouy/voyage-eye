@@ -45,6 +45,11 @@ using the nearest one had forced two false reversals.
 - **Eurostar:** all times are in Paris time, including London stops (11:00 means 10:00 in
   London). That is normal GTFS: times follow the agency's time zone, not the stop's.
 - **Eurostar:** no `calendar.txt`, only `calendar_dates.txt`.
+- **SNCF:** coaches are mixed with trains, often on railway routes. Only the stop ids tell: `StopPoint:OCECar TER-…`.
+- **SNCF:** the kind of train (TGV INOUI, OUIGO, Intercités) is also only in the stop ids.
+- **SNCF:** a copy can announce one or two trains a day for months it does not cover yet.
+- **SNCF:** trains that split have one entry per part, and some trains are listed under two numbers (8502 and 12250).
+- **Trenitalia France:** all times are in UTC, and there are no train numbers.
 - **Trenitalia:** one train number has several variants. Pick the one valid on the date.
 - **Trenitalia:** the May file puts Napoli Afragola at 10.1, 40.1. Check coordinates on import.
 - **Trenitalia:** about 400 to 500 MB of XML once unpacked, with several records on one line.

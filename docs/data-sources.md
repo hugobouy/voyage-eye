@@ -95,7 +95,10 @@ its SHA-256, so a change on their side cannot reach users unseen. To update it, 
 
 - About 21,000 stations are kept, from all countries, each with a position and a time zone.
 - 40 names are shared by several stations, mostly in different countries (Lens in France and Belgium). Show the country.
-- Its operator identifiers can later match the stations of the timetables.
+- Its UIC codes link it to the timetables of SNCF and Eurostar. About 35 SNCF stops are not in it, mostly small Swiss
+  stations and the trams of Mulhouse.
+- Some stations are marked as cities. We keep those that have no other station or are part of a city themselves, such as
+  Poitiers. A few are still missing: Naucelle, Müllheim (Baden), Brescia, Luzern.
 
 OpenFreeMap allows small offline downloads (up to 3,000 tiles and 50 MB each), not bulk copying.
 

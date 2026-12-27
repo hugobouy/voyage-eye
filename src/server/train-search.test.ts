@@ -1,0 +1,176 @@
+import { expect, test } from 'vitest';
+import type { Station } from '../core/api.ts';
+import type { LngLat } from '../core/journey.ts';
+import type { TimetableCall, TimetableSource, TimetableTrain } from '../core/timetable.ts';
+import { createStationDirectory } from './station-directory.ts';
+import { createTrainSearch } from './train-search.ts';
+
+const station = (id: string, position: LngLat, timeZone = 'Europe/Paris'): Station => ({
+  id,
+  name: `Station ${id}`,
+  position,
+  timeZone,
+  country: 'FR',
+});
+const list = [
+  { station: station('paris', [2.355, 48.88]), uic: '1' },
+  { station: station('paris-suburban', [2.357, 48.88]) },
+  { station: station('lille', [3.07, 50.63]), uic: '2' },
+  { station: station('london', [-0.126, 51.53], 'Europe/London'), uic: '3' },
+];
+const stations = createStationDirectory(async () => list.map((each) => ({ aliases: [], ...each })));
+
+const paris = { name: 'Paris-Nord', position: [2.355, 48.88] as LngLat, uic: '1' };
+const lille = { name: 'Lille', position: [3.07, 50.63] as LngLat, uic: '2' };
+const london = { name: 'St-Pancras', position: [-0.126, 51.53] as LngLat, uic: '3' };
+const unknown = { name: 'Halt', position: [2.5, 49.5] as LngLat, uic: '4' };
+
+const call = (stop: TimetableCall['stop'], time: string, more: Partial<TimetableCall> = {}): TimetableCall => ({
+  stop,
+  arrival: Date.parse(time),
+  departure: Date.parse(time),
+  canBoard: true,
+  canAlight: true,
+  ...more,
+});
+const train = (id: string, ...calls: TimetableCall[]): TimetableTrain => ({
+  id,
+  serviceName: id,
+  operator: 'Op',
+  calls,
+});
+
+function searchIn(...trains: TimetableTrain[]) {
+  const source: TimetableSource = {
+    id: 'feed',
+    name: 'Feed',
+    credit: 'Feed, open licence',
+    load: async () => ({ snapshotDate: '2026-12-10', trains }),
+  };
+  const other: TimetableSource = {
+    id: 'other',
+    name: 'Other',
+    credit: 'Other, open licence',
+    load: async () => undefined,
+  };
+  return (from: string, to: string, date = '2026-12-17') =>
+    createTrainSearch([source, other], stations).search({ date, from, to });
+}
+const ids = async (result: ReturnType<ReturnType<typeof searchIn>>) => (await result).trains.map(({ id }) => id);
+
+test('gives the part of a train between two stations, with local times and its source', async () => {
+  const search = searchIn(
+    train(
+      '9013',
+      call(paris, '2026-12-17T07:42Z'),
+      call(lille, '2026-12-17T08:40Z'),
+      call(london, '2026-12-17T10:00Z'),
+    ),
+  );
+  expect(await search('lille', 'london')).toEqual({
+    trains: [
+      {
+        id: '9013',
+        journey: {
+          mode: 'rail',
+          serviceName: '9013',
+          operator: 'Op',
+          serviceDate: '2026-12-17',
+          calls: [
+            {
+              station: { id: 'lille', name: 'Station lille', position: [3.07, 50.63], timeZone: 'Europe/Paris' },
+              arrival: '2026-12-17T09:40:00+01:00',
+              departure: '2026-12-17T09:40:00+01:00',
+            },
+            {
+              station: { id: 'london', name: 'Station london', position: [-0.126, 51.53], timeZone: 'Europe/London' },
+              arrival: '2026-12-17T10:00:00+00:00',
+              departure: '2026-12-17T10:00:00+00:00',
+            },
+          ],
+          provenance: {
+            kind: 'scheduled',
+            sourceId: 'feed',
+            snapshotDate: '2026-12-10',
+            credit: 'Feed, open licence',
+          },
+        },
+      },
+    ],
+    timetables: [
+      { name: 'Feed', credit: 'Feed, open licence', snapshotDate: '2026-12-10' },
+      { name: 'Other', credit: 'Other, open licence' },
+    ],
+  });
+});
+
+test('only finds trains in the right direction, where passengers can get on and off', async () => {
+  const search = searchIn(
+    train('late', call(paris, '2026-12-17T12:00Z'), call(lille, '2026-12-17T13:00Z')),
+    train('early', call(paris, '2026-12-17T08:00Z'), call(lille, '2026-12-17T09:00Z')),
+    train('back', call(lille, '2026-12-17T08:00Z'), call(paris, '2026-12-17T09:00Z')),
+    train('no boarding', call(paris, '2026-12-17T08:00Z', { canBoard: false }), call(lille, '2026-12-17T09:00Z')),
+    train('no alighting', call(paris, '2026-12-17T08:00Z'), call(lille, '2026-12-17T09:00Z', { canAlight: false })),
+  );
+  expect(await ids(search('paris', 'lille'))).toEqual(['early', 'late']);
+});
+
+test('takes the local date at the departure station', async () => {
+  const search = searchIn(
+    train(
+      'night',
+      call(paris, '2026-12-16T21:00Z'),
+      call(lille, '2026-12-16T23:30Z'),
+      call(london, '2026-12-17T05:00Z'),
+    ),
+  );
+  expect(await ids(search('lille', 'london', '2026-12-17'))).toEqual(['night']);
+  expect(await ids(search('paris', 'london', '2026-12-17'))).toEqual([]);
+  expect(await ids(search('paris', 'london', '2026-12-16'))).toEqual(['night']);
+});
+
+test('finds trains from another entry of the same station', async () => {
+  const search = searchIn(train('one', call(paris, '2026-12-17T08:00Z'), call(lille, '2026-12-17T09:00Z')));
+  expect(await ids(search('paris-suburban', 'lille'))).toEqual(['one']);
+});
+
+test('keeps a stop that is not in the station list', async () => {
+  const search = searchIn(
+    train(
+      'one',
+      call(paris, '2026-12-17T08:00Z'),
+      call(unknown, '2026-12-17T08:30Z'),
+      call(lille, '2026-12-17T09:00Z'),
+    ),
+  );
+  const [found] = (await search('paris', 'lille')).trains;
+  expect(found?.journey.calls[1]?.station).toEqual({
+    id: 'stop:4',
+    name: 'Halt',
+    position: [2.5, 49.5],
+    timeZone: 'Europe/Paris',
+  });
+});
+
+test('refuses a station it does not know', async () => {
+  await expect(searchIn()('paris', 'nowhere')).rejects.toMatchObject({ field: 'to' });
+});
+
+test('gives an unknown stop the same time zone whatever was searched before', async () => {
+  const run = train(
+    'one',
+    call(paris, '2026-12-17T08:00Z'),
+    call(unknown, '2026-12-17T08:30Z'),
+    call(lille, '2026-12-17T09:00Z'),
+  );
+  const source: TimetableSource = {
+    id: 'feed',
+    name: 'Feed',
+    credit: '',
+    load: async () => ({ snapshotDate: '2026-12-10', trains: [run] }),
+  };
+  const search = createTrainSearch([source], stations);
+  await search.search({ date: '2026-12-17', from: 'london', to: 'paris' });
+  const [found] = (await search.search({ date: '2026-12-17', from: 'paris', to: 'lille' })).trains;
+  expect(found?.journey.calls[1]?.arrival).toBe('2026-12-17T09:30:00+01:00');
+});
