@@ -1,16 +1,20 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+// These two settings are described in docs/architecture.md.
+const port = Number(process.env.VOYAGE_EYE_PORT || 5173);
+const apiPort = Number(process.env.VOYAGE_EYE_API_PORT || 8787);
+
 export default defineConfig({
   plugins: [react()],
   build: { outDir: '../../dist', emptyOutDir: true },
   server: {
     host: '127.0.0.1',
-    port: 5173,
+    port,
     strictPort: true,
     // Pages of other local projects must not read journeys through this server.
     cors: false,
     // With the final slash, so that our own file api.ts is not sent to the server.
-    proxy: { '/api/': 'http://127.0.0.1:8787' },
+    proxy: { '/api/': `http://127.0.0.1:${apiPort}` },
   },
 });

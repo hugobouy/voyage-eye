@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { indicativePathFinder } from '../modes/indicative/path-finder.ts';
@@ -14,7 +14,9 @@ import { createLazyPathFinder } from './lazy-path-finder.ts';
 import { createStationDirectory } from './station-directory.ts';
 import { createTrainSearch } from './train-search.ts';
 
-const data = fileURLToPath(new URL('../../data', import.meta.url));
+// These two settings are described in docs/architecture.md.
+const data = resolve(process.env.VOYAGE_EYE_DATA || fileURLToPath(new URL('../../data', import.meta.url)));
+const port = Number(process.env.VOYAGE_EYE_API_PORT || 8787);
 mkdirSync(data, { recursive: true });
 
 const stations = createStationDirectory(() => loadTrainlineStations(join(data, 'stations')), ports);
@@ -31,7 +33,7 @@ const trains = createTrainSearch(timetables, stations);
 const app = createApp({ stations, journeys, paths, trains });
 
 // Local only: the server must not be reachable from the network.
-serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 8787 }, (address) => {
+serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, (address) => {
   console.log(`API on http://${address.address}:${address.port}`);
   stations.preload();
 });

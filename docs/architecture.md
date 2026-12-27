@@ -162,3 +162,13 @@ The [4K export test](../experiments/export-4k/README.md) proved these steps and 
 Node.js 26 (LTS) or newer, with npm. Node.js runs the server's TypeScript directly, so only `web` has a build step.
 In development, Vite serves the page on port 5173 and forwards `/api` to the server on port 8787. Both listen on
 127.0.0.1 only.
+
+These environment variables change where the app runs, for example to have two copies of it side by side:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VOYAGE_EYE_PORT` | 5173 | Port of the page: the one to open |
+| `VOYAGE_EYE_API_PORT` | 8787 | Port of the server |
+| `VOYAGE_EYE_DATA` | `data` | Folder of the server's data: journeys, stations, timetables, rail network. The scripts always use `data` |
+
+`VOYAGE_EYE_PORT=5183 VOYAGE_EYE_API_PORT=8797 VOYAGE_EYE_DATA=/tmp/voyage-eye npm run dev`
