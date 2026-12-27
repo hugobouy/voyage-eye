@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { loadTrainlineStations } from './stations.ts';
 
-const CSV = `id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;trenitalia_id;trenord_id;atoc_id;same_as
+const CSV = `id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;trenitalia_id;renfe_id;trenord_id;atoc_id;same_as
 1;Meaux;87;48.9;2.8;;FR;Europe/Paris;f;;;;
 `;
 const source = { url: 'https://example.test/stations.csv', sha256: createHash('sha256').update(CSV).digest('hex') };

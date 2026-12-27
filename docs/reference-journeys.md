@@ -63,6 +63,16 @@ using the nearest one had forced two false reversals.
   with the same number. The search shows them once up to where they split.
 - **Trenitalia:** its trains in France are here with their numbers, and in the feed of Trenitalia France without. A search
   such as Paris – Lyon finds each of them twice.
+- **Renfe:** every line is filled up with spaces, and train numbers with zeros ("03142").
+- **Renfe:** `calendar.txt` says every day of the week for all trains. The days without the train are in `calendar_dates.txt`.
+- **Renfe:** one train can have several entries with the same number: the whole run, then parts of it. On 27 December 2026,
+  115 of its numbers did. Some differ in their stops, so both are shown (18030, Madrid – Jaén).
+- **Renfe:** no entry is marked as a coach. Short entries such as 18030, Vilches – Linares-Baeza, may be connecting
+  coaches: their times do not fit the train with the same number. Not confirmed.
+- **Renfe:** the name "Alvia" does not appear. We show the names of the feed, so they can differ from the ticket.
+- **Renfe:** stations in France have made-up codes (87089 is Marseille), and so do those of tourist trains (99…) and in
+  Portugal. Times are in Spanish time, also in Portugal.
+- **Renfe:** the copy of 27 December also has trains on the 26th, but only 8 Intercity instead of about 140.
 - **Renfe international:** the server sometimes re-zips the same timetable, so our snapshots can hold
   two files with identical contents. Harmless.
 - **Italo:** stops are often stored out of order. Sort them by the `order` attribute.

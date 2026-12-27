@@ -5,6 +5,8 @@ export interface Trip {
   /** What the feed shows to passengers: a destination, or the train number at SNCF. */
   headsign: string;
   shortName: string;
+  /** The short name of its route. At Renfe, the kind of train. */
+  routeName: string;
   agencyName: string;
   firstStopId: string;
 }
@@ -29,6 +31,21 @@ const SNCF_KINDS: Record<string, string> = {
   TramTrain: 'Tram-train',
 };
 const SNCF_STOP = /^StopPoint:OCE(.+)-(\d{7})\d$/;
+
+const RENFE_KINDS: Record<string, string> = { 'AVE Euromed': 'Euromed', AVANT: 'Avant', 'AVANT EXP': 'Avant' };
+const RENFE_PORTUGAL = new Set(['22402', '94021', '94033', '94346', '96122']);
+
+/** Both Renfe feeds have the same format. */
+const RENFE: Pick<Feed, 'describe' | 'uic'> = {
+  // Train numbers are filled up with zeros: "03142".
+  describe: ({ routeName, shortName }) => ({
+    serviceName: `${RENFE_KINDS[routeName] ?? routeName} ${shortName.replace(/^0+/, '')}`.trim(),
+    operator: 'Renfe',
+  }),
+  // The ids are the national codes of Spain, except for numbers Renfe made up: 87 for stations in France, 99 for the
+  // stops of tourist trains, and those in Portugal. Without a code, the position tells.
+  uic: ({ id }) => (/^(87|99)/.test(id) || RENFE_PORTUGAL.has(id) ? undefined : `71${id}`),
+};
 
 export const FEEDS: Feed[] = [
   {
@@ -61,5 +78,18 @@ export const FEEDS: Feed[] = [
       'Eurostar, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/eurostar-gtfs-plan-de-transport-et-temps-reel',
     describe: ({ shortName }) => ({ serviceName: `Eurostar ${shortName}`.trim(), operator: 'Eurostar' }),
     uic: ({ code }) => code || undefined,
+  },
+  {
+    id: 'es-renfe',
+    name: 'Renfe',
+    credit:
+      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia',
+    ...RENFE,
+  },
+  {
+    id: 'eu-renfe-international',
+    name: 'Renfe international',
+    credit: 'Renfe, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-ave-espagne-france',
+    ...RENFE,
   },
 ];

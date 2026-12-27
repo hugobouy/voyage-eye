@@ -5,7 +5,7 @@ Turn a train journey into an animated 4K map video.
 Pick two stations and a date, choose the train you took, see its route on the real
 tracks, and export a 3840×2160, 60 fps clip for your travel video.
 
-**Status:** early development. You can find a train of SNCF, Eurostar, Trenitalia (Italy and France) or Italo by stations and date, or enter a journey by hand, correct its route on a map, and export its video. See [current status](docs/status.md).
+**Status:** early development. You can find a train of SNCF, Eurostar, Renfe, Trenitalia (Italy and France) or Italo by stations and date, or enter a journey by hand, correct its route on a map, and export its video. See [current status](docs/status.md).
 
 - [Assessment](docs/assessment.md): what is feasible, and the main risks
 - [Roadmap](docs/roadmap.md): phases and current status

@@ -191,3 +191,14 @@ test('gives an unknown stop the same time zone whatever was searched before', as
   const [found] = (await search.search({ date: '2026-12-17', from: 'paris', to: 'lille' })).trains;
   expect(found?.journey.calls[1]?.arrival).toBe('2026-12-17T09:30:00+01:00');
 });
+
+test('shows a train once when a timetable lists a part of its run as well', async () => {
+  const lilleUntil = (departure: string) => call(lille, '2026-12-17T08:40Z', { departure: Date.parse(departure) });
+  const [start, end] = [call(paris, '2026-12-17T07:42Z'), call(london, '2026-12-17T10:00Z')];
+  const search = searchIn(
+    train('9725', call(unknown, '2026-12-17T07:00Z'), start, lilleUntil('2026-12-17T08:50Z'), end),
+    { ...train('part', start, lilleUntil('2026-12-17T08:51Z'), end), serviceName: '9725' },
+    train('9727', start, lilleUntil('2026-12-17T08:50Z'), end),
+  );
+  expect(await ids(search('paris', 'london'))).toEqual(['9725', '9727']);
+});

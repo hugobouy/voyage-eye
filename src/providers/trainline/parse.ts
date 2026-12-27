@@ -5,7 +5,7 @@ const ITALIAN_STATION = /^83(0\d|1[0-2])\d{3}$/;
 /** The list gives this code to Brianco, but it is Agognate, 35 km away. */
 const WRONG_CODE = '8300075';
 
-const COUNTRIES = new Set(['FR', 'IT', 'ES', 'GB', 'BE', 'NL', 'DE', 'CH', 'LU', 'AT', 'MC', 'AD']);
+const COUNTRIES = new Set(['FR', 'IT', 'ES', 'GB', 'BE', 'NL', 'DE', 'CH', 'LU', 'AT', 'MC', 'AD', 'PT']);
 
 /** Reads Trainline's stations.csv: separated by semicolons, "t" and "f" for booleans, never quoted. */
 export function parseStations(csv: string): ListedStation[] {
@@ -30,7 +30,11 @@ export function parseStations(csv: string): ListedStation[] {
   const italianUic = (row: string[]) =>
     ITALIAN_STATION.test(trenitaliaId(row)) && trenitaliaId(row) !== WRONG_CODE ? trenitaliaId(row) : '';
   const ownUic = column('uic');
-  const uic = (row: string[]) => ownUic(row) || italianUic(row);
+  // Gijón and a few others have no code here, but in Spain it is 71 followed by the national code, which Renfe uses.
+  const renfeId = column('renfe_id');
+  const spanishUic = (row: string[]) =>
+    country(row) === 'ES' && /^\d{5}$/.test(renfeId(row)) ? `71${renfeId(row)}` : '';
+  const uic = (row: string[]) => ownUic(row) || italianUic(row) || spanishUic(row);
   // Rows without any of these are mostly bus stops, or copies of a station for one seller.
   // `is_suggestable` is no help: it hides real stations such as Meaux.
   const railwayIds = [uic, column('atoc_id'), column('trenord_id')];

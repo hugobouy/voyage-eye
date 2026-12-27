@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { parseStations } from './parse.ts';
 
 const COLUMNS =
-  'id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;is_suggestable;trenitalia_id;trenord_id;atoc_id;same_as;info:de;info:en'.split(
+  'id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;is_suggestable;trenitalia_id;renfe_id;trenord_id;atoc_id;same_as;info:de;info:en'.split(
     ';',
   );
 
@@ -41,6 +41,17 @@ test('keeps stations with any railway id, even those Trainline does not suggest'
     { id: '3', name: 'Milano Cadorna', uic: '', trenord_id: '1', country: 'IT' },
   );
   expect(names(text)).toEqual(['Meaux', 'Edinburgh Airport', 'Milano Cadorna']);
+});
+
+test('makes the UIC code of a Spanish station from its Renfe code when it is missing', () => {
+  const text = csv(
+    { id: '1', name: 'Gijón-Sanz Crespo', uic: '', renfe_id: '15410', country: 'ES' },
+    { id: '2', name: 'Madrid', uic: '', renfe_id: 'MADRI', country: 'ES' },
+    { id: '3', name: 'Vire', uic: '', renfe_id: '8700754' },
+  );
+  expect(parseStations(text).map(({ station, uic }) => [station.name, uic])).toEqual([
+    ['Gijón-Sanz Crespo', '7115410'],
+  ]);
 });
 
 test('leaves out rows that are not usable stations', () => {

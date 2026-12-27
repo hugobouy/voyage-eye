@@ -7,7 +7,8 @@ import type { Feed, Train } from './feeds.ts';
  * cover the date.
  */
 export function trainsOfDate(trains: Train[], date: string, feed: Feed): TimetableTrain[] | undefined {
-  if (!isCovered(date, countByDay(trains))) return undefined;
+  const counts = countByDay(trains);
+  if (!isCovered(counts.get(date) ?? 0, Math.max(0, ...counts.values()))) return undefined;
   const day = Temporal.PlainDate.from(date);
   return [day.subtract({ days: 1 }), day].flatMap((serviceDay) => {
     const toTime = createClock(serviceDay, feed.timeZone);

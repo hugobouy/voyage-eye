@@ -60,9 +60,8 @@ export function createCopiesSource(
   };
 }
 
-export function isCovered(date: string, trainsOfDay: Map<string, number>): boolean {
-  const busiest = Math.max(0, ...trainsOfDay.values());
-  const count = trainsOfDay.get(date) ?? 0;
+/** From the number of trains on the date and on the busiest day. */
+export function isCovered(count: number, busiest: number): boolean {
   return count > 0 && count >= busiest * MIN_SHARE;
 }
 
