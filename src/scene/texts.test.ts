@@ -1,0 +1,47 @@
+import { expect, it } from 'vitest';
+import type { Journey } from '../core/journey.ts';
+import { credits } from './credits.ts';
+import { distanceText, trainTexts } from './texts.ts';
+import { metresAt, stopOpacity, textOpacities } from './timeline.ts';
+
+const journey: Journey = {
+  mode: 'rail',
+  serviceName: 'TGV INOUI 6607',
+  operator: 'SNCF',
+  serviceDate: '2026-12-17',
+  calls: [],
+  provenance: { kind: 'manual', sourceId: 'manual' },
+};
+
+it('names the operator only when the name of the train does not', () => {
+  expect(trainTexts(journey)).toEqual(['TGV INOUI 6607', 'SNCF']);
+  expect(trainTexts({ ...journey, serviceName: 'Eurostar 9018', operator: 'EUROSTAR' })).toEqual(['Eurostar 9018']);
+});
+
+it('counts from zero to the distance of the path', () => {
+  expect([0, 30, 240, 400, 479].map((frame) => distanceText(metresAt(1_234_567, frame)))).toEqual([
+    '0 km',
+    '0 km',
+    expect.stringMatching(/^\d{3} km$/),
+    '1,235 km',
+    '1,235 km',
+  ]);
+});
+
+it('shows the texts first, and a stop once the train is there', () => {
+  expect(textOpacities(0)).toEqual({ title: 0, details: 0, distance: 0 });
+  expect(textOpacities(70)).toEqual({ title: 1, details: 1, distance: 1 });
+  const passed = Array.from({ length: 480 }, (_, frame) => frame).findIndex((frame) => metresAt(100, frame) >= 50);
+  expect(stopOpacity(50, 100, passed)).toBe(0);
+  expect(stopOpacity(50, 100, passed + 12)).toBeCloseTo(0.5);
+  expect(stopOpacity(50, 100, 479)).toBe(1);
+});
+
+it('credits every source, and does not claim that the train ran there', () => {
+  const text = credits({ journey, path: { line: [], distance: 749_917, passes: [] }, from: 'Paris', to: 'Marseille' });
+  expect(text).toContain('Paris to Marseille, 17 December 2026, TGV INOUI 6607, SNCF');
+  for (const source of ['OpenStreetMap contributors', 'OpenFreeMap', 'OpenMapTiles', 'CC BY 4.0', 'Trainline']) {
+    expect(text).toContain(source);
+  }
+  expect(text).toContain('not a record');
+});

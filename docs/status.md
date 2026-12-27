@@ -3,8 +3,8 @@
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
 **Updated:** 2026-12-27. **Phase:** 0 is done, 1 (first video, France) in progress.
-A journey can be entered by hand, saved and deleted, and its route shown on a map and corrected. No video yet. All
-proposals are accepted: see [decisions](decisions.md).
+A journey can be entered by hand, saved and deleted, its route shown on a map and corrected, and its video
+exported. There is no train search yet. All proposals are accepted: see [decisions](decisions.md).
 
 ## Done
 
@@ -22,9 +22,11 @@ proposals are accepted: see [decisions](decisions.md).
   server talk through the [local API](api.md). Reviewed by a second agent, and tried in the built-in browser.
 - Route on a map, with via points to add, drag and remove. Tried in the built-in browser with the real server and rail
   data: Paris – London 491 km, Paris – Marseille 750 km, or 799 km with a via point at Dijon.
+- Video in the Atlas style (`src/scene`, `src/export`): preview, 4K 60 fps export, credits to copy. A real Paris – London
+  clip took about 10 s to export: 480 frames, 27 MB, no jump between frames.
 - TypeScript project: `core`, `providers/trainline` (stations), `modes/rail`, `server` and `web`. `npm run check`
   runs lint, types, tests and build, and also enforces the module boundaries. The GitHub workflow runs the same
-  command. Mediabunny is installed, for the experiment only so far.
+  command.
 
 ## Next, in order
 
@@ -33,7 +35,6 @@ Phase 1, following the [roadmap](roadmap.md). One pull request each.
 | # | Task | Notes |
 |---|---|---|
 | 1 | Search by stations and date | Match the stations of the timetables with the Trainline list |
-| 2 | One video style, with preview, export and credits | Start from the [export test](../experiments/export-4k/README.md) |
 
 Also check that the daily job has saved copies since 27 December: `scripts/daily-snapshot.sh status`.
 Until then it has not been seen saving a new day by itself.
@@ -66,6 +67,15 @@ Until then it has not been seen saving a new day by itself.
 - `Path.passes` tells where each stop and via point is on the line. The video can use it too.
 - If the last save fails after leaving the route view, nothing tells the user.
 - Not checked: screen readers, touch, Safari, Firefox.
+
+## Video
+
+- The owner approved the look and pace. A clip still has to be used in a real YouTube video, to end phase 1.
+- Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `JOURNEY` in `timeline.ts`.
+- The names in the title start as station names. The user can shorten them, but they are not saved.
+- Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
+- Not checked: Safari, Firefox, screen readers, a hidden tab during export. The browser test of the main path
+  (`CONTRIBUTING.md`) can now be written.
 
 ## Path finder
 

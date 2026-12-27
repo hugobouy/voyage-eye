@@ -104,6 +104,61 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/scene/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/server/**",
+                      "**/web/**",
+                      "**/providers/**",
+                      "**/modes/**",
+                      "**/export/**",
+                      "**/experiments/**"
+                    ],
+                    "message": "scene depends only on core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/export/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/server/**",
+                      "**/web/**",
+                      "**/providers/**",
+                      "**/modes/**",
+                      "**/scene/**",
+                      "**/core/**",
+                      "**/experiments/**"
+                    ],
+                    "message": "export does not know what the frames show."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

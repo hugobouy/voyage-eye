@@ -22,8 +22,11 @@
 @use "@carbon/react/scss/components/modal";
 @use "@carbon/react/scss/components/notification";
 @use "@carbon/react/scss/components/popover";
+@use "@carbon/react/scss/components/progress-bar";
 @use "@carbon/react/scss/components/skeleton-styles";
+@use "@carbon/react/scss/components/slider";
 @use "@carbon/react/scss/components/stack";
+@use "@carbon/react/scss/components/text-area";
 @use "@carbon/react/scss/components/text-input";
 @use "@carbon/react/scss/components/tooltip";
 @use "fonts";
@@ -129,6 +132,50 @@
   margin: auto;
   fill: theme.$icon-primary;
   pointer-events: none;
+}
+
+.video-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background-color: theme.$layer-01;
+
+  // As for the map above.
+  &[hidden] {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+  }
+}
+
+.video-preview__canvas {
+  display: block;
+  inline-size: 100%;
+}
+
+.video-preview__loading {
+  position: absolute;
+  inset-block-start: $spacing-03;
+  inset-inline-start: $spacing-05;
+  inline-size: auto;
+}
+
+.video-controls {
+  display: flex;
+  align-items: center;
+  column-gap: $spacing-05;
+}
+
+// As wide as the preview. Carbon stops at a fixed width.
+.video-slider {
+  .cds--slider-container {
+    inline-size: 100%;
+  }
+
+  .cds--slider {
+    max-inline-size: none;
+  }
 }
 
 .via-marker {
