@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 2, not started. Phases 0 and 1 are done.
+**Status:** accepted. **Current phase:** 2, built and checked, waiting for the owner's review. Phases 0 and 1 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -32,21 +32,21 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 
 ## Phase 2: Four countries
 
-- [ ] Browser test of the main path (`CONTRIBUTING.md`), before its screens change
-- [ ] Ferry and bus, entered by hand, one per journey. The line is a smooth curve through the stops and via points, starting
+- [x] Browser test of the main path (`CONTRIBUTING.md`), before its screens change
+- [x] Ferry and bus, entered by hand, one per journey. The line is a smooth curve through the stops and via points, starting
       with Holyhead – Dublin. Needs a short list of ports
-- [ ] Dashed line wherever the real path is not known
-- [ ] Icon in the video showing the type of transport
-- [ ] Rail data for Belgium, the Netherlands and western Germany: most Eurostar trains go there. Until then, warn in the
+- [x] Dashed line wherever the real path is not known
+- [x] Icon in the video showing the type of transport
+- [x] Rail data for Belgium, the Netherlands and western Germany: most Eurostar trains go there. Until then, warn in the
       search results
-- [ ] Spain
-- [ ] Great Britain, with manual entry only (its schedule needs an account, see D3)
-- [ ] Italy
-- [ ] Cross-border trains and time zones
-- [ ] Older dates from the monthly archive, where licences allow it
+- [x] Spain
+- [x] Great Britain, with manual entry only (its schedule needs an account, see D3)
+- [x] Italy
+- [x] Cross-border trains and time zones
+- [x] Older dates from the monthly archive, where licences allow it
 
 **Done when** one real journey per country exports correctly, using manual entry where no
-feed is available, and the Holyhead – Dublin ferry exports too.
+feed is available, and the Holyhead – Dublin ferry exports too. Checked on 2026-12-27, see `status.md`.
 
 ## Phase 3: Several types of transport in one journey
 
