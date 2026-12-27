@@ -1,0 +1,38 @@
+{
+  "name": "voyage-eye",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names server,web npm:dev:server npm:dev:web",
+    "dev:server": "node --watch src/server/main.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "lint": "biome check --error-on-warnings",
+    "format": "biome check --write",
+    "types": "tsc --build",
+    "test": "vitest run",
+    "check": "npm run lint && npm run types && npm test && npm run build"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

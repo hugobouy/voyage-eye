@@ -2,8 +2,8 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-27. **Phase:** 0 is done, 1 (first video, France) not started.
-No application code yet. All proposals are accepted: see [decisions](decisions.md).
+**Updated:** 2026-12-27. **Phase:** 0 is done, 1 (first video, France) in progress.
+The project is set up; the page only shows whether the local server answers. All proposals are accepted: see [decisions](decisions.md).
 
 ## Done
 
@@ -15,6 +15,9 @@ No application code yet. All proposals are accepted: see [decisions](decisions.m
 - All four routes computed locally with OpenRailRouting; they follow the expected lines.
 - Prototype of our own path finder, without Java: same routes as OpenRailRouting on all four trains.
 - Italo file read: usable, with traps listed in the reference journeys.
+- TypeScript project: `core` (journey types), `server` (health endpoint) and `web` (one plain page). `npm run check`
+  runs lint, types, tests and build, and also enforces the module boundaries. The GitHub workflow runs the same
+  command; look at its first result on the pull request. Carbon, MapLibre and Mediabunny are not installed yet.
 
 ## Next, in order
 
@@ -22,9 +25,8 @@ Phase 1, following the [roadmap](roadmap.md). One pull request each.
 
 | # | Task | Notes |
 |---|---|---|
-| 1 | Update Node.js, then set up the TypeScript project | See "Local environment". Reinstall the snapshot job afterwards |
-| 2 | Test 4K 60 fps export in the browser (MapLibre, WebCodecs, Mediabunny) | Main risk left: never tried on this Mac |
-| 3 | Port the path finder to TypeScript, with tests | Start from the prototype below |
+| 1 | Test 4K 60 fps export in the browser (MapLibre, WebCodecs, Mediabunny) | Main risk left: never tried on this Mac |
+| 2 | Port the path finder to TypeScript, with tests | Start from the prototype below |
 
 Also check that the daily job has saved copies since 27 December: `scripts/daily-snapshot.sh status`.
 Until then it has not been seen saving a new day by itself.
@@ -64,10 +66,12 @@ From that folder:
 ## Local environment
 
 - Apple M1 Pro, 16 GB memory, about 310 GB free disk.
-- Node.js 22.4.1: too old for Vite 8, which needs 20.19+ or 22.12+. Update before phase 1, then run
-  `scripts/daily-snapshot.sh install` again and check that the job still works.
+- Node.js 26.15.1 (LTS), the official build, is in `~/.local/opt/node-v26.15.1`. The snapshot job uses it: if that
+  folder is moved or replaced, run `scripts/daily-snapshot.sh install` again.
+- `~/.zshrc` puts that folder first, so new terminals use it. Homebrew's 22.4.1 is still installed and too old for this
+  project. It was not updated through Homebrew because that also upgrades 11 libraries, some shared with other programs.
 - Installed: Homebrew, Java 22, Maven, `osmium`, `gh` (signed in; this repository uses it for Git over
-  HTTPS). Missing: `pnpm`, Docker, `ffmpeg`, PDF tools.
+  HTTPS). Missing: Docker, `ffmpeg`, PDF tools.
 - Maven and osmium were installed with `--ignore-dependencies`, because Homebrew wanted to upgrade
   Java and a library Node.js needs. A later `brew install` or `brew upgrade` may do so.
 - `python3 -I` was killed when tried (exit 137, cause unknown). Node.js was used instead.
