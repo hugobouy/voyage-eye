@@ -1,0 +1,70 @@
+import type { Call, LngLat } from '../../core/journey.ts';
+import {
+  type FindPathOptions,
+  type Path,
+  type PathFinder,
+  PathNotFoundError,
+  type PathPointRef,
+  type ViaPoint,
+} from '../../core/path.ts';
+import { isBackwards, nodeAt, type RailNetwork, type Run, trackOf } from './network.ts';
+import { findRuns, nodesNear } from './search.ts';
+
+interface Point {
+  ref: PathPointRef;
+  position: LngLat;
+}
+
+/** Finds the line a train follows on the given network. */
+export function createRailPathFinder(network: RailNetwork): PathFinder {
+  return {
+    async find(calls: Call[], { via = [] }: FindPathOptions = {}): Promise<Path> {
+      const points = pointsInOrder(calls, via);
+      const waypoints = points.map(({ ref, position }) => {
+        const area = nodesNear(network, position);
+        if (area.size === 0) throw new PathNotFoundError({ reason: 'no-track', point: ref });
+        return { area, canReverse: ref.kind === 'call' };
+      });
+
+      const result = findRuns(network, waypoints);
+      if ('failedLeg' in result) {
+        const from = points[result.failedLeg] as Point;
+        const to = points[result.failedLeg + 1] as Point;
+        throw new PathNotFoundError({ reason: 'no-connection', from: from.ref, to: to.ref });
+      }
+      return toPath(network, result.start, result.runs);
+    },
+  };
+}
+
+/** Calls with their via points in between. */
+function pointsInOrder(calls: Call[], via: ViaPoint[]): Point[] {
+  if (calls.length < 2) throw new RangeError('A path needs at least two calls');
+  for (const { afterCall } of via) {
+    if (!Number.isInteger(afterCall) || afterCall < 0 || afterCall > calls.length - 2) {
+      throw new RangeError(`No pair of calls for a via point with afterCall ${afterCall}`);
+    }
+  }
+  const viaPoints = via.map(({ position, afterCall }, index) => ({
+    ref: { kind: 'via' as const, index },
+    position,
+    afterCall,
+  }));
+  return calls.flatMap(({ station }, index) => [
+    { ref: { kind: 'call' as const, index }, position: station.position },
+    ...viaPoints.filter(({ afterCall }) => afterCall === index),
+  ]);
+}
+
+function toPath(network: RailNetwork, start: number, runs: Run[]): Path {
+  const line: LngLat[] = [nodeAt(network, start).position];
+  let distance = 0;
+  for (const run of runs) {
+    const track = trackOf(network, run);
+    const points = isBackwards(run) ? track.line.toReversed() : track.line;
+    // Each run starts where the previous one ended: do not repeat that point.
+    line.push(...points.slice(1));
+    distance += track.length;
+  }
+  return { line, distance };
+}

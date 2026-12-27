@@ -21,6 +21,26 @@
       }
     },
     {
+      "includes": ["src/modes/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/server/**", "**/web/**", "**/experiments/**"],
+                    "message": "modes depend only on core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/server/**"],
       "linter": {
         "rules": {
@@ -52,6 +72,10 @@
                   {
                     "group": ["**/server/**", "**/experiments/**"],
                     "message": "web talks to server only over HTTP (D4), and never uses experiments."
+                  },
+                  {
+                    "group": ["**/modes/**"],
+                    "message": "web gets paths from server over HTTP (D4)."
                   }
                 ]
               }

@@ -56,7 +56,8 @@ interface Call {
 }
 
 interface PathFinder {
-  find(calls: Call[], options: { via?: LngLat[] }): Promise<Path>;
+  // A via point says which two calls it lies between. Fails with an error naming the stop or via point at fault.
+  find(calls: Call[], options?: { via?: ViaPoint[] }): Promise<Path>;
 }
 ```
 
@@ -74,7 +75,7 @@ join, one train under several numbers, and one station under different ids in ea
 | Encoding | WebCodecs with Mediabunny | MPL-2.0 | Hardware encoding, no FFmpeg install |
 | Local server | Hono on Node.js | MIT | Small |
 | Storage | SQLite | Public domain | One file, enough for this volume |
-| Rail routing | Our own path finder | MIT | No Java (D5), about 65 lines in the prototype. Checked against OpenRailRouting |
+| Rail routing | Our own path finder | MIT | No Java (D5), in `src/modes/rail`. Checked against OpenRailRouting |
 | Tests, formatting | Vitest, Playwright, Biome | MIT, Apache-2.0 | – |
 
 **Alternative considered: [MOTIS](https://github.com/motis-project/motis)** (MIT). One program that reads
@@ -86,12 +87,18 @@ past snapshots. Reconsider it if importing NeTEx proves painful.
 
 ## Path finder
 
-1. Cut OpenStreetMap railways into pieces of track between junctions.
+1. Cut OpenStreetMap railways into pieces of track between junctions, 500 m long at most.
 2. Search for the fastest path (Dijkstra), using speed limits. Trains cannot turn by more than 60° at a junction.
-3. A station means any track within 500 m of its point, closer ones preferred. No platform is chosen (D7).
+3. A station means any piece of track that ends within 500 m of its point, closer ones preferred. No platform is
+   chosen (D7).
 4. At a stop the train continues, or reverses at a high cost, as at a terminus.
 
-The user corrects a wrong path with via points.
+5. The tracks are chosen for the journey as a whole, not stop by stop.
+
+The user corrects a wrong path with via points: same 500 m rule, but the train cannot reverse there.
+
+Checked by tests on tiny networks, by `npm run check:routes` on real ones, and once against a brute-force search on
+about 80,000 random networks (2026-12-27).
 
 ## Export
 
