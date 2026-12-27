@@ -4,8 +4,15 @@ import type { ApiError, ApiErrorCode } from '../core/api.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
 import { RailNetworkUnavailableError } from './lazy-path-finder.ts';
-import { InvalidRequestError, parseNewJourney, toJourney } from './new-journey.ts';
+import {
+  InvalidRequestError,
+  parseNewJourney,
+  parseNewTrainJourney,
+  parseTrainQuery,
+  toJourney,
+} from './new-journey.ts';
 import { type StationDirectory, StationsUnavailableError } from './station-directory.ts';
+import type { TrainSearch } from './train-search.ts';
 import { parseNewViaPoints } from './via-points.ts';
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -25,10 +32,11 @@ interface Services {
   stations: StationDirectory;
   journeys: JourneyStore;
   paths: PathFinder;
+  trains: TrainSearch;
 }
 
 /** The API described in docs/api.md. */
-export function createApp({ stations, journeys, paths }: Services): Hono {
+export function createApp({ stations, journeys, paths, trains }: Services): Hono {
   const app = new Hono();
 
   // A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding).
@@ -41,6 +49,8 @@ export function createApp({ stations, journeys, paths }: Services): Hono {
 
   app.get('/api/stations', async (c) => c.json({ stations: await stations.search(c.req.query('q') ?? '') }));
 
+  app.get('/api/trains', async (c) => c.json(await trains.search(parseTrainQuery(c.req.query()))));
+
   app.get('/api/journeys', (c) => c.json({ journeys: journeys.list() }));
 
   const limit = bodyLimit({
@@ -50,6 +60,12 @@ export function createApp({ stations, journeys, paths }: Services): Hono {
   app.post('/api/journeys', limit, async (c) => {
     const request = parseNewJourney(await readJson(c));
     return c.json(journeys.add(await toJourney(request, stations)), 201);
+  });
+
+  app.post('/api/journeys/from-train', limit, async (c) => {
+    const { trainId, ...query } = parseNewTrainJourney(await readJson(c));
+    const found = (await trains.search(query)).trains.find(({ id }) => id === trainId);
+    return found ? c.json(journeys.add(found.journey), 201) : fail(c, 'not-found', 'No such train');
   });
 
   app.get('/api/journeys/:id', (c) => {

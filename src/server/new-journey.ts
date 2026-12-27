@@ -1,4 +1,4 @@
-import type { NewJourney, Station } from '../core/api.ts';
+import type { NewJourney, NewTrainJourney, Station, TrainQuery } from '../core/api.ts';
 import type { Journey } from '../core/journey.ts';
 import type { StationDirectory } from './station-directory.ts';
 
@@ -47,6 +47,23 @@ export function parseNewJourney(body: unknown): NewJourney {
   return { serviceDate, serviceName: name, ...(company && { operator: company }), stationIds };
 }
 
+export function parseTrainQuery({ date, from, to }: Record<string, unknown>): TrainQuery {
+  if (typeof date !== 'string' || !isCalendarDate(date)) {
+    throw new InvalidRequestError('date must be a real date, as YYYY-MM-DD', 'date');
+  }
+  if (typeof from !== 'string' || from === '') throw new InvalidRequestError('from must be a station id', 'from');
+  if (typeof to !== 'string' || to === '') throw new InvalidRequestError('to must be a station id', 'to');
+  if (from === to) throw new InvalidRequestError('from and to are the same station', 'to');
+  return { date, from, to };
+}
+
+export function parseNewTrainJourney(body: unknown): NewTrainJourney {
+  const fields = parseObject(body);
+  const query = parseTrainQuery(fields);
+  if (typeof fields.trainId !== 'string') throw new InvalidRequestError('trainId must be a text', 'trainId');
+  return { ...query, trainId: fields.trainId };
+}
+
 /** Replaces station ids by a copy of each station, so that a later station list does not change the journey. */
 export async function toJourney(request: NewJourney, stations: StationDirectory): Promise<Journey> {
   const { stationIds, ...service } = request;
@@ -62,7 +79,7 @@ export async function toJourney(request: NewJourney, stations: StationDirectory)
   };
 }
 
-function toStationRef({ id, name, position, timeZone }: Station) {
+export function toStationRef({ id, name, position, timeZone }: Station) {
   return { id, name, position, timeZone };
 }
 

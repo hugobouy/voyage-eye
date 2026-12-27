@@ -21,6 +21,7 @@ export function parseStations(csv: string): ListedStation[] {
   const timeZone = column('time_zone');
   const isCity = column('is_city');
   const sameAs = column('same_as');
+  const uic = column('uic');
   // Rows without any of these are mostly bus stops, or copies of a station for one seller.
   // `is_suggestable` is no help: it hides real stations such as Meaux.
   const railwayIds = ['uic', 'atoc_id', 'trenord_id'].map(column);
@@ -28,23 +29,22 @@ export function parseStations(csv: string): ListedStation[] {
   const translatedNames = (row: string[]) => translations.map((read) => read(row)).filter((text) => text !== '');
 
   const rows = lines.map((line) => line.split(';'));
+  const isStation = (row: string[]) =>
+    latitude(row) !== '' && longitude(row) !== '' && railwayIds.some((read) => read(row) !== '') && sameAs(row) === '';
   const parentIds = new Set(rows.map(parentId));
+  const parentIdsOfStations = new Set(rows.filter(isStation).map(parentId));
 
   // "Paris" or "London" as a whole is not a place where a train stops, but its translated names help to find its
   // stations: "Brussels" and "Cologne" are written nowhere else.
-  const isCityGroup = (row: string[]) => isCity(row) === 't' && parentIds.has(id(row));
+  // Some stations are marked as cities too. They have no other station (Girona), or are part of a city themselves: the
+  // station of Poitiers only has a bus station below it.
+  const isAlsoAStation = (row: string[]) =>
+    isStation(row) && (parentId(row) !== '' || !parentIdsOfStations.has(id(row)));
+  const isCityGroup = (row: string[]) => isCity(row) === 't' && parentIds.has(id(row)) && !isAlsoAStation(row);
   const cityNames = new Map(rows.filter(isCityGroup).map((row) => [id(row), translatedNames(row)]));
 
   return rows
-    .filter(
-      (row) =>
-        latitude(row) !== '' &&
-        longitude(row) !== '' &&
-        railwayIds.some((read) => read(row) !== '') &&
-        sameAs(row) === '' &&
-        !cityNames.has(id(row)) &&
-        COUNTRIES.has(country(row)),
-    )
+    .filter((row) => isStation(row) && !cityNames.has(id(row)) && COUNTRIES.has(country(row)))
     .map((row) => ({
       station: {
         id: `trainline:${id(row)}`,
@@ -54,5 +54,6 @@ export function parseStations(csv: string): ListedStation[] {
         country: country(row),
       },
       aliases: [...new Set([...translatedNames(row), ...(cityNames.get(parentId(row)) ?? [])])],
+      ...(uic(row) && { uic: uic(row) }),
     }));
 }

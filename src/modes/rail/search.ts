@@ -1,5 +1,6 @@
+import { distance, METRES_PER_DEGREE } from '../../core/distance.ts';
 import type { LngLat } from '../../core/journey.ts';
-import { distance, METRES_PER_DEGREE, turnAngle } from './geometry.ts';
+import { turnAngle } from './geometry.ts';
 import { MinHeap } from './min-heap.ts';
 import {
   arrivalHeading,

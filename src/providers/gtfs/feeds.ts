@@ -1,0 +1,65 @@
+// The timetables we read, and what is particular to each. Licences: see docs/data-sources.md.
+
+export interface Trip {
+  id: string;
+  /** What the feed shows to passengers: a destination, or the train number at SNCF. */
+  headsign: string;
+  shortName: string;
+  agencyName: string;
+  firstStopId: string;
+}
+
+export interface Feed {
+  /** Also the name of the folder with its copies. See scripts/sources.json. */
+  id: string;
+  name: string;
+  credit: string;
+  /** How to call the train. Undefined when it is not a train. */
+  describe(trip: Trip): { serviceName: string; operator?: string } | undefined;
+  /** The station code of a stop, when the feed has it. */
+  uic?(stop: { id: string; code: string }): string | undefined;
+}
+
+/** SNCF writes the kind of train in the ids of its stops: "StopPoint:OCETGV INOUI-87686006". */
+const SNCF_KINDS: Record<string, string> = {
+  INTERCITES: 'Intercités',
+  'INTERCITES de nuit': 'Intercités de nuit',
+  Lyria: 'TGV Lyria',
+  'Train TER': 'TER',
+  TramTrain: 'Tram-train',
+};
+const SNCF_STOP = /^StopPoint:OCE(.+)-(\d{7})\d$/;
+
+export const FEEDS: Feed[] = [
+  {
+    id: 'fr-sncf',
+    name: 'SNCF',
+    credit: 'SNCF, ODbL, https://transport.data.gouv.fr/datasets/horaires-sncf',
+    describe({ headsign, agencyName, firstStopId }) {
+      const kind = SNCF_STOP.exec(firstStopId)?.[1] ?? 'Train';
+      // Coaches. The type of the route does not tell: many coaches are listed on railway routes.
+      if (/^(Car|Navette)\b/.test(kind)) return undefined;
+      const serviceName = `${SNCF_KINDS[kind] ?? kind} ${headsign}`.trim();
+      // Its regional companies have names of their own, such as "SNCF Voyageurs LO".
+      if (/^SNCF Voyageurs/i.test(agencyName)) return { serviceName, operator: 'SNCF Voyageurs' };
+      return agencyName === 'OCEdefault' ? { serviceName } : { serviceName, operator: agencyName };
+    },
+    uic: ({ id }) => SNCF_STOP.exec(id)?.[2],
+  },
+  {
+    id: 'fr-trenitalia',
+    name: 'Trenitalia France',
+    credit:
+      'Trenitalia France, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-des-trains-trenitalia-france',
+    // This feed has no train numbers.
+    describe: () => ({ serviceName: 'Trenitalia', operator: 'Trenitalia' }),
+  },
+  {
+    id: 'eu-eurostar',
+    name: 'Eurostar',
+    credit:
+      'Eurostar, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/eurostar-gtfs-plan-de-transport-et-temps-reel',
+    describe: ({ shortName }) => ({ serviceName: `Eurostar ${shortName}`.trim(), operator: 'Eurostar' }),
+    uic: ({ code }) => code || undefined,
+  },
+];

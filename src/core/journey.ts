@@ -20,7 +20,10 @@ export interface Provenance {
   kind: 'scheduled' | 'observed' | 'manual';
   /** "manual" for journeys entered by hand. */
   sourceId: string;
+  /** YYYY-MM-DD, the day the timetable was saved. */
   snapshotDate?: string;
+  /** What the licence of the source asks to write: who, licence and address. */
+  credit?: string;
 }
 
 export interface Journey {
@@ -29,7 +32,7 @@ export interface Journey {
   operator?: string;
   /** For example "TGV INOUI 6607". */
   serviceName: string;
-  /** Local operating day, which is not always the calendar day. */
+  /** YYYY-MM-DD, local date of departure. After midnight it is not the operating day of the timetable. */
   serviceDate: string;
   /** In travel order. */
   calls: Call[];

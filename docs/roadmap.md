@@ -24,7 +24,7 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 - [x] Path finder in TypeScript, tested on the reference routes
 - [x] Manual journey entry
 - [x] Route on the map, with via points to correct it
-- [ ] Search by stations and date, then choose a train
+- [x] Search by stations and date, then choose a train
 - [x] One video style, with preview, 4K 60 fps export and credits
 
 **Done when** you use an exported clip in a real YouTube video.

@@ -1,0 +1,70 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { strToU8, zipSync } from 'fflate';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Feed } from './feeds.ts';
+import { createGtfsSource } from './source.ts';
+
+const feed: Feed = { id: 'feed', name: 'Feed', credit: '', describe: ({ headsign }) => ({ serviceName: headsign }) };
+let folder: string;
+
+beforeEach(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'timetables-'));
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await rm(folder, { recursive: true });
+});
+
+/** Saves a copy with one train, named after the day it was saved, that runs on the given dates. */
+async function save(savedOn: string, dates: string[]) {
+  const text = {
+    'agency.txt': 'agency_id,agency_name,agency_timezone\nA,A,Europe/Paris',
+    'routes.txt': 'route_id,agency_id\nR,A',
+    'trips.txt': `route_id,service_id,trip_id,trip_headsign\nR,S,T,saved ${savedOn}`,
+    'calendar_dates.txt': `service_id,date,exception_type\n${dates.map((date) => `S,${date.replaceAll('-', '')},1`).join('\n')}`,
+    'stops.txt': 'stop_id,stop_name,stop_lat,stop_lon\nP,Paris,48,2',
+    'stop_times.txt': 'trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT,09:00:00,09:00:00,P,0',
+  };
+  await write(savedOn, zipSync(Object.fromEntries(Object.entries(text).map(([name, body]) => [name, strToU8(body)]))));
+}
+async function write(savedOn: string, file: Uint8Array) {
+  await mkdir(join(folder, 'feed', savedOn), { recursive: true });
+  await writeFile(join(folder, 'feed', savedOn, '090500-gtfs.zip'), file);
+}
+const load = async (date: string) => {
+  const timetable = await createGtfsSource(feed, [folder, join(folder, 'missing')]).load(date);
+  return timetable && [timetable.snapshotDate, timetable.trains[0]?.serviceName];
+};
+
+test('uses the last copy saved by the date of travel that covers it', async () => {
+  await save('2026-12-01', ['2026-12-05', '2026-12-10']);
+  await save('2026-12-04', ['2026-12-05']);
+  await save('2026-12-06', ['2026-12-05', '2026-12-10']);
+  expect(await load('2026-12-05')).toEqual(['2026-12-04', 'saved 2026-12-04']);
+  expect(await load('2026-12-10')).toEqual(['2026-12-06', 'saved 2026-12-06']);
+  expect(await load('2026-12-11')).toBeUndefined();
+});
+
+test('uses a later copy when there is no earlier one', async () => {
+  await save('2026-12-06', ['2026-12-05']);
+  expect(await load('2026-12-05')).toEqual(['2026-12-06', 'saved 2026-12-06']);
+});
+
+test('passes over a damaged copy', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await save('2026-12-01', ['2026-12-05']);
+  await write('2026-12-04', strToU8('not a zip file'));
+  expect(await load('2026-12-05')).toEqual(['2026-12-01', 'saved 2026-12-01']);
+  expect(log).toHaveBeenCalledOnce();
+});
+
+test('tries again after a copy could not be read', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const source = createGtfsSource(feed, [folder]);
+  await write('2026-12-04', strToU8('not a zip file'));
+  expect(await source.load('2026-12-05')).toBeUndefined();
+  await save('2026-12-04', ['2026-12-05']);
+  expect((await source.load('2026-12-05'))?.snapshotDate).toBe('2026-12-04');
+});

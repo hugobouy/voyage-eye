@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
+import { METRES_PER_DEGREE } from '../../core/distance.ts';
 import type { Call, LngLat } from '../../core/journey.ts';
 import type { Path, ViaPoint } from '../../core/path.ts';
-import { METRES_PER_DEGREE } from './geometry.ts';
 import { buildRailNetwork, type Way } from './network.ts';
 import { parseOplWay } from './opl.ts';
 import { createRailPathFinder } from './path-finder.ts';

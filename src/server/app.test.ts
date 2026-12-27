@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import type { SavedJourney, Station } from '../core/api.ts';
+import type { ApiError, SavedJourney, Station, TrainQuery, TrainSearchResult } from '../core/api.ts';
 import { type Path, type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { ListedStation } from '../core/station-list.ts';
 import { createApp } from './app.ts';
@@ -21,11 +21,33 @@ const list: ListedStation[] = [paris, marseille].map((s) => ({ station: s, alias
 const path: Path = { line: [paris.position, marseille.position], distance: 750_000, passes: [0, 1] };
 const finder: PathFinder = { find: async () => path };
 
+const found: TrainSearchResult = {
+  trains: [
+    {
+      id: 'feed/1',
+      journey: {
+        mode: 'rail',
+        serviceName: 'TGV INOUI 6607',
+        serviceDate: '2026-05-01',
+        calls: [{ station: paris }, { station: marseille }],
+        provenance: { kind: 'scheduled', sourceId: 'feed', snapshotDate: '2026-04-30', credit: 'Feed' },
+      },
+    },
+  ],
+  timetables: [{ name: 'Feed', credit: 'Feed', snapshotDate: '2026-04-30' }],
+};
+
 function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPaths = async () => finder) {
   const journeys = openJourneyStore(':memory:');
-  const app = createApp({ stations: createStationDirectory(load), journeys, paths: createLazyPathFinder(loadPaths) });
-  const post = (body: unknown, contentType = 'application/json') =>
-    app.request('/api/journeys', {
+  const search = vi.fn(async (_: TrainQuery) => found);
+  const app = createApp({
+    stations: createStationDirectory(load),
+    journeys,
+    paths: createLazyPathFinder(loadPaths),
+    trains: { search },
+  });
+  const post = (body: unknown, contentType = 'application/json', address = '/api/journeys') =>
+    app.request(address, {
       method: 'POST',
       headers: { 'content-type': contentType },
       body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -37,7 +59,7 @@ function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPath
       body: JSON.stringify(body),
     });
   const create = async () => (await (await post(valid)).json()) as SavedJourney;
-  return { app, journeys, post, putVia, create };
+  return { app, journeys, post, putVia, create, search };
 }
 
 const valid = { serviceDate: '2026-05-01', serviceName: 'TGV INOUI 6607', stationIds: ['t:1', 't:2'] };
@@ -265,4 +287,36 @@ test('refuses to answer under another name than this computer', async () => {
   const { app } = setUp();
   expect((await app.request('http://evil.example/api/journeys')).status).toBe(403);
   expect((await app.request('http://127.0.0.1:5173/api/journeys')).status).toBe(200);
+});
+
+test('searches trains', async () => {
+  const { app, search } = setUp();
+  const response = await app.request('/api/trains?date=2026-05-01&from=t:1&to=t:2');
+  expect(await response.json()).toEqual(found);
+  expect(search).toHaveBeenCalledWith({ date: '2026-05-01', from: 't:1', to: 't:2' });
+
+  const wrong = async (query: string) => {
+    const refused = await app.request(`/api/trains?${query}`);
+    return ((await refused.json()) as ApiError).error.field;
+  };
+  expect(await wrong('date=2026-02-30&from=t:1&to=t:2')).toBe('date');
+  expect(await wrong('date=2026-05-01&to=t:2')).toBe('from');
+  expect(await wrong('date=2026-05-01&from=t:1&to=t:1')).toBe('to');
+});
+
+test('saves a train that was found, from the timetable itself', async () => {
+  const { journeys, post } = setUp();
+  const save = (trainId: string) =>
+    post(
+      { date: '2026-05-01', from: 't:1', to: 't:2', trainId, serviceName: 'ignored' },
+      undefined,
+      '/api/journeys/from-train',
+    );
+  const response = await save('feed/1');
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject(found.trains[0]?.journey ?? {});
+  expect(journeys.list()).toHaveLength(1);
+
+  expect((await save('feed/2')).status).toBe(404);
+  expect(journeys.list()).toHaveLength(1);
 });

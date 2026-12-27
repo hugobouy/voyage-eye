@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "lib": ["ES2024"],
+    "lib": ["ES2024", "ESNext.Temporal"],
     "types": ["node"],
     "tsBuildInfoFile": "../../node_modules/.cache/tsc/server.tsbuildinfo"
   },

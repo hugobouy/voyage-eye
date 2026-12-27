@@ -5,4 +5,6 @@ export interface ListedStation {
   station: Station;
   /** Other names people may search for, such as translations: "Brussels" for "Bruxelles-Midi". */
   aliases: string[];
+  /** The 7 digits that identify a station across Europe, when known. Links it to the timetables. */
+  uic?: string;
 }

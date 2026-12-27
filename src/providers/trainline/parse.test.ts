@@ -29,6 +29,7 @@ test('reads a station', () => {
         country: 'FR',
       },
       aliases: ['Meaux Town'],
+      uic: '87',
     },
   ]);
 });
@@ -75,4 +76,17 @@ test('offers a city without stations under it, and a station that has others und
 
 test('refuses a file without the expected columns', () => {
   expect(() => parseStations('id;name\n1;Meaux\n')).toThrow('latitude');
+});
+
+test('keeps a city that is a station itself', () => {
+  const text = csv(
+    { id: '1', name: 'Vienne', uic: '', is_city: 't' },
+    { id: '2', name: 'Poitiers', is_city: 't', parent_station_id: '1' },
+    { id: '3', name: 'Poitiers Gare Routière', parent_station_id: '2' },
+    { id: '4', name: 'Girona', is_city: 't' },
+    { id: '5', name: 'Girona Airport', uic: '', parent_station_id: '4' },
+    { id: '6', name: 'Paris', is_city: 't' },
+    { id: '7', name: 'Paris Est', parent_station_id: '6' },
+  );
+  expect(names(text)).toEqual(['Poitiers', 'Poitiers Gare Routière', 'Girona', 'Paris Est']);
 });

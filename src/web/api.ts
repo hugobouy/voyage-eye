@@ -1,4 +1,14 @@
-import type { ApiError, ApiErrorCode, NewJourney, NewViaPoints, SavedJourney, Station } from '../core/api.ts';
+import type {
+  ApiError,
+  ApiErrorCode,
+  NewJourney,
+  NewTrainJourney,
+  NewViaPoints,
+  SavedJourney,
+  Station,
+  TrainQuery,
+  TrainSearchResult,
+} from '../core/api.ts';
 import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
 
 // The only file that talks to the local server. The contract is in docs/api.md.
@@ -38,6 +48,20 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 export async function searchStations(query: string, signal: AbortSignal): Promise<Station[]> {
   const response = await request(`/api/stations?${new URLSearchParams({ q: query })}`, { signal });
   return ((await response.json()) as { stations: Station[] }).stations;
+}
+
+export async function searchTrains({ date, from, to }: TrainQuery, signal: AbortSignal): Promise<TrainSearchResult> {
+  const response = await request(`/api/trains?${new URLSearchParams({ date, from, to })}`, { signal });
+  return (await response.json()) as TrainSearchResult;
+}
+
+export async function saveTrain(train: NewTrainJourney): Promise<SavedJourney> {
+  const response = await request('/api/journeys/from-train', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(train),
+  });
+  return (await response.json()) as SavedJourney;
 }
 
 export async function listJourneys(): Promise<SavedJourney[]> {

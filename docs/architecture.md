@@ -18,7 +18,7 @@ boundaries between `core`, `providers`, `modes`, `server` and `web`: extend it w
 | Module | Responsibility | Must not know about |
 |---|---|---|
 | `core` | Journey, Stop, Path, Provenance; interfaces | Trains, feeds, UI |
-| `providers/*` | One per source: fetch, snapshot, normalise | Other providers, UI |
+| `providers/*` | One per source or format: fetch, normalise. `gtfs` reads several feeds; what is particular to each is in its `feeds.ts` | Other providers, UI |
 | `modes/rail` | Path finding on rails, train categories | Feeds, video |
 | `scene` | Draws frame *n* of a journey: camera, line, labels | Feeds, network, clock |
 | `export` | Steps through frames, encodes MP4 | What the scene shows |
@@ -40,12 +40,13 @@ interface Journey {
   mode: 'rail';                    // more later
   operator?: string;               // may be unknown when entered by hand
   serviceName: string;             // "TGV INOUI 6607"
-  serviceDate: string;             // local operating day, not always the calendar day
+  serviceDate: string;             // local date of departure, also after midnight
   calls: Call[];                   // ordered
   provenance: {
     kind: 'scheduled' | 'observed' | 'manual';
     sourceId: string;
     snapshotDate?: string;
+    credit?: string;               // what the licence of the timetable asks to write
   };
 }
 
@@ -64,6 +65,20 @@ interface PathFinder {
 Known traps: services running past midnight, London–Paris time zones, trains that split or
 join, one train under several numbers, and one station under different ids in each feed.
 
+## Train search
+
+1. Each timetable source picks the copy to use for the date (rules in `src/providers/gtfs/copies.ts`) and reads the trains
+   of that day and of the day before, for trains still running after midnight.
+2. The server links each stop to our station list by its UIC code, or to the nearest station within 1,500 m when the feed
+   has no codes. A stop that is not in the list keeps the name and position of the timetable.
+3. A train is found when passengers can board at the first station and get off later at the second. Entries of the station
+   list within 400 m count as one station, because large stations have several.
+4. Only that part of the train becomes a journey. Saving repeats the search, so the page cannot change what the
+   timetable says.
+
+Nothing is stored: the last date searched stays in memory. A first search takes about 1 second, the next ones on the
+same date a few milliseconds.
+
 ## Stack
 
 | Need | Choice | Licence | Why |
@@ -74,6 +89,7 @@ join, one train under several numbers, and one station under different ids in ea
 | Map | MapLibre GL JS | BSD-3-Clause | Open source, tested at 4K |
 | Encoding | WebCodecs with Mediabunny | MPL-2.0 | Hardware encoding, no FFmpeg install |
 | Local server | Hono on Node.js | MIT | Small |
+| Unpacking timetables | fflate | MIT | Small, no dependencies |
 | Storage | SQLite | Public domain | One file, enough for this volume |
 | Rail routing | Our own path finder | MIT | No Java (D5), in `src/modes/rail`. Checked against OpenRailRouting |
 | Tests, formatting | Vitest, Playwright, Biome | MIT, Apache-2.0 | – |

@@ -5,7 +5,7 @@ Turn a train journey into an animated 4K map video.
 Pick two stations and a date, choose the train you took, see its route on the real
 tracks, and export a 3840×2160, 60 fps clip for your travel video.
 
-**Status:** early development. You can enter a journey by hand, correct its route on a map, and export its video. There is no search for trains yet. See [current status](docs/status.md).
+**Status:** early development. You can find a train of SNCF, Trenitalia France or Eurostar by stations and date, or enter a journey by hand, correct its route on a map, and export its video. See [current status](docs/status.md).
 
 - [Assessment](docs/assessment.md): what is feasible, and the main risks
 - [Roadmap](docs/roadmap.md): phases and current status
@@ -24,7 +24,7 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 |---|---|
 | `src/core` | The common model: journeys, stops, paths. No trains, feeds or interface |
 | `src/modes` | What is specific to a kind of transport. `rail` finds the line a train follows |
-| `src/providers` | One folder per data source. `trainline` reads the list of stations |
+| `src/providers` | One folder per data source. `trainline` reads the list of stations, `gtfs` the saved timetables |
 | `src/server` | The local API, and where journeys are saved |
 | `src/scene` | What the video shows: draws any frame of it |
 | `src/export` | Turns the frames into an MP4 file |
