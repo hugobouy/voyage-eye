@@ -30,7 +30,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/server/**", "**/web/**", "**/providers/**", "**/experiments/**"],
+                    "group": ["**/server/**", "**/web/**", "**/providers/**", "**/experiments/**", "**/tests/**"],
                     "message": "modes depend only on core."
                   }
                 ]
@@ -50,7 +50,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/server/**", "**/web/**", "**/modes/**", "**/experiments/**"],
+                    "group": ["**/server/**", "**/web/**", "**/modes/**", "**/experiments/**", "**/tests/**"],
                     "message": "providers depend only on core."
                   }
                 ]
@@ -70,7 +70,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/web/**", "**/experiments/**"],
+                    "group": ["**/web/**", "**/experiments/**", "**/tests/**"],
                     "message": "server never depends on web (D4) or on experiments."
                   }
                 ]
@@ -90,7 +90,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/server/**", "**/experiments/**"],
+                    "group": ["**/server/**", "**/experiments/**", "**/tests/**"],
                     "message": "web talks to server only over HTTP (D4), and never uses experiments."
                   },
                   {
@@ -121,7 +121,8 @@
                       "**/providers/**",
                       "**/modes/**",
                       "**/export/**",
-                      "**/experiments/**"
+                      "**/experiments/**",
+                      "**/tests/**"
                     ],
                     "message": "scene depends only on core."
                   }
@@ -149,7 +150,8 @@
                       "**/modes/**",
                       "**/scene/**",
                       "**/core/**",
-                      "**/experiments/**"
+                      "**/experiments/**",
+                      "**/tests/**"
                     ],
                     "message": "export does not know what the frames show."
                   }

@@ -11,8 +11,16 @@ const TOWN_STYLE: TextStyle = { size: 30, weight: 400 };
 /** In order of preference. A long name can be clear of the route on one line, or on several short ones. */
 const LABEL_WIDTHS = [380, 240, Infinity];
 const LINE_HEIGHT = 1.1;
-/** Between the centre of a dot and its name. */
-const STOP_GAP = 26;
+/**
+ * Between the centre of a dot and its name, beside it and above or below it. At the ends there is room for the icon,
+ * which stands on the departure at first and on the arrival at the end.
+ */
+const END_GAP = { x: 48, y: 31 };
+const PASSED_STOP_GAP = { x: 26, y: 26 };
+/** Of the moving dot with the icon. */
+export const VEHICLE_RADIUS = 31;
+/** Around the centre of the icon, with its edge and a little space. */
+const ICON_ROOM = VEHICLE_RADIUS + 5;
 const TOWN_GAP = 12;
 /** Free space around the name of a town. */
 const TOWN_PADDING = 14;
@@ -92,6 +100,8 @@ function placeStop(
     const { x, y } = toScreen(finalView, point);
     return { x: x - dot.x, y: y - dot.y };
   });
+  // An end keeps clear of its own icon with its gap.
+  const icons = iconAreas(route, finalView).filter((icon) => !stop.isEnd || !contains(icon, dot));
   const areas = others.map((other) => screenBox(withDot(other.box), toScreen(finalView, other.position)));
 
   let best: { label: Label; cost: number } | undefined;
@@ -101,40 +111,47 @@ function placeStop(
     if (isCut) return [];
     const width = Math.max(...lines.map((line) => measure(line, style)));
     const height = lines.length * style.size * LINE_HEIGHT;
-    return placesAround(width, height).map((place) => ({ lines, style, position: stop.position, ...place }));
+    return placesAround(width, height, stop.isEnd ? END_GAP : PASSED_STOP_GAP).map((place) => ({
+      lines,
+      style,
+      position: stop.position,
+      ...place,
+    }));
   });
   for (const label of candidates) {
     const area = screenBox(withDot(label.box), dot);
     const isBlocked = !isInFrame(area, columnRight) || areas.some((other) => overlap(area, other));
+    const isUnderIcon = icons.some((icon) => overlap(area, icon));
     const onRoute = scales.map((scale) => lengthInside(fromDot, label.box, scale));
-    if (!stop.isEnd && (isBlocked || onRoute[0])) continue;
+    if (!stop.isEnd && (isBlocked || isUnderIcon || onRoute[0])) continue;
     // The ends always have a name, in the least bad place.
-    const cost = (isBlocked ? 10_000 : 0) + onRoute.reduce((sum, length) => sum + length, 0);
+    const cost =
+      (isBlocked ? 10_000 : 0) + (isUnderIcon ? 5_000 : 0) + onRoute.reduce((sum, length) => sum + length, 0);
     if (!best || cost < best.cost) best = { label, cost };
   }
   return best?.label;
 }
 
 /** In order of preference. */
-function placesAround(width: number, height: number): Pick<Label, 'box' | 'align'>[] {
-  const near = STOP_GAP * 0.7;
-  const right = { left: STOP_GAP, right: STOP_GAP + width };
-  const left = { left: -STOP_GAP - width, right: -STOP_GAP };
-  const nearRight = { left: near, right: near + width };
-  const nearLeft = { left: -near - width, right: -near };
+function placesAround(width: number, height: number, gap: Point): Pick<Label, 'box' | 'align'>[] {
+  const near = { x: gap.x * 0.7, y: gap.y * 0.7 };
+  const right = { left: gap.x, right: gap.x + width };
+  const left = { left: -gap.x - width, right: -gap.x };
+  const nearRight = { left: near.x, right: near.x + width };
+  const nearLeft = { left: -near.x - width, right: -near.x };
   const centre = { left: -width / 2, right: width / 2 };
   const middle = { top: -height / 2, bottom: height / 2 };
-  const above = (gap: number) => ({ top: -gap - height, bottom: -gap });
-  const below = (gap: number) => ({ top: gap, bottom: gap + height });
+  const above = (by: number) => ({ top: -by - height, bottom: -by });
+  const below = (by: number) => ({ top: by, bottom: by + height });
   return [
     { align: 'left', box: { ...right, ...middle } },
     { align: 'right', box: { ...left, ...middle } },
-    { align: 'center', box: { ...centre, ...above(STOP_GAP) } },
-    { align: 'center', box: { ...centre, ...below(STOP_GAP) } },
-    { align: 'left', box: { ...nearRight, ...above(near) } },
-    { align: 'left', box: { ...nearRight, ...below(near) } },
-    { align: 'right', box: { ...nearLeft, ...above(near) } },
-    { align: 'right', box: { ...nearLeft, ...below(near) } },
+    { align: 'center', box: { ...centre, ...above(gap.y) } },
+    { align: 'center', box: { ...centre, ...below(gap.y) } },
+    { align: 'left', box: { ...nearRight, ...above(near.y) } },
+    { align: 'left', box: { ...nearRight, ...below(near.y) } },
+    { align: 'right', box: { ...nearLeft, ...above(near.y) } },
+    { align: 'right', box: { ...nearLeft, ...below(near.y) } },
   ];
 }
 
@@ -147,7 +164,10 @@ export function chooseTowns(
   { finalView, route, columnRight, measure }: Surroundings,
 ): Label[] {
   const line = route.map((point) => toScreen(finalView, point));
-  const taken = stopLabels.map(({ box, position }) => screenBox(withDot(box), toScreen(finalView, position)));
+  const taken = [
+    ...iconAreas(route, finalView),
+    ...stopLabels.map(({ box, position }) => screenBox(withDot(box), toScreen(finalView, position))),
+  ];
   const named = stopNames.map(asWords);
   const chosen: Label[] = [];
   for (const town of [...towns].sort(byImportance)) {
@@ -164,6 +184,12 @@ export function chooseTowns(
     chosen.push({ lines: [town.name], style: TOWN_STYLE, position: town.position, align: 'center', box });
   }
   return chosen;
+}
+
+/** Where the icon stands at first and at the end. */
+function iconAreas(route: Point[], finalView: View): Box[] {
+  const room = { left: -ICON_ROOM, top: -ICON_ROOM, right: ICON_ROOM, bottom: ICON_ROOM };
+  return [...route.slice(0, 1), ...route.slice(-1)].map((end) => screenBox(room, toScreen(finalView, end)));
 }
 
 function byImportance(a: Town, b: Town): number {
@@ -206,6 +232,9 @@ const grow = ({ left, top, right, bottom }: Box, by: number): Box => ({
 
 const overlap = (a: Box, b: Box): boolean =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const contains = ({ left, top, right, bottom }: Box, { x, y }: Point): boolean =>
+  x > left && x < right && y > top && y < bottom;
 
 const isInFrame = ({ left, top, right, bottom }: Box, columnRight: number): boolean =>
   left >= columnRight + COLUMN_FADE &&

@@ -91,6 +91,31 @@ describe('chooseTowns', () => {
   });
 });
 
+describe('room for the icon at both ends', () => {
+  const [departure, arrival] = [at(1800, 540), at(1000, 540)];
+  const line = { ...surroundings, route: [departure, arrival] };
+  const lineEnds = [stop('Holyhead', departure, true), stop('Dublin', arrival, true)] as const;
+  const iconAt = (dot: Point): Box =>
+    screenBox({ left: -34, top: -34, right: 34, bottom: 34 }, toScreen(finalView, dot));
+
+  it('leaves out a town whose name the icon would cover', () => {
+    const towns = [town('First', at(1790, 600)), town('Last', at(1010, 600)), town('Clear', at(1010, 660))];
+    expect(chooseTowns(towns, [], [], line).map(({ lines }) => lines[0])).toEqual(['Clear']);
+  });
+
+  it('moves the name of a stop on the way', () => {
+    const label = placeStops([lineEnds[0], stop('Howth', at(1060, 540)), lineEnds[1]], line)[1] as Label;
+    expect(overlap(boxIn(finalView, label), iconAt(arrival))).toBe(false);
+  });
+
+  it('moves the name of the other end', () => {
+    const [from, to] = [at(1000, 540), at(1080, 540)];
+    const loop = { ...surroundings, route: [from, at(1000, 800), at(1080, 800), to] };
+    const label = placeStops([stop('Holyhead Port', from, true), stop('Dublin', to, true)], loop)[0] as Label;
+    expect(overlap(boxIn(finalView, label), iconAt(to))).toBe(false);
+  });
+});
+
 it('hides names before they touch the texts', () => {
   expect(besideColumn(600, 600)).toBe(0);
   expect(besideColumn(650, 600)).toBeGreaterThan(0);

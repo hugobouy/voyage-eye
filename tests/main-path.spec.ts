@@ -1,0 +1,175 @@
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { startApp } from './app.ts';
+import { replaceInternet } from './internet.ts';
+
+// The main path, from an empty app to the start of an export. Things are found by their role and visible name, so that
+// a change of layout does not break the test. What it does not cover is listed in CONTRIBUTING.md.
+
+let app: Awaited<ReturnType<typeof startApp>>;
+test.beforeAll(async () => {
+  app = await startApp();
+});
+test.afterAll(() => app?.close());
+
+test('enter a journey, see its route, start the export', async ({ page }) => {
+  await allowSoftwareEncoding(page);
+  const checkPage = await openApp(page);
+
+  await test.step('enter a journey by hand', async () => {
+    const form = await openForm(page);
+    await form.getByLabel('Date of departure').fill('2026-12-17');
+    await form.getByRole('textbox', { name: 'Train' }).fill('TER 1234');
+
+    const departure = form.getByRole('combobox', { name: 'Departure station' });
+    await departure.pressSequentially('lille');
+    await choose(departure, 'Lille Flandres, France');
+
+    // Two stations are called Lens. Leaving the field must not choose one of them, neither when the list is open...
+    const arrival = form.getByRole('combobox', { name: 'Arrival station' });
+    await arrival.pressSequentially('len');
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await arrival.press('Tab');
+    await expect(arrival).toHaveValue('len');
+    // ...nor right after typing, when the list is still the one for the text before. A person needs about 100 ms
+    // between two keys, and the search starts after 250 ms.
+    await arrival.click();
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await arrival.press('s');
+    await page.waitForTimeout(100);
+    await arrival.press('Tab');
+    await expect(form.getByText('2 stations found.')).toBeAttached();
+    await expect(arrival).toHaveValue('lens');
+    await arrival.click();
+    await choose(arrival, 'Lens, France');
+
+    await form.getByRole('button', { name: 'Save journey' }).click();
+    await expect(form.getByText('Journey saved')).toBeVisible();
+  });
+
+  await test.step('see its route', async () => {
+    await page.getByRole('button', { name: 'Show route of TER 1234' }).click();
+    await expect(page.getByRole('heading', { name: 'Route of TER 1234' })).toBeVisible();
+    // The Belgian Lens has no railway near it in the fixture, so this also proves that the French one was saved.
+    await expect(page.getByText('29 km by rail', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Map of the route' })).toBeVisible();
+  });
+
+  await test.step('preview the video', async () => {
+    await page.getByRole('button', { name: 'Create video' }).click();
+    await expect(page.getByText('Preview ready.')).toBeAttached();
+    const picture = page.getByRole('img', { name: 'The video, from Lille Flandres to Lens' });
+    await expect(picture).toBeVisible();
+    expect(await countColours(picture)).toBeGreaterThan(2);
+  });
+
+  await test.step('start the export, then cancel it', async () => {
+    await page.getByRole('button', { name: 'Export video' }).click();
+    const progress = page.getByRole('progressbar', { name: 'Exporting the video' });
+    // 1% is 5 frames of 480, drawn and given to the encoder.
+    await untilAboveZero(progress);
+    await page.getByRole('button', { name: 'Cancel' }).press('Enter');
+    await expect(page.getByText('Export cancelled.')).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Export video' })).toBeEnabled();
+  });
+
+  checkPage();
+});
+
+test('enter a ferry, see its indicative route', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const form = await openForm(page);
+  await form.getByText('Ferry', { exact: true }).click();
+  await form.getByLabel('Date of departure').fill('2026-12-17');
+  await form.getByRole('textbox', { name: 'Ferry name or number' }).fill('Ulysses');
+
+  const departure = form.getByRole('combobox', { name: 'Departure port' });
+  await departure.pressSequentially('holyhead');
+  await choose(departure, 'Holyhead Port, United Kingdom');
+  const arrival = form.getByRole('combobox', { name: 'Arrival port' });
+  await arrival.pressSequentially('dublin');
+  await choose(arrival, 'Dublin Port, Ireland');
+  await form.getByRole('button', { name: 'Save journey' }).click();
+
+  await page.getByRole('button', { name: 'Show route of Ulysses' }).click();
+  await expect(page.getByText(/^About 1\d\d km$/)).toBeVisible();
+  await expect(page.getByText('Indicative line, not the real route')).toBeVisible();
+  checkPage();
+});
+
+/** Opens the app without the internet. Call the function it returns at the end: it checks that nothing went wrong. */
+async function openApp(page: Page) {
+  const problems = watchProblems(page);
+  const blocked = await replaceInternet(page);
+  await page.goto(app.url);
+  return () => {
+    expect(blocked, 'requests to the internet').toEqual([]);
+    expect(problems, 'errors in the page').toEqual([]);
+  };
+}
+
+async function openForm(page: Page): Promise<Locator> {
+  await page.getByRole('tab', { name: 'Enter by hand' }).click();
+  return page.getByRole('form', { name: 'Enter by hand' });
+}
+
+/** Chooses a station in the open list. */
+async function choose(field: Locator, name: string) {
+  await field.page().getByRole('option', { name, exact: true }).click();
+  await expect(field).toHaveValue(name);
+}
+
+function watchProblems(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(String(error)));
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  return problems;
+}
+
+/**
+ * The app asks for a hardware encoder, which a test machine may not have. Chromium's own encoder does the same work,
+ * only more slowly, so the test lets it.
+ */
+async function allowSoftwareEncoding(page: Page) {
+  await page.addInitScript(() => {
+    const { isConfigSupported } = VideoEncoder;
+    const { configure } = VideoEncoder.prototype;
+    const inSoftware = (config: VideoEncoderConfig) => ({
+      ...config,
+      hardwareAcceleration: 'prefer-software' as const,
+    });
+    VideoEncoder.isConfigSupported = (config) => isConfigSupported.call(VideoEncoder, inSoftware(config));
+    VideoEncoder.prototype.configure = function (config) {
+      configure.call(this, inSoftware(config));
+    };
+  });
+}
+
+/** Waits inside the page: drawing in 4K without a graphics card keeps it too busy to be asked again and again. */
+async function untilAboveZero(progress: Locator) {
+  await progress.evaluate(
+    (bar) =>
+      new Promise<void>((resolve, reject) => {
+        const observer = new MutationObserver(() => {
+          if (!bar.isConnected) reject(new Error('The export stopped before the first percent'));
+          else if (Number(bar.getAttribute('aria-valuenow')) > 0) resolve();
+          else return;
+          observer.disconnect();
+        });
+        observer.observe(document, { subtree: true, childList: true, attributes: true });
+      }),
+  );
+}
+
+/** Counted on a small copy: enough to tell a drawing from an empty picture. */
+function countColours(canvas: Locator): Promise<number> {
+  return canvas.evaluate((source: HTMLCanvasElement) => {
+    const copy = new OffscreenCanvas(192, 108);
+    const context = copy.getContext('2d');
+    if (!context) return 0;
+    context.drawImage(source, 0, 0, copy.width, copy.height);
+    const { data } = context.getImageData(0, 0, copy.width, copy.height);
+    return new Set(new Uint32Array(data.buffer)).size;
+  });
+}

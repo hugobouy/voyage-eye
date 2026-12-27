@@ -1,5 +1,5 @@
 import type { Call } from '../core/journey.ts';
-import type { PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
+import type { Path, PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
 import type { FailureCode } from './api.ts';
 
 // What the route view says about a route, its via points and what went wrong.
@@ -19,6 +19,11 @@ const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 
 export function formatDistance(metres: number): string {
   return `${kilometres.format(metres / 1000)} km`;
+}
+
+/** The length of an indicative line says little about the real one. */
+export function describeDistance({ distance, isIndicative }: Path): string {
+  return isIndicative ? `About ${formatDistance(distance)}` : `${formatDistance(distance)} by rail`;
 }
 
 /** "Via point 1, between Paris and Lyon" */
