@@ -5,12 +5,13 @@ Turn a train journey into an animated 4K map video.
 Pick two stations and a date, choose the train you took, see its route on the real
 tracks, and export a 3840×2160, 60 fps clip for your travel video.
 
-**Status:** early development, not usable yet. See [current status](docs/status.md).
+**Status:** early development. You can enter a journey by hand; there is no map or video yet. See [current status](docs/status.md).
 
 - [Assessment](docs/assessment.md): what is feasible, and the main risks
 - [Roadmap](docs/roadmap.md): phases and current status
 - [Data sources](docs/data-sources.md): feeds, coverage, licences
 - [Architecture](docs/architecture.md): structure and stack
+- [Local API](docs/api.md): how the page talks to the server
 - [Design](docs/design.md): proposed design system and rules
 - [Decisions](docs/decisions.md): what is decided and what is still open
 - [Contributing](CONTRIBUTING.md): branches, commits, pull requests
@@ -23,7 +24,8 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 |---|---|
 | `src/core` | The common model: journeys, stops, paths. No trains, feeds or interface |
 | `src/modes` | What is specific to a kind of transport. `rail` finds the line a train follows |
-| `src/server` | The local API |
+| `src/providers` | One folder per data source. `trainline` reads the list of stations |
+| `src/server` | The local API, and where journeys are saved |
 | `src/web` | The interface, in the browser |
 | `experiments` | Small tests that answer one question. Not part of the app |
 | `scripts` | Saving the timetables every day, preparing rail data and checking routes |

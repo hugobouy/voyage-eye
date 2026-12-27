@@ -1,0 +1,110 @@
+// Carbon, with only the components this page uses. Add a line here before using another one.
+@use "@carbon/react/scss/config" with (
+  $css--font-face: false
+);
+@use "@carbon/react/scss/reset";
+@use "@carbon/react/scss/grid";
+@use "@carbon/react/scss/layer";
+@use "@carbon/react/scss/layout";
+@use "@carbon/react/scss/breakpoint";
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/themes";
+@use "@carbon/react/scss/type";
+@use "@carbon/react/scss/components/button";
+@use "@carbon/react/scss/components/combo-box";
+@use "@carbon/react/scss/components/contained-list";
+@use "@carbon/react/scss/components/form";
+@use "@carbon/react/scss/components/inline-loading";
+@use "@carbon/react/scss/components/link";
+@use "@carbon/react/scss/components/list-box";
+@use "@carbon/react/scss/components/loading";
+@use "@carbon/react/scss/components/modal";
+@use "@carbon/react/scss/components/notification";
+@use "@carbon/react/scss/components/popover";
+@use "@carbon/react/scss/components/skeleton-styles";
+@use "@carbon/react/scss/components/stack";
+@use "@carbon/react/scss/components/text-input";
+@use "@carbon/react/scss/components/tooltip";
+@use "fonts";
+
+:root {
+  @include theme.theme(themes.$white);
+
+  @media (prefers-color-scheme: dark) {
+    @include theme.theme(themes.$g100);
+  }
+}
+
+.page {
+  padding-block: $spacing-07;
+}
+
+.page-section {
+  margin-block-start: $spacing-07;
+}
+
+.page-heading {
+  @include type.type-style("heading-05");
+}
+
+.section-heading {
+  @include type.type-style("heading-03");
+
+  // It receives the focus when the list has nothing else to give it to.
+  &:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+  }
+}
+
+.journey-heading {
+  @include type.type-style("heading-compact-01");
+}
+
+.journey-line {
+  @include type.type-style("body-01");
+}
+
+.helper-text {
+  @include type.type-style("helper-text-01");
+
+  color: theme.$text-secondary;
+}
+
+.secondary-text {
+  color: theme.$text-secondary;
+}
+
+.add-stop {
+  margin-block-end: $spacing-06;
+}
+
+// Fill the column rather than stop at Carbon's fixed width.
+.notification {
+  max-inline-size: 100%;
+}
+
+.station-row {
+  display: flex;
+  flex-direction: column;
+
+  @include breakpoint.breakpoint("md") {
+    flex-direction: row;
+    column-gap: $spacing-03;
+  }
+}
+
+.station-row__field {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.station-row__actions {
+  display: flex;
+  justify-content: flex-end;
+
+  // Level with the field, below its label.
+  @include breakpoint.breakpoint("md") {
+    margin-block-start: $spacing-06;
+  }
+}

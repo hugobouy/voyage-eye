@@ -18,13 +18,15 @@ export interface Call {
 
 export interface Provenance {
   kind: 'scheduled' | 'observed' | 'manual';
+  /** "manual" for journeys entered by hand. */
   sourceId: string;
   snapshotDate?: string;
 }
 
 export interface Journey {
   mode: 'rail';
-  operator: string;
+  /** Unknown for some journeys entered by hand. */
+  operator?: string;
   /** For example "TGV INOUI 6607". */
   serviceName: string;
   /** Local operating day, which is not always the calendar day. */

@@ -3,7 +3,7 @@
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
 **Updated:** 2026-12-27. **Phase:** 0 is done, 1 (first video, France) in progress.
-The path finder works but is not connected to the app: the page only shows whether the local server answers. All proposals are accepted:
+A journey can be entered by hand, saved and deleted. The path finder works but is not connected to the app yet: no map. All proposals are accepted:
 see [decisions](decisions.md).
 
 ## Done
@@ -18,9 +18,11 @@ see [decisions](decisions.md).
 - Italo file read: usable, with traps listed in the reference journeys.
 - 4K 60 fps export tested in the browser: 54 fps, repeatable frames, valid file, right colours on YouTube.
   Findings and open points are in [the experiment](../experiments/export-4k/README.md).
-- TypeScript project: `core` (journey and path types), `modes/rail`, `server` (health endpoint) and `web` (one plain page). `npm run check`
+- Manual journey entry: date, train, optional operator and stations, without times. Built with Carbon; the page and the
+  server talk through the [local API](api.md). Reviewed by a second agent, and tried in the built-in browser.
+- TypeScript project: `core`, `providers/trainline` (stations), `modes/rail`, `server` and `web`. `npm run check`
   runs lint, types, tests and build, and also enforces the module boundaries. The GitHub workflow runs the same
-  command. Carbon is not installed yet; MapLibre and Mediabunny are, for the experiment.
+  command. MapLibre and Mediabunny are installed, for the experiment only so far.
 
 ## Next, in order
 
@@ -28,8 +30,8 @@ Phase 1, following the [roadmap](roadmap.md). One pull request each.
 
 | # | Task | Notes |
 |---|---|---|
-| 1 | Manual journey entry | First real screen: install Carbon. Needs station names and positions: choose the source first |
-| 2 | Route on the map, with via points | Connects the path finder to the server. See its limits below |
+| 1 | Route on the map, with via points | Connects the path finder to the server. See its limits below |
+| 2 | Search by stations and date | Match the stations of the timetables with the Trainline list |
 
 Also check that the daily job has saved copies since 27 December: `scripts/daily-snapshot.sh status`.
 Until then it has not been seen saving a new day by itself.
@@ -43,6 +45,17 @@ Until then it has not been seen saving a new day by itself.
   need the monthly archive or manual entry.
 - **Rail network:** building it takes large downloads and osmium. The result is small (60 MB of filtered
   data for three countries), so we will publish it ready-made (D8). Not done yet.
+
+## Manual entry
+
+- Saved journeys are in `data/voyage-eye.sqlite`, the station list in `data/stations`. **Do not delete the first one:**
+  it holds the owner's journeys.
+- **Search order:** "edinburgh" lists Waverley third and "milano c" lists Centrale third. "firenze smn" finds nothing.
+- A saved journey cannot be edited, only deleted and entered again.
+- Stations of any country are accepted, but rail data covers only France, Great Britain and Italy so far.
+- Not checked: screen readers, Safari, Firefox. The planned browser test should include a shared name (Lens) and a quick
+  Tab after typing: both once chose the wrong station.
+- `.npmrc` blocks install scripts, because Carbon's packages run a telemetry script. Do not allow it.
 
 ## Path finder
 

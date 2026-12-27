@@ -30,8 +30,28 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/server/**", "**/web/**", "**/experiments/**"],
+                    "group": ["**/server/**", "**/web/**", "**/providers/**", "**/experiments/**"],
                     "message": "modes depend only on core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/providers/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/server/**", "**/web/**", "**/modes/**", "**/experiments/**"],
+                    "message": "providers depend only on core."
                   }
                 ]
               }
@@ -76,7 +96,8 @@
                   {
                     "group": ["**/modes/**"],
                     "message": "web gets paths from server over HTTP (D4)."
-                  }
+                  },
+                  { "group": ["**/providers/**"], "message": "web gets data from server over HTTP (D4)." }
                 ]
               }
             }

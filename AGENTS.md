@@ -12,6 +12,7 @@ other transport modes later.
 | Feeds, licences, history | `docs/data-sources.md`, `docs/reference-journeys.md` (test cases, feed traps) |
 | Branches, commits, tests, pull requests | `CONTRIBUTING.md` |
 | Modules, domain model, export | `docs/architecture.md` |
+| What the page asks the server | `docs/api.md` |
 | UI or video look | `docs/design.md` |
 
 ## Rules

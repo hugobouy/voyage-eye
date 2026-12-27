@@ -13,7 +13,7 @@ snapshots)  source)       model)                     f(frame))
 ## Modules
 
 Each module is a folder in `src`, created when it is first needed. `biome.json` rejects imports that cross the
-boundaries between `core`, `server` and `web`: extend it when adding a module.
+boundaries between `core`, `providers`, `modes`, `server` and `web`: extend it when adding a module.
 
 | Module | Responsibility | Must not know about |
 |---|---|---|
@@ -25,7 +25,7 @@ boundaries between `core`, `server` and `web`: extend it when adding a module.
 | `server` | Local API, storage, jobs, secrets | UI |
 | `web` | Interface | Feed formats |
 
-**Front end and back end (D4).** `web` talks to `server` only through a documented HTTP API. It never reads
+**Front end and back end (D4).** `web` talks to `server` only through a [documented HTTP API](api.md). It never reads
 local files or databases, and the API never exposes file paths. `server` never depends on `web`. Preview and
 export run in the browser, so a hosted server would not have to encode video. Hosting would still need work
 on users, storage and limits; none of that is planned now.
@@ -38,7 +38,7 @@ its own path finder. Neither should require changes to `scene` or `export`.
 ```ts
 interface Journey {
   mode: 'rail';                    // more later
-  operator: string;
+  operator?: string;               // may be unknown when entered by hand
   serviceName: string;             // "TGV INOUI 6607"
   serviceDate: string;             // local operating day, not always the calendar day
   calls: Call[];                   // ordered

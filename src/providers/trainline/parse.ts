@@ -1,0 +1,58 @@
+import type { ListedStation } from '../../core/station-list.ts';
+
+const COUNTRIES = new Set(['FR', 'IT', 'ES', 'GB', 'BE', 'NL', 'DE', 'CH', 'LU', 'AT', 'MC', 'AD']);
+
+/** Reads Trainline's stations.csv: separated by semicolons, "t" and "f" for booleans, never quoted. */
+export function parseStations(csv: string): ListedStation[] {
+  const [header = '', ...lines] = csv.split(/\r?\n/).filter((line) => line !== '');
+  const columns = header.split(';');
+  const column = (name: string) => {
+    const index = columns.indexOf(name);
+    if (index === -1) throw new Error(`The Trainline station list has no column "${name}"`);
+    return (row: string[]) => row[index] ?? '';
+  };
+
+  const id = column('id');
+  const name = column('name');
+  const latitude = column('latitude');
+  const longitude = column('longitude');
+  const parentId = column('parent_station_id');
+  const country = column('country');
+  const timeZone = column('time_zone');
+  const isCity = column('is_city');
+  const sameAs = column('same_as');
+  // Rows without any of these are mostly bus stops, or copies of a station for one seller.
+  // `is_suggestable` is no help: it hides real stations such as Meaux.
+  const railwayIds = ['uic', 'atoc_id', 'trenord_id'].map(column);
+  const translations = columns.filter((title) => title.startsWith('info:')).map(column);
+  const translatedNames = (row: string[]) => translations.map((read) => read(row)).filter((text) => text !== '');
+
+  const rows = lines.map((line) => line.split(';'));
+  const parentIds = new Set(rows.map(parentId));
+
+  // "Paris" or "London" as a whole is not a place where a train stops, but its translated names help to find its
+  // stations: "Brussels" and "Cologne" are written nowhere else.
+  const isCityGroup = (row: string[]) => isCity(row) === 't' && parentIds.has(id(row));
+  const cityNames = new Map(rows.filter(isCityGroup).map((row) => [id(row), translatedNames(row)]));
+
+  return rows
+    .filter(
+      (row) =>
+        latitude(row) !== '' &&
+        longitude(row) !== '' &&
+        railwayIds.some((read) => read(row) !== '') &&
+        sameAs(row) === '' &&
+        !cityNames.has(id(row)) &&
+        COUNTRIES.has(country(row)),
+    )
+    .map((row) => ({
+      station: {
+        id: `trainline:${id(row)}`,
+        name: name(row),
+        position: [Number(longitude(row)), Number(latitude(row))],
+        timeZone: timeZone(row),
+        country: country(row),
+      },
+      aliases: [...new Set([...translatedNames(row), ...(cityNames.get(parentId(row)) ?? [])])],
+    }));
+}
