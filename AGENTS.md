@@ -66,6 +66,7 @@ and keeps the overview.
   routes on it: run it whenever `src/modes/rail` changes.
 - `node scripts/snapshot.mjs [source-id ...]` saves the current timetables to `data/snapshots`.
   Sources are listed in `scripts/sources.json`. `--missing` skips those already fetched today.
+- `node scripts/archive.mjs [--list] [source-id ...]` adds past timetables of 2026 to `data/archive`, from the Transitous archive.
 - `scripts/daily-snapshot.sh install | uninstall | status` manages the daily background job (macOS).
 
 ## Keeping docs useful
