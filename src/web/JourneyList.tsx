@@ -1,0 +1,129 @@
+import { TrashCan } from '@carbon/icons-react';
+import { Button, ContainedList, ContainedListItem, InlineNotification, SkeletonText, Stack } from '@carbon/react';
+import { useState } from 'react';
+import type { SavedJourney } from '../core/api.ts';
+import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
+import { describeProvenance, describeRoute, describeStops, formatDate } from './journey-text.ts';
+import { useFocusAfterRender } from './use-focus-after-render.ts';
+import type { JourneysState } from './use-journeys.ts';
+
+const HEADING_ID = 'your-journeys';
+
+interface Props {
+  state: JourneysState;
+  onRetry: () => void;
+  onDeleted: (id: string) => void;
+}
+
+export function JourneyList({ state, onRetry, onDeleted }: Props) {
+  const [toDelete, setToDelete] = useState<SavedJourney | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const focusAfterRender = useFocusAfterRender();
+  const journeys = state.status === 'ready' ? state.journeys : [];
+
+  function cancelDelete(journey: SavedJourney) {
+    setToDelete(null);
+    focusAfterRender(deleteButtonId(journey));
+  }
+
+  function finishDelete(journey: SavedJourney) {
+    const index = journeys.findIndex(({ id }) => id === journey.id);
+    const neighbour = journeys[index + 1] ?? journeys[index - 1];
+    setToDelete(null);
+    onDeleted(journey.id);
+    setAnnouncement(`${journey.serviceName} deleted.`);
+    focusAfterRender(neighbour ? deleteButtonId(neighbour) : HEADING_ID);
+  }
+
+  return (
+    <section aria-labelledby={HEADING_ID} aria-busy={state.status === 'loading'}>
+      <Stack gap={5}>
+        <h2 id={HEADING_ID} className="section-heading" tabIndex={-1}>
+          Your journeys
+        </h2>
+        {state.status === 'loading' && <SkeletonText paragraph lineCount={4} />}
+        {state.status === 'failed' && (
+          <>
+            <InlineNotification
+              className="notification"
+              kind="error"
+              role="alert"
+              title="Journeys not loaded"
+              subtitle={
+                state.code === 'unreachable'
+                  ? 'Cannot reach the local server. Check that Voyage Eye is still running.'
+                  : 'Something went wrong in the local server. Its log has the details.'
+              }
+              lowContrast
+              hideCloseButton
+            />
+            <Button
+              kind="tertiary"
+              size="md"
+              onClick={() => {
+                onRetry();
+                focusAfterRender(HEADING_ID);
+              }}
+            >
+              Try again
+            </Button>
+          </>
+        )}
+        {state.status === 'ready' && journeys.length === 0 && (
+          <p>No journeys yet. The ones you save will be listed here.</p>
+        )}
+        {journeys.length > 0 && (
+          <ContainedList aria-labelledby={HEADING_ID}>
+            {journeys.map((journey) => (
+              <ContainedListItem
+                key={journey.id}
+                action={
+                  <Button
+                    id={deleteButtonId(journey)}
+                    kind="ghost"
+                    hasIconOnly
+                    renderIcon={TrashCan}
+                    iconDescription={`Delete ${journey.serviceName}, ${formatDate(journey.serviceDate)}`}
+                    tooltipAlignment="end"
+                    onClick={() => setToDelete(journey)}
+                  />
+                }
+              >
+                <JourneySummary journey={journey} />
+              </ContainedListItem>
+            ))}
+          </ContainedList>
+        )}
+      </Stack>
+      <p role="status" className="cds--visually-hidden">
+        {state.status === 'loading' ? 'Loading your journeys.' : announcement}
+      </p>
+      {toDelete && (
+        <DeleteJourneyDialog
+          journey={toDelete}
+          onCancel={() => cancelDelete(toDelete)}
+          onDeleted={() => finishDelete(toDelete)}
+        />
+      )}
+    </section>
+  );
+}
+
+function JourneySummary({ journey }: { journey: SavedJourney }) {
+  return (
+    <>
+      <h3 className="journey-heading">
+        {journey.serviceName}
+        {journey.operator && `, ${journey.operator}`}
+      </h3>
+      <p className="journey-line">{formatDate(journey.serviceDate)}</p>
+      <p className="journey-line">{describeRoute(journey)}</p>
+      <p className="journey-line">{describeStops(journey)}</p>
+      <p className="helper-text">{describeProvenance(journey.provenance)}</p>
+    </>
+  );
+}
+
+function deleteButtonId(journey: SavedJourney): string {
+  return `delete-${journey.id}`;
+}

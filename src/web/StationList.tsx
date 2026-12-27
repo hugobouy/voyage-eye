@@ -1,0 +1,135 @@
+import { Add, ArrowDown, ArrowUp, TrashCan } from '@carbon/icons-react';
+import { Button, FormGroup, Stack } from '@carbon/react';
+import { useState } from 'react';
+import {
+  addStop,
+  canAddStop,
+  canMoveStop,
+  type FormErrors,
+  type JourneyForm,
+  moveStop,
+  removeStop,
+  type StationEntry,
+  stationLabel,
+  updateStation,
+} from './journey-form.ts';
+import { StationField } from './StationField.tsx';
+import { useFocusAfterRender } from './use-focus-after-render.ts';
+
+interface Props {
+  form: JourneyForm;
+  errors: FormErrors;
+  onChange: (change: (form: JourneyForm) => JourneyForm) => void;
+}
+
+/** Departure, stops and arrival, in travel order. */
+export function StationList({ form, errors, onChange }: Props) {
+  const [announcement, setAnnouncement] = useState('');
+  const focusAfterRender = useFocusAfterRender();
+  const lastIndex = form.stations.length - 1;
+
+  function add() {
+    const added = addStop(form);
+    onChange(() => added.form);
+    setAnnouncement(`Stop ${lastIndex} added.`);
+    focusAfterRender(added.key);
+  }
+
+  function move(entry: StationEntry, index: number, by: -1 | 1) {
+    const moved = moveStop(form, index, by);
+    onChange(() => moved);
+    setAnnouncement(`${entry.station?.name ?? 'Stop'} is now stop ${index + by} of ${lastIndex - 1}.`);
+    // At the end of the list the button used is disabled and would lose the focus.
+    const next = canMoveStop(moved, index + by, by) ? by : -by;
+    focusAfterRender(moveButtonId(entry.key, next));
+  }
+
+  function remove(index: number) {
+    const remaining = removeStop(form, index);
+    onChange(() => remaining);
+    setAnnouncement(`${stationLabel(form, index)} removed.`);
+    const isStillAStop = index < remaining.stations.length - 1;
+    const following = remaining.stations[index];
+    focusAfterRender(isStillAStop && following ? removeButtonId(following.key) : ADD_BUTTON_ID);
+  }
+
+  return (
+    <FormGroup legendText="Stations">
+      <Stack gap={6}>
+        <p className="helper-text">
+          In travel order. Adding the stops in between helps to draw the right line on the map. No times are needed.
+        </p>
+        {form.stations.map((entry, index) => {
+          const label = stationLabel(form, index);
+          const isStop = index > 0 && index < lastIndex;
+          return (
+            <div key={entry.key}>
+              {index === lastIndex && canAddStop(form) && (
+                <Button id={ADD_BUTTON_ID} className="add-stop" kind="ghost" size="md" renderIcon={Add} onClick={add}>
+                  Add a stop
+                </Button>
+              )}
+              <div className="station-row">
+                <div className="station-row__field">
+                  <StationField
+                    entry={entry}
+                    label={label}
+                    error={errors[entry.key]}
+                    onChange={(change) => onChange((current) => updateStation(current, entry.key, change))}
+                  />
+                </div>
+                {isStop && (
+                  <div className="station-row__actions">
+                    <Button
+                      id={moveButtonId(entry.key, -1)}
+                      kind="ghost"
+                      size="md"
+                      hasIconOnly
+                      renderIcon={ArrowUp}
+                      iconDescription={`Move ${label.toLowerCase()} up`}
+                      disabled={!canMoveStop(form, index, -1)}
+                      onClick={() => move(entry, index, -1)}
+                    />
+                    <Button
+                      id={moveButtonId(entry.key, 1)}
+                      kind="ghost"
+                      size="md"
+                      hasIconOnly
+                      renderIcon={ArrowDown}
+                      iconDescription={`Move ${label.toLowerCase()} down`}
+                      disabled={!canMoveStop(form, index, 1)}
+                      onClick={() => move(entry, index, 1)}
+                    />
+                    <Button
+                      id={removeButtonId(entry.key)}
+                      kind="ghost"
+                      size="md"
+                      hasIconOnly
+                      renderIcon={TrashCan}
+                      iconDescription={`Remove ${label.toLowerCase()}`}
+                      tooltipAlignment="end"
+                      onClick={() => remove(index)}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </Stack>
+      <p role="status" className="cds--visually-hidden">
+        {announcement}
+      </p>
+    </FormGroup>
+  );
+}
+
+const ADD_BUTTON_ID = 'add-stop';
+
+function moveButtonId(key: string, by: number): string {
+  return `${key}-${by < 0 ? 'up' : 'down'}`;
+}
+
+function removeButtonId(key: string): string {
+  return `${key}-remove`;
+}

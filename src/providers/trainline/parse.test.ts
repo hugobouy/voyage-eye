@@ -1,0 +1,78 @@
+import { expect, test } from 'vitest';
+import { parseStations } from './parse.ts';
+
+const COLUMNS =
+  'id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;is_suggestable;trenord_id;atoc_id;same_as;info:de;info:en'.split(
+    ';',
+  );
+
+// An ordinary station, except for what a test says.
+function csv(...rows: Record<string, string>[]): string {
+  const usual = { uic: '87', latitude: '48.5', longitude: '2.25', country: 'FR', time_zone: 'Europe/Paris' };
+  const flags = { is_city: 'f', is_suggestable: 't' };
+  const lines = rows.map((row) => {
+    const cells: Record<string, string> = { ...usual, ...flags, ...row };
+    return COLUMNS.map((column) => cells[column] ?? '').join(';');
+  });
+  return `${[COLUMNS.join(';'), ...lines].join('\n')}\n`;
+}
+const names = (text: string) => parseStations(text).map(({ station }) => station.name);
+
+test('reads a station', () => {
+  expect(parseStations(csv({ id: '7', name: 'Meaux', 'info:en': 'Meaux Town' }))).toEqual([
+    {
+      station: {
+        id: 'trainline:7',
+        name: 'Meaux',
+        position: [2.25, 48.5],
+        timeZone: 'Europe/Paris',
+        country: 'FR',
+      },
+      aliases: ['Meaux Town'],
+    },
+  ]);
+});
+
+test('keeps stations with any railway id, even those Trainline does not suggest', () => {
+  const text = csv(
+    { id: '1', name: 'Meaux', is_suggestable: 'f' },
+    { id: '2', name: 'Edinburgh Airport', uic: '', atoc_id: 'EDA', country: 'GB' },
+    { id: '3', name: 'Milano Cadorna', uic: '', trenord_id: '1', country: 'IT' },
+  );
+  expect(names(text)).toEqual(['Meaux', 'Edinburgh Airport', 'Milano Cadorna']);
+});
+
+test('leaves out rows that are not usable stations', () => {
+  const text = csv(
+    { id: '1', name: 'No position', latitude: '', longitude: '' },
+    { id: '2', name: 'Bus stop', uic: '' },
+    { id: '3', name: 'Copy', same_as: '5' },
+    { id: '4', name: 'Oslo', country: 'NO' },
+    { id: '5', name: 'Kept' },
+  );
+  expect(names(text)).toEqual(['Kept']);
+});
+
+test('gives the translated names of a city to its stations, and does not offer the city', () => {
+  const text = csv(
+    { id: '1', name: 'Bruxelles', is_city: 't', 'info:en': 'Brussels', 'info:de': 'Brüssel' },
+    { id: '2', name: 'Bruxelles-Midi', parent_station_id: '1', 'info:en': 'Brussels South' },
+  );
+  const [midi, ...others] = parseStations(text);
+  expect(others).toEqual([]);
+  expect(midi?.station.name).toBe('Bruxelles-Midi');
+  expect(midi?.aliases.toSorted()).toEqual(['Brussels', 'Brussels South', 'Brüssel']);
+});
+
+test('offers a city without stations under it, and a station that has others under it', () => {
+  const text = csv(
+    { id: '1', name: 'Vierzon', is_city: 't' },
+    { id: '2', name: 'Genève', country: 'CH', 'info:en': 'Geneva' },
+    { id: '3', name: 'Genève-Aéroport', country: 'CH', parent_station_id: '2' },
+  );
+  expect(names(text)).toEqual(['Vierzon', 'Genève', 'Genève-Aéroport']);
+});
+
+test('refuses a file without the expected columns', () => {
+  expect(() => parseStations('id;name\n1;Meaux\n')).toThrow('latitude');
+});

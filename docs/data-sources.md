@@ -88,7 +88,14 @@ details on each request, and promises no availability. Good for comparison, not 
 |---|---|---|
 | Rail network | OpenStreetMap extracts | ODbL |
 | Base map | [OpenFreeMap](https://openfreemap.org/) | Free including commercial use. Data ODbL, map design CC BY 4.0 |
-| Station identifiers across operators | [Trainline stations](https://github.com/trainline-eu/stations) | ODbL |
+| Station names, positions and identifiers | [Trainline stations](https://github.com/trainline-eu/stations) | ODbL |
+
+**Trainline stations** (checked 2026-12-27). The server downloads one fixed version (commit `d379d236`, 16 MB) and checks
+its SHA-256, so a change on their side cannot reach users unseen. To update it, change both in `src/providers/trainline`.
+
+- About 21,000 stations are kept, from all countries, each with a position and a time zone.
+- 40 names are shared by several stations, mostly in different countries (Lens in France and Belgium). Show the country.
+- Its operator identifiers can later match the stations of the timetables.
 
 OpenFreeMap allows small offline downloads (up to 3,000 tiles and 50 MB each), not bulk copying.
 

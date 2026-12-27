@@ -1,0 +1,39 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { SavedJourney } from '../core/api.ts';
+import { type FailureCode, failureCode, listJourneys } from './api.ts';
+
+export type JourneysState =
+  { status: 'loading' } | { status: 'ready'; journeys: SavedJourney[] } | { status: 'failed'; code: FailureCode };
+
+export function useJourneys() {
+  const [state, setState] = useState<JourneysState>({ status: 'loading' });
+  const [version, setVersion] = useState(0);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new version means "ask again"
+  useEffect(() => {
+    let isCurrent = true;
+    listJourneys()
+      .then((journeys) => isCurrent && setState({ status: 'ready', journeys }))
+      .catch((error) => isCurrent && setState({ status: 'failed', code: failureCode(error) }));
+    return () => {
+      isCurrent = false;
+    };
+  }, [version]);
+
+  /** The list already shown stays until the new one arrives. */
+  const reload = useCallback(() => {
+    setState((current) => (current.status === 'failed' ? { status: 'loading' } : current));
+    setVersion((current) => current + 1);
+  }, []);
+
+  /** Takes a deleted journey off the list. */
+  const forget = useCallback((id: string) => {
+    setState((current) =>
+      current.status === 'ready'
+        ? { status: 'ready', journeys: current.journeys.filter((journey) => journey.id !== id) }
+        : current,
+    );
+  }, []);
+
+  return { state, reload, forget };
+}

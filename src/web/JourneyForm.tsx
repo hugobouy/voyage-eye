@@ -1,0 +1,163 @@
+import { Button, Form, InlineNotification, Stack, TextInput } from '@carbon/react';
+import { type FormEvent, useRef, useState } from 'react';
+import type { SavedJourney } from '../core/api.ts';
+import { ApiFailure, type FailureCode, failureCode, saveJourney } from './api.ts';
+import {
+  emptyForm,
+  errorsFromServer,
+  type JourneyForm as FormContent,
+  type FormErrors,
+  firstWrongField,
+  MAX_TEXT,
+  toNewJourney,
+  validate,
+} from './journey-form.ts';
+import { formatDate, localDate } from './journey-text.ts';
+import { StationList } from './StationList.tsx';
+import { useFocusAfterRender } from './use-focus-after-render.ts';
+
+const failureMessages: Record<FailureCode, string> = {
+  'invalid-request': 'The local server did not accept this journey. Check what you entered.',
+  forbidden: 'Open this page at http://127.0.0.1:5173 and try again.',
+  'not-found': 'The local server is of another version than this page. Restart Voyage Eye.',
+  'stations-unavailable': 'The station list could not be downloaded. Check your internet connection, then save again.',
+  internal: 'Something went wrong in the local server. Its log has the details.',
+  unreachable: 'Cannot reach the local server. Check that Voyage Eye is still running, then save again.',
+};
+
+type Outcome = { kind: 'saved' | 'failed'; message: string } | null;
+
+export function JourneyForm({ onSaved }: { onSaved: () => void }) {
+  const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [isSaving, setIsSaving] = useState(false);
+  // Locks at once, unlike the state above: a second submit before the next render would save the journey twice.
+  const saveLock = useRef(false);
+  const [outcome, setOutcome] = useState<Outcome>(null);
+  const focusAfterRender = useFocusAfterRender();
+
+  /** Changes the form, and removes the messages of the fields that changed. */
+  function change(update: (form: FormContent) => FormContent) {
+    setForm(update);
+    setErrors((current) => withoutCorrected(current, form, update(form)));
+  }
+
+  function showErrors(found: FormErrors) {
+    setErrors(found);
+    const field = firstWrongField(form, found);
+    if (field) focusAfterRender(field);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (saveLock.current) return;
+    setOutcome(null);
+
+    const found = validate(form, localDate(new Date()));
+    showErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    saveLock.current = true;
+    setIsSaving(true);
+    try {
+      const saved = await saveJourney(toNewJourney(form));
+      const nextForm = emptyForm();
+      // Keep what was typed while the journey was being saved.
+      setForm((current) => (current === form ? nextForm : current));
+      setOutcome({ kind: 'saved', message: describeSaved(saved) });
+      onSaved();
+    } catch (error) {
+      const refused = error instanceof ApiFailure ? errorsFromServer(form, error.field) : {};
+      showErrors(refused);
+      if (Object.keys(refused).length === 0) {
+        setOutcome({ kind: 'failed', message: failureMessages[failureCode(error)] });
+      }
+    } finally {
+      saveLock.current = false;
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <Form noValidate onSubmit={submit} aria-labelledby="add-journey">
+      <Stack gap={7}>
+        <h2 id="add-journey" className="section-heading">
+          Add a journey
+        </h2>
+        <TextInput
+          id="serviceDate"
+          type="date"
+          labelText="Date of departure"
+          value={form.serviceDate}
+          onChange={(event) => {
+            const serviceDate = event.target.value;
+            change((current) => ({ ...current, serviceDate }));
+          }}
+          invalid={Boolean(errors.serviceDate)}
+          invalidText={errors.serviceDate}
+        />
+        <TextInput
+          id="serviceName"
+          labelText="Train"
+          maxLength={MAX_TEXT}
+          helperText="Type and number, for example TGV INOUI 6607"
+          autoComplete="off"
+          value={form.serviceName}
+          onChange={(event) => {
+            const serviceName = event.target.value;
+            change((current) => ({ ...current, serviceName }));
+          }}
+          invalid={Boolean(errors.serviceName)}
+          invalidText={errors.serviceName}
+        />
+        <TextInput
+          id="operator"
+          labelText="Operator (optional)"
+          maxLength={MAX_TEXT}
+          helperText="The company that ran the train, for example SNCF Voyageurs"
+          autoComplete="off"
+          value={form.operator}
+          onChange={(event) => {
+            const operator = event.target.value;
+            change((current) => ({ ...current, operator }));
+          }}
+          invalid={Boolean(errors.operator)}
+          invalidText={errors.operator}
+        />
+        <StationList form={form} errors={errors} onChange={change} />
+        {outcome && (
+          <InlineNotification
+            className="notification"
+            kind={outcome.kind === 'saved' ? 'success' : 'error'}
+            role={outcome.kind === 'saved' ? 'status' : 'alert'}
+            title={outcome.kind === 'saved' ? 'Journey saved' : 'Journey not saved'}
+            subtitle={outcome.message}
+            lowContrast
+            onCloseButtonClick={() => {
+              setOutcome(null);
+              focusAfterRender('save-journey');
+            }}
+          />
+        )}
+        <Button id="save-journey" type="submit" aria-disabled={isSaving}>
+          {isSaving ? 'Saving…' : 'Save journey'}
+        </Button>
+      </Stack>
+    </Form>
+  );
+}
+
+function describeSaved(journey: SavedJourney): string {
+  return `${journey.serviceName}, ${formatDate(journey.serviceDate)}.`;
+}
+
+function withoutCorrected(errors: FormErrors, before: FormContent, after: FormContent): FormErrors {
+  const remaining = { ...errors };
+  for (const field of ['serviceDate', 'serviceName', 'operator'] as const) {
+    if (before[field] !== after[field]) delete remaining[field];
+  }
+  for (const entry of before.stations) {
+    if (!after.stations.includes(entry)) delete remaining[entry.key];
+  }
+  return remaining;
+}

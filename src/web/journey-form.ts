@@ -1,0 +1,167 @@
+import type { NewJourney, Station } from '../core/api.ts';
+
+// What the form "Add a journey" holds and how it changes. No React here, so that it can be tested alone.
+
+export interface StationEntry {
+  /** Stays the same when the entry moves. Also the id of its field on the page. */
+  key: string;
+  /** What is written in the field. */
+  text: string;
+  /** Null until a station is chosen from the list. */
+  station: Station | null;
+}
+
+export interface JourneyForm {
+  serviceDate: string;
+  serviceName: string;
+  operator: string;
+  /** In travel order. The first is the departure, the last the arrival. */
+  stations: StationEntry[];
+}
+
+/** Message for each wrong field. Fields are named "serviceDate", "serviceName", "operator" or a station key. */
+export type FormErrors = Record<string, string>;
+
+/** The first railway to carry passengers with steam locomotives opened in 1825. */
+const EARLIEST_DATE = '1825-01-01';
+
+/** The server refuses more. */
+export const MAX_TEXT = 100;
+const MAX_STATIONS = 100;
+
+const countryNames = new Intl.DisplayNames('en', { type: 'region', fallback: 'code' });
+
+export function countryName(station: Station): string {
+  return countryNames.of(station.country) ?? station.country;
+}
+
+/**
+ * What the field shows for a station. Carbon recognises stations by this text, so it must tell apart those that
+ * share a name, such as Lens in France and in Belgium.
+ */
+export function stationText(station: Station): string {
+  return `${station.name}, ${countryName(station)}`;
+}
+
+let entryCount = 0;
+
+function emptyEntry(): StationEntry {
+  entryCount += 1;
+  return { key: `station-${entryCount}`, text: '', station: null };
+}
+
+export function emptyForm(): JourneyForm {
+  return { serviceDate: '', serviceName: '', operator: '', stations: [emptyEntry(), emptyEntry()] };
+}
+
+export function canAddStop(form: JourneyForm): boolean {
+  return form.stations.length < MAX_STATIONS;
+}
+
+/** Adds an empty stop just before the arrival. */
+export function addStop(form: JourneyForm): { form: JourneyForm; key: string } {
+  const entry = emptyEntry();
+  return { form: { ...form, stations: form.stations.toSpliced(-1, 0, entry) }, key: entry.key };
+}
+
+function isStop(form: JourneyForm, index: number): boolean {
+  return index > 0 && index < form.stations.length - 1;
+}
+
+export function canMoveStop(form: JourneyForm, index: number, by: -1 | 1): boolean {
+  return isStop(form, index) && isStop(form, index + by);
+}
+
+/** Stops move among themselves: the departure and the arrival keep their place. */
+export function moveStop(form: JourneyForm, index: number, by: -1 | 1): JourneyForm {
+  const entry = form.stations[index];
+  if (!entry || !canMoveStop(form, index, by)) return form;
+  return { ...form, stations: form.stations.toSpliced(index, 1).toSpliced(index + by, 0, entry) };
+}
+
+export function removeStop(form: JourneyForm, index: number): JourneyForm {
+  return isStop(form, index) ? { ...form, stations: form.stations.toSpliced(index, 1) } : form;
+}
+
+export function updateStation(form: JourneyForm, key: string, change: Omit<StationEntry, 'key'>): JourneyForm {
+  return { ...form, stations: form.stations.map((entry) => (entry.key === key ? { key, ...change } : entry)) };
+}
+
+/**
+ * The station that goes with a text: the one already chosen, or one found with exactly this text. A name alone is
+ * not enough. The few stations that share both name and country are practically at the same place.
+ */
+export function stationForText(text: string, chosen: Station | null, found: Station[]): Station | null {
+  if (chosen && stationText(chosen) === text) return chosen;
+  return found.find((station) => stationText(station) === text) ?? null;
+}
+
+export function stationLabel(form: JourneyForm, index: number): string {
+  if (index === 0) return 'Departure station';
+  if (index === form.stations.length - 1) return 'Arrival station';
+  return `Stop ${index}`;
+}
+
+function stationError(form: JourneyForm, index: number): string | undefined {
+  const entry = form.stations[index];
+  if (!entry) return undefined;
+  if (!entry.station) {
+    const text = entry.text.trim();
+    if (text) return `“${text}” is not linked to a station yet. Choose one from the list.`;
+    return isStop(form, index) ? 'Choose a station, or remove this stop.' : 'Choose a station.';
+  }
+  if (entry.station.id === form.stations[index - 1]?.station?.id) return 'This is the same station as the one before.';
+  return undefined;
+}
+
+/** `today` as YYYY-MM-DD. */
+export function validate(form: JourneyForm, today: string): FormErrors {
+  const errors: FormErrors = {};
+  if (!form.serviceDate) errors.serviceDate = 'Enter the complete date of departure.';
+  else if (form.serviceDate < EARLIEST_DATE) errors.serviceDate = 'Check the year.';
+  else if (form.serviceDate > today) errors.serviceDate = 'This date is in the future. Enter a past journey.';
+  if (!form.serviceName.trim()) errors.serviceName = 'Enter the train, for example “TGV INOUI 6607”.';
+  form.stations.forEach((entry, index) => {
+    const error = stationError(form, index);
+    if (error) errors[entry.key] = error;
+  });
+  return errors;
+}
+
+/** The wrong field that comes first on the page. */
+export function firstWrongField(form: JourneyForm, errors: FormErrors): string | undefined {
+  const fields = ['serviceDate', 'serviceName', 'operator', ...form.stations.map((entry) => entry.key)];
+  return fields.find((field) => errors[field]);
+}
+
+/** Only for a form that `validate` accepts. */
+export function toNewJourney(form: JourneyForm): NewJourney {
+  const operator = form.operator.trim();
+  return {
+    serviceDate: form.serviceDate,
+    serviceName: form.serviceName.trim(),
+    ...(operator && { operator }),
+    stationIds: form.stations.flatMap((entry) => entry.station?.id ?? []),
+  };
+}
+
+/** Puts the field named by the server's "invalid-request" on the form. Empty when the form has no such field. */
+export function errorsFromServer(form: JourneyForm, field: string | undefined): FormErrors {
+  switch (field) {
+    case 'serviceDate':
+      return { serviceDate: 'This date was not accepted. Check it.' };
+    case 'serviceName':
+      return { serviceName: 'This train was not accepted. Check it.' };
+    case 'operator':
+      return { operator: 'This operator was not accepted. Check it.' };
+  }
+  // "stationIds", or one of them: "stationIds[2]", "stationIds.2".
+  const position = field?.match(/^stationIds(?:\D+(\d+)\D*)?$/);
+  if (!position) return {};
+  const entry = form.stations[Number(position[1] ?? 0)];
+  if (!entry) return {};
+  const message = position[1]
+    ? 'This station was not accepted. Choose it again.'
+    : 'These stations were not accepted. Check each of them, starting here.';
+  return { [entry.key]: message };
+}
