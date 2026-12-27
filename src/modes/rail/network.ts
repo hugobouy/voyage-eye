@@ -42,6 +42,8 @@ export interface NetworkNode {
 export interface RailNetwork {
   tracks: Track[];
   nodes: NetworkNode[];
+  /** Nodes grouped by latitude, to find those near a point without going over the whole network. See `rowOf`. */
+  rows: Map<number, number[]>;
 }
 
 /**
@@ -60,7 +62,7 @@ export async function buildRailNetwork(ways: Iterable<Way> | AsyncIterable<Way>)
     for (const { id } of nodes) waysAtNode.set(id, (waysAtNode.get(id) ?? 0) + 1);
   }
 
-  const network: RailNetwork = { tracks: [], nodes: [] };
+  const network: RailNetwork = { tracks: [], nodes: [], rows: new Map() };
   const nodeIndex = new Map<number, number>();
   const indexOf = ({ id, position }: WayNode) => {
     const index = nodeIndex.get(id) ?? addNode(network, position);
@@ -83,7 +85,16 @@ export async function buildRailNetwork(ways: Iterable<Way> | AsyncIterable<Way>)
 }
 
 function addNode(network: RailNetwork, position: LngLat): number {
-  return network.nodes.push({ position, departures: [] }) - 1;
+  const index = network.nodes.push({ position, departures: [] }) - 1;
+  const row = network.rows.get(rowOf(position));
+  if (row) row.push(index);
+  else network.rows.set(rowOf(position), [index]);
+  return index;
+}
+
+/** A row is a hundredth of a degree of latitude, about 1.1 km. */
+export function rowOf([, latitude]: LngLat): number {
+  return Math.floor(latitude * 100);
 }
 
 function addTracks(network: RailNetwork, from: number, to: number, line: LngLat[], speed: number): void {

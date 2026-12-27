@@ -1,4 +1,4 @@
-import { distance, METRES_PER_DEGREE } from '../../core/distance.ts';
+import { distance } from '../../core/distance.ts';
 import type { LngLat } from '../../core/journey.ts';
 import { turnAngle } from './geometry.ts';
 import { MinHeap } from './min-heap.ts';
@@ -10,6 +10,7 @@ import {
   opposite,
   type RailNetwork,
   type Run,
+  rowOf,
   trackOf,
 } from './network.ts';
 
@@ -80,15 +81,15 @@ interface Departures {
 
 export function nodesNear(network: RailNetwork, position: LngLat): Map<number, number> {
   const near = new Map<number, number>();
-  network.nodes.forEach((node, index) => {
-    if (isNear(node.position, position)) near.set(index, distance(position, node.position) * AREA_COST);
-  });
+  const row = rowOf(position);
+  // A row is wider than the radius, so the nodes can only be in this one and its two neighbours.
+  for (const nearbyRow of [row - 1, row, row + 1]) {
+    for (const index of network.rows.get(nearbyRow) ?? []) {
+      const metres = distance(position, nodeAt(network, index).position);
+      if (metres <= AREA_RADIUS) near.set(index, metres * AREA_COST);
+    }
+  }
   return near;
-}
-
-export function isNear(a: LngLat, b: LngLat): boolean {
-  // Cheap test first: callers go over the whole network.
-  return Math.abs(a[1] - b[1]) <= AREA_RADIUS / METRES_PER_DEGREE && distance(a, b) <= AREA_RADIUS;
 }
 
 /**
