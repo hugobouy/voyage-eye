@@ -86,6 +86,12 @@ test('reads times in the time zone of the feed', () => {
   expect(iso(train?.calls[0]?.departure)).toBe('2026-12-11T09:00:00.000Z');
 });
 
+test('knows the high-speed stations that Trenitalia France put in town', () => {
+  const uic = feed('fr-trenitalia').uic;
+  expect(uic?.({ id: '10015', code: '' })).toBe('8731901');
+  expect(uic?.({ id: '10007', code: '' })).toBeUndefined();
+});
+
 test('does not cover a date without trains, or with only a few announced early', () => {
   expect(readTrains(tables(), '2026-12-13', sncf)).toBeUndefined();
 

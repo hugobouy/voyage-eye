@@ -54,6 +54,9 @@ export interface RailNetwork {
  */
 const MAX_TRACK_LENGTH = 500;
 
+/** Building takes over a second. The server must answer other requests meanwhile, so it pauses after so many ways. */
+const WAYS_BEFORE_PAUSE = 10_000;
+
 /**
  * Keeps the ways trains can use and cuts them into tracks.
  *
@@ -80,7 +83,8 @@ export async function buildRailNetwork(ways: Iterable<Way> | AsyncIterable<Way>)
     return index;
   };
 
-  for (const { speed, nodes } of kept) {
+  for (const [wayIndex, { speed, nodes }] of kept.entries()) {
+    if (wayIndex % WAYS_BEFORE_PAUSE === 0) await new Promise((resolve) => setTimeout(resolve));
     let start = 0;
     nodes.forEach((node, i) => {
       const isCut = i === nodes.length - 1 || (waysAtNode.get(node.id) ?? 0) > 1;

@@ -1,4 +1,4 @@
-import type { Journey, Provenance } from '../core/journey.ts';
+import type { Call, Journey, Provenance } from '../core/journey.ts';
 
 // How a saved journey is put into words.
 
@@ -31,12 +31,24 @@ export function describeStops(journey: Journey): string {
 /** From "2026-12-17T08:42:00+01:00" to "08:42", as clocks at the station show it. */
 const clockTime = (time: string): string => time.slice(11, 16);
 
-/** "10:52 – 12:14", in local times. */
-export function describeTimes(journey: Journey): string {
-  const departure = journey.calls.at(0)?.departure ?? '';
-  const arrival = journey.calls.at(-1)?.arrival ?? '';
-  const isNextDay = arrival.slice(0, 10) > departure.slice(0, 10);
-  return `${clockTime(departure)} – ${clockTime(arrival)}${isNextDay ? ' the next day' : ''}`;
+/** "10:52 – 12:14", as clocks at each station show it. Says so when they do not show the same time. */
+export function describeTimes({ calls }: Journey): string {
+  const [first, last] = [calls.at(0), calls.at(-1)];
+  const departure = first?.departure ?? '';
+  const arrival = last?.arrival ?? '';
+  const [leaves, arrives] = [departure.slice(0, 10), arrival.slice(0, 10)];
+  // Just after midnight, a train to the west can arrive the day before.
+  const day = arrives > leaves ? ' the next day' : arrives < leaves ? ' the day before' : '';
+  const zones = first && last && !haveSameTime(first, last, arrival) ? ' (local times)' : '';
+  return `${clockTime(departure)} – ${clockTime(arrival)}${day}${zones}`;
+}
+
+/** Paris and Madrid have different time zones, but their clocks show the same time. */
+function haveSameTime(a: Call, b: Call, time: string): boolean {
+  const [clockAtA, clockAtB] = [a, b].map(({ station: { timeZone } }) =>
+    new Date(time).toLocaleString('en-GB', { timeZone }),
+  );
+  return clockAtA === clockAtB;
 }
 
 export function countTrains(count: number): string {

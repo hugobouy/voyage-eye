@@ -1,10 +1,13 @@
+import { WarningAlt } from '@carbon/icons-react';
 import { Button, ContainedList, ContainedListItem, InlineNotification, Stack } from '@carbon/react';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { FoundTrain, TrainSearchResult } from '../core/api.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { failureCode, saveTrain } from './api.ts';
 import { countTrains, describeStops, describeTimes, formatDate } from './journey-text.ts';
+import { describeMissingRoute } from './route-text.ts';
 import { openJourney } from './use-open-journey.ts';
+import { useStopsWithoutTrack } from './use-stops-without-track.ts';
 import type { Search } from './use-train-search.ts';
 
 const HEADING_ID = 'trains-found';
@@ -21,6 +24,7 @@ interface Props {
 export function TrainResults({ search, result, deletedIds, onSaved, onEnterByHand }: Props) {
   const { trains, timetables } = result;
   const searched = timetables.filter(({ snapshotDate }) => snapshotDate);
+  const { isChecking, withoutTrack } = useStopsWithoutTrack(search.query, trains.length > 0);
   const missing = timetables.filter(({ snapshotDate }) => !snapshotDate).map(({ name }) => name);
 
   return (
@@ -47,11 +51,24 @@ export function TrainResults({ search, result, deletedIds, onSaved, onEnterByHan
         )}
         {trains.length > 0 ? (
           <>
-            <p className="helper-text">Planned times, in local time. A timetable is not proof that a train ran.</p>
+            <div>
+              <p className="helper-text">
+                Planned times, in local time at each station. A timetable is not proof that a train ran.
+              </p>
+              <p className="helper-text" role="status">
+                {isChecking ? 'Checking which routes are available…' : countWithoutRoute(trains, withoutTrack)}
+              </p>
+            </div>
             <ContainedList aria-labelledby={HEADING_ID}>
               {trains.map((train) => (
                 <ContainedListItem key={train.id}>
-                  <TrainRow train={train} search={search} deletedIds={deletedIds} onSaved={onSaved} />
+                  <TrainRow
+                    train={train}
+                    search={search}
+                    warning={describeMissingRoute(train.journey.calls, withoutTrack)}
+                    deletedIds={deletedIds}
+                    onSaved={onSaved}
+                  />
                 </ContainedListItem>
               ))}
             </ContainedList>
@@ -77,6 +94,13 @@ export function TrainResults({ search, result, deletedIds, onSaved, onEnterByHan
 
 const listNames = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
+function countWithoutRoute(trains: FoundTrain[], withoutTrack: ReadonlySet<string>): string | undefined {
+  const count = trains.filter(({ journey }) => describeMissingRoute(journey.calls, withoutTrack)).length;
+  return count > 0
+    ? `Route not available for ${count} of ${countTrains(trains.length)}. Saving is still possible.`
+    : undefined;
+}
+
 type SaveState = 'idle' | 'saving' | 'unreachable' | 'gone' | 'failed';
 
 const messages: Partial<Record<SaveState, string>> = {
@@ -85,10 +109,11 @@ const messages: Partial<Record<SaveState, string>> = {
   failed: 'Not saved: something went wrong in the local server. Its log has the details.',
 };
 
-type RowProps = Pick<Props, 'search' | 'deletedIds' | 'onSaved'> & { train: FoundTrain };
+type RowProps = Pick<Props, 'search' | 'deletedIds' | 'onSaved'> & { train: FoundTrain; warning: string | undefined };
 
-function TrainRow({ train, search, deletedIds, onSaved }: RowProps) {
+function TrainRow({ train, search, warning, deletedIds, onSaved }: RowProps) {
   const { journey } = train;
+  const warningId = useId();
   const [state, setState] = useState<SaveState>('idle');
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
   const savedId = lastSavedId && !deletedIds.has(lastSavedId) ? lastSavedId : null;
@@ -119,6 +144,12 @@ function TrainRow({ train, search, deletedIds, onSaved }: RowProps) {
           {describeTimes(journey)}, {trainTexts(journey).join(', ')}
         </h4>
         <p className="journey-line">{describeStops(journey)}</p>
+        {warning && (
+          <p id={warningId} className="train-row__warning">
+            <WarningAlt aria-hidden />
+            {warning}
+          </p>
+        )}
         <p className="train-row__error" role="alert">
           {messages[state]}
         </p>
@@ -131,6 +162,7 @@ function TrainRow({ train, search, deletedIds, onSaved }: RowProps) {
         kind="tertiary"
         size="sm"
         aria-disabled={state === 'saving'}
+        aria-describedby={warning && warningId}
         onClick={() => (savedId ? openJourney(savedId) : save())}
       >
         {savedId ? 'Show route' : state === 'saving' ? 'Saving…' : 'Save'}

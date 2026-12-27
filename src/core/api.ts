@@ -36,6 +36,11 @@ export interface TrainSearchResult {
   timetables: SearchedTimetable[];
 }
 
+/** The stops of the trains of a search where our data has no railway. A train that stops at one of them has no route. */
+export interface StopsWithoutTrack {
+  stationIds: string[];
+}
+
 export interface FoundTrain {
   id: string;
   /** Only the part between the two stations. */

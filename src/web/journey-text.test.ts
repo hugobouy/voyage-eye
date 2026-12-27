@@ -45,22 +45,37 @@ it('gives the calendar date here, not in UTC', () => {
 });
 
 it('gives times as clocks at the stations show them', () => {
-  const run = (departure: string, arrival: string) => {
-    const journey = journeyThrough('Paris', 'London');
-    const [first, last] = journey.calls;
-    return {
-      ...journey,
-      calls:
-        first && last
-          ? [
-              { ...first, departure },
-              { ...last, arrival },
-            ]
-          : [],
-    };
-  };
-  expect(describeTimes(run('2026-12-17T08:42:00+01:00', '2026-12-17T10:00:00+00:00'))).toBe('08:42 – 10:00');
-  expect(describeTimes(run('2026-12-17T21:52:00+01:00', '2026-12-18T07:05:00+01:00'))).toBe(
+  expect(describeTimes(run('Europe/Paris', '2026-12-17T10:52:00+01:00', '2026-12-17T12:14:00+01:00'))).toBe(
+    '10:52 – 12:14',
+  );
+  expect(describeTimes(run('Europe/Paris', '2026-12-17T21:52:00+01:00', '2026-12-18T07:05:00+01:00'))).toBe(
     '21:52 – 07:05 the next day',
   );
 });
+
+it('says that times are local when the clocks at both ends differ', () => {
+  const times = (timeZone: string, departure: string, arrival: string) =>
+    describeTimes(run(timeZone, departure, arrival));
+  expect(times('Europe/London', '2026-12-17T08:42:00+01:00', '2026-12-17T10:00:00+00:00')).toBe(
+    '08:42 – 10:00 (local times)',
+  );
+  expect(times('Europe/Lisbon', '2026-12-18T00:10:00+01:00', '2026-12-17T23:40:00+00:00')).toBe(
+    '00:10 – 23:40 the day before (local times)',
+  );
+  // Another name, but the same time as in Paris. Also on the night when the clocks change during the journey.
+  expect(times('Europe/Rome', '2026-10-24T21:00:00+02:00', '2026-10-25T06:00:00+01:00')).toBe(
+    '21:00 – 06:00 the next day',
+  );
+});
+
+/** A train from Paris to a station in the given time zone. */
+function run(timeZone: string, departure: string, arrival: string): Journey {
+  const station = { id: 'a', name: 'A', position: [2, 48] as [number, number], timeZone: 'Europe/Paris' };
+  return {
+    ...journeyThrough(),
+    calls: [
+      { station, departure },
+      { station: { ...station, id: 'b', timeZone }, arrival },
+    ],
+  };
+}

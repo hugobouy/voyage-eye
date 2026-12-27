@@ -8,7 +8,7 @@ import {
   type ViaPoint,
 } from '../../core/path.ts';
 import { isBackwards, nodeAt, type RailNetwork, trackOf } from './network.ts';
-import { type FoundRuns, findRuns, nodesNear } from './search.ts';
+import { type FoundRuns, findRuns, nodesNear, turningNodesNear } from './search.ts';
 
 interface Point {
   ref: PathPointRef;
@@ -30,7 +30,7 @@ export function createRailPathFinder(network: RailNetwork): RailPathFinder {
       const waypoints = points.map(({ ref, position }) => {
         const area = nodesNear(network, position);
         if (area.size === 0) throw new PathNotFoundError({ reason: 'no-track', point: ref });
-        return { area, canReverse: ref.kind === 'call' };
+        return { area, ...(ref.kind === 'call' && { turningArea: turningNodesNear(network, position) }) };
       });
 
       const result = findRuns(network, waypoints);

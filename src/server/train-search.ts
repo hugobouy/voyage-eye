@@ -87,7 +87,9 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
       );
       const departure = ({ journey }: FoundTrain) => Date.parse(journey.calls[0]?.departure ?? '');
       return {
-        trains: withoutRepeats(results.flatMap(({ trains }) => trains)).sort((a, b) => departure(a) - departure(b)),
+        trains: withoutUnnumbered(withoutRepeats(results.flatMap(({ trains }) => trains))).sort(
+          (a, b) => departure(a) - departure(b),
+        ),
         timetables: results.map(({ source: { name, credit }, snapshotDate }) => ({
           name,
           credit,
@@ -139,6 +141,22 @@ function withoutRepeats(trains: FoundTrain[]): FoundTrain[] {
     seen.add(key);
     return true;
   });
+}
+
+/**
+ * Trenitalia's trains in France are in two timetables, and one of them has no train numbers. A train without a number
+ * is left out when the same operator has one with a number that leaves and arrives at the same stations and minutes.
+ * Stops in between are not compared: one of the timetables also lists stops where nobody gets on or off.
+ */
+function withoutUnnumbered(trains: FoundTrain[]): FoundTrain[] {
+  const hasNumber = ({ journey }: FoundTrain) => /\d/.test(journey.serviceName);
+  const keyOf = ({ journey: { operator, calls } }: FoundTrain) => {
+    const [first, last] = [calls[0], calls.at(-1)];
+    const minutes = [first?.departure, last?.arrival].map((time) => time?.slice(0, 'YYYY-MM-DDThh:mm'.length));
+    return JSON.stringify([operator, first?.station.id, last?.station.id, ...minutes]);
+  };
+  const numbered = new Set(trains.filter(hasNumber).map(keyOf));
+  return trains.filter((train) => hasNumber(train) || !train.journey.operator || !numbered.has(keyOf(train)));
 }
 
 function toCall({ arrival, departure }: TimetableCall, station: StationRef): Call {

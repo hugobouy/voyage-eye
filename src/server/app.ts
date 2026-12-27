@@ -1,10 +1,10 @@
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import type { ApiError, ApiErrorCode } from '../core/api.ts';
+import type { ApiError, ApiErrorCode, StopsWithoutTrack } from '../core/api.ts';
 import type { Mode } from '../core/journey.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
-import { RailNetworkUnavailableError } from './lazy-path-finder.ts';
+import { type LazyRailPathFinder, RailNetworkUnavailableError } from './lazy-path-finder.ts';
 import {
   InvalidRequestError,
   parseMode,
@@ -34,7 +34,7 @@ interface Services {
   stations: StationDirectory;
   journeys: JourneyStore;
   /** How to find the line of a journey, for each type of transport. */
-  paths: Record<Mode, PathFinder>;
+  paths: Record<Mode, PathFinder> & { rail: LazyRailPathFinder };
   trains: TrainSearch;
 }
 
@@ -56,6 +56,17 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   });
 
   app.get('/api/trains', async (c) => c.json(await trains.search(parseTrainQuery(c.req.query()))));
+
+  // Apart from the search, which must not wait for the rail network.
+  app.get('/api/trains/stops-without-track', async (c) => {
+    const { trains: found } = await trains.search(parseTrainQuery(c.req.query()));
+    const stops = new Map(found.flatMap(({ journey }) => journey.calls.map(({ station }) => [station.id, station])));
+    const stationIds: string[] = [];
+    for (const { id, position } of stops.values()) {
+      if (!(await paths.rail.hasTrackNear(position))) stationIds.push(id);
+    }
+    return c.json<StopsWithoutTrack>({ stationIds });
+  });
 
   app.get('/api/journeys', (c) => c.json({ journeys: journeys.list() }));
 
