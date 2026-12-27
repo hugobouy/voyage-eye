@@ -31,7 +31,11 @@ export run in the browser, so a hosted server would not have to encode video. Ho
 on users, storage and limits; none of that is planned now.
 
 A new country adds a provider. A new mode (bus, ferry, plane) adds a `modes/*` module with
-its own path finder. Neither should require changes to `scene` or `export`.
+its own path finder. Neither should require changes to `export`. The `scene` only learns two things about a mode: its icon,
+and whether the line is indicative (dashed).
+
+Planned: ferry and bus first, one mode per journey (roadmap, phase 2), then journeys with several legs (phase 3). Build the
+first so that the mode and "indicative" can later belong to a leg instead of the whole journey.
 
 ## Common model
 
