@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["src/**", "scripts/**", "*.json", "*.ts"] },
+  "files": { "includes": ["**", "!**/*.md"] },
   "formatter": { "indentStyle": "space", "lineWidth": 120 },
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "overrides": [
@@ -28,7 +28,12 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
-                "patterns": [{ "group": ["**/web/**"], "message": "server never depends on web (D4)." }]
+                "patterns": [
+                  {
+                    "group": ["**/web/**", "**/experiments/**"],
+                    "message": "server never depends on web (D4) or on experiments."
+                  }
+                ]
               }
             }
           }
@@ -43,7 +48,12 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
-                "patterns": [{ "group": ["**/server/**"], "message": "web talks to server only over HTTP (D4)." }]
+                "patterns": [
+                  {
+                    "group": ["**/server/**", "**/experiments/**"],
+                    "message": "web talks to server only over HTTP (D4), and never uses experiments."
+                  }
+                ]
               }
             }
           }

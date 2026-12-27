@@ -10,17 +10,19 @@
   "scripts": {
     "dev": "concurrently --kill-others --names server,web npm:dev:server npm:dev:web",
     "dev:server": "node --watch src/server/main.ts",
-    "dev:web": "vite",
-    "build": "vite build",
+    "dev:web": "vite src/web",
+    "build": "vite build src/web",
     "lint": "biome check --error-on-warnings",
     "format": "biome check --write",
     "types": "tsc --build",
-    "test": "vitest run",
+    "test": "vitest run --dir src",
     "check": "npm run lint && npm run types && npm test && npm run build"
   },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
     "hono": "^5.0.6",
+    "maplibre-gl": "^6.23.1",
+    "mediabunny": "^1.66.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

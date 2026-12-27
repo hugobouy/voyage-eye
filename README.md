@@ -17,4 +17,19 @@ tracks, and export a 3840×2160, 60 fps clip for your travel video.
 
 To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open http://127.0.0.1:5173.
 
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `src/core` | The common model: journeys, stops, paths. No trains, feeds or interface |
+| `src/server` | The local API |
+| `src/web` | The interface, in the browser |
+| `experiments` | Small tests that answer one question. Not part of the app |
+| `scripts` | Saving the timetables every day |
+| `docs` | Decisions, plans, sources and design |
+| `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
+
+[Architecture](docs/architecture.md) lists the modules still to come. A folder's own configuration sits inside it; the
+root keeps only what applies to the whole project.
+
 First scope: trains in France, Italy, Spain and Great Britain. Runs locally.

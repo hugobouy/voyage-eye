@@ -1,0 +1,8 @@
+{
+  "extends": "../../src/web/tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "tsBuildInfoFile": "../../node_modules/.cache/tsc/export-4k.tsbuildinfo"
+  },
+  "include": ["."]
+}

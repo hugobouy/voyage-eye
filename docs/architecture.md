@@ -97,10 +97,12 @@ The user corrects a wrong path with via points.
 
 1. Fix the project: journey, path, style, duration, size.
 2. For each frame, compute the scene from the frame number alone.
-3. Draw the map at 3840×2160, wait until all its tiles are loaded, then draw overlays.
+3. Draw the map at 3840×2160, wait until all its tiles are loaded, redraw it twice so that labels settle, then draw
+   overlays.
 4. Encode as H.264 MP4, BT.709, 60 fps, 53–68 Mbps.
 
 Preview and export share the same scene code, so what is previewed is what is exported.
+The [4K export test](../experiments/export-4k/README.md) proved these steps and lists the traps.
 
 ## Development environment
 

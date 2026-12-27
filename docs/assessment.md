@@ -61,9 +61,8 @@ Measured on this Mac (M1 Pro, Chromium 156), in the browser:
 | HEVC encoding, hardware | 50 fps |
 | MapLibre map, camera moved on each frame | median 3 ms, 95th percentile 9.5 ms |
 
-These are separate, short tests on simple content. The map figure does not include all GPU
-work, so the full pipeline will be slower. At about 49 fps, a 30-second clip (1,800 frames)
-needs at least 37 seconds. Export runs frame by frame, so a slow machine makes export
+These were separate, short tests. The [full pipeline](../experiments/export-4k/README.md) was then measured at
+54 fps: a 30-second clip (1,800 frames) takes 33 seconds. Export runs frame by frame, so a slow machine makes export
 longer, never choppy.
 
 YouTube recommends MP4, H.264 and BT.709, at
