@@ -20,7 +20,7 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 ## Phase 1: First video (France)
 
 - [x] Project setup: modules, tests, automatic checks
-- [ ] Short test of 4K 60 fps export in the browser, before building on it
+- [x] Short test of 4K 60 fps export in the browser, before building on it
 - [ ] Path finder in TypeScript, tested on the reference routes
 - [ ] Manual journey entry
 - [ ] Route on the map, with via points to correct it

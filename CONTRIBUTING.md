@@ -31,6 +31,30 @@
 
 Example: `feat(providers): read Eurostar GTFS`
 
+## Tests
+
+The aim is to notice when something that worked stops working, with few tests that are quick to run.
+
+1. **A bug fix starts with a test that fails.** It stays, so the bug cannot come back unnoticed.
+2. **New behaviour comes with a test** of what it does, not of how it is written. Skip trivial code and plain layout.
+   There is no coverage target.
+3. **`npm run check` stays fast and offline:** under a minute, with no network, downloaded data or graphics card.
+   Fixtures are tiny and hand-written.
+4. **Never weaken a test to make it pass.** If the expected result really changed, say why in the pull request.
+
+| Area | What must keep working | Where |
+|---|---|---|
+| Providers | A tiny feed gives the right journey. One case per known trap: past midnight, time zones, split trains | `check` |
+| Path finder | Junctions, sharp turns, reversals and via points on a tiny hand-made network | `check` |
+| Path finder | The [reference journeys](docs/reference-journeys.md) keep their line and length | Local, needs `data/` |
+| Server | Each endpoint: one normal answer and one error | `check` |
+| Scene | Camera, line and texts for given frame numbers, as plain values | `check` |
+| Export | Same frame, same pixels in any order; right size, frame count and timing | Local, needs a graphics card |
+| Interface | One browser test of the main path: enter a journey, see its route, start the export | `check`, once that path exists |
+
+Each test arrives with the code it protects. Run the local ones when you change that area or update MapLibre or
+Mediabunny, and give the result in the pull request. Before a release, run all of them and watch one exported video.
+
 ## Before a pull request
 
 - Checks and tests pass, or the description says what does not and why.

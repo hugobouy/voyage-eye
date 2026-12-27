@@ -33,6 +33,7 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Carbon for the interface (was P4) | 2026-12-27 |
 | MapLibre, WebCodecs and Mediabunny for the map and video (was P5) | 2026-12-27 |
 | D8. Publish a small ready-made rail network file, under ODbL with OpenStreetMap credit. Timetables are still downloaded by each user from the operators, never redistributed (replaces P8) | 2026-12-27 |
+| Few, fast tests that arrive with the code they protect; heavier checks run locally (was P10). See `CONTRIBUTING.md` | 2026-12-27 |
 
 ## Open
 

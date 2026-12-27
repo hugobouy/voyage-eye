@@ -3,7 +3,8 @@
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
 **Updated:** 2026-12-27. **Phase:** 0 is done, 1 (first video, France) in progress.
-The project is set up; the page only shows whether the local server answers. All proposals are accepted: see [decisions](decisions.md).
+The project is set up; the page only shows whether the local server answers. All proposals are accepted:
+see [decisions](decisions.md).
 
 ## Done
 
@@ -15,9 +16,11 @@ The project is set up; the page only shows whether the local server answers. All
 - All four routes computed locally with OpenRailRouting; they follow the expected lines.
 - Prototype of our own path finder, without Java: same routes as OpenRailRouting on all four trains.
 - Italo file read: usable, with traps listed in the reference journeys.
+- 4K 60 fps export tested in the browser: 54 fps, repeatable frames, valid file, right colours on YouTube.
+  Findings and open points are in [the experiment](../experiments/export-4k/README.md).
 - TypeScript project: `core` (journey types), `server` (health endpoint) and `web` (one plain page). `npm run check`
   runs lint, types, tests and build, and also enforces the module boundaries. The GitHub workflow runs the same
-  command; look at its first result on the pull request. Carbon, MapLibre and Mediabunny are not installed yet.
+  command. Carbon is not installed yet; MapLibre and Mediabunny are, for the experiment.
 
 ## Next, in order
 
@@ -25,8 +28,8 @@ Phase 1, following the [roadmap](roadmap.md). One pull request each.
 
 | # | Task | Notes |
 |---|---|---|
-| 1 | Test 4K 60 fps export in the browser (MapLibre, WebCodecs, Mediabunny) | Main risk left: never tried on this Mac |
-| 2 | Port the path finder to TypeScript, with tests | Start from the prototype below |
+| 1 | Port the path finder to TypeScript, with tests | Start from the prototype below. Goes in `src/modes/rail` |
+| 2 | Manual journey entry | First real screen: install Carbon |
 
 Also check that the daily job has saved copies since 27 December: `scripts/daily-snapshot.sh status`.
 Until then it has not been seen saving a new day by itself.

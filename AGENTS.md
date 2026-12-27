@@ -10,7 +10,7 @@ other transport modes later.
 |---|---|
 | Anything | `docs/status.md` (where we are, what is next), `docs/roadmap.md` (phases), `docs/decisions.md` (Proposed is not Accepted) |
 | Feeds, licences, history | `docs/data-sources.md`, `docs/reference-journeys.md` (test cases, feed traps) |
-| Branches, commits, pull requests | `CONTRIBUTING.md` |
+| Branches, commits, tests, pull requests | `CONTRIBUTING.md` |
 | Modules, domain model, export | `docs/architecture.md` |
 | UI or video look | `docs/design.md` |
 
@@ -35,6 +35,10 @@ other transport modes later.
 10. **Keep it simple.** Prefer the plain solution a new contributor can follow. Add complexity only for
     a problem we have actually met.
 
+11. **Keep folders clear.** App code goes in its module in `src`, one-off tests in `experiments`, configuration next to
+    the code it configures. Do not add files to the root unless a tool requires it. Update the folder table in
+    `README.md` when a folder is added.
+
 ## Delegation
 
 The owner asks for subagents to be used by default, so that the main conversation stays short
@@ -56,6 +60,7 @@ and keeps the overview.
 ## Commands
 
 - `npm run dev` starts the API and the page, on http://127.0.0.1:5173.
+- `npx vite experiments/export-4k` starts the 4K export test, on http://127.0.0.1:5174.
 - `npm run check` runs every check: lint, types, tests, build. `npm run format` fixes formatting.
 - `node scripts/snapshot.mjs [source-id ...]` saves the current timetables to `data/snapshots`.
   Sources are listed in `scripts/sources.json`. `--missing` skips those already fetched today.
