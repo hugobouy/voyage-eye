@@ -23,9 +23,9 @@ To add a country: find its NAP, take GTFS if it exists, otherwise NeTEx.
 | Spain | Ouigo España, on the [Spanish NAP](https://nap.transportes.gob.es/licencia-datos) | GTFS | Ministry open data licence | Commercial use allowed. NAP downloads appear to need a free API key |
 | Spain | Iryo | None found | – | Manual entry |
 | Italy | [Trenitalia, on the Italian NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Dataset/1077621) | NeTEx | Marked "No licence – No contract" | See below |
-| Italy | [Italo, on the Italian NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Asset/1814124) | NeTEx | Marked "No licence – No contract" | Downloaded, not read yet |
+| Italy | [Italo, on the Italian NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Asset/1814124) | NeTEx | Marked "No licence – No contract" | Read, usable. See below |
 | Italy | [Trenord](https://www.dati.lombardia.it/) | GTFS | CC BY 4.0 | Regional trains in Lombardy |
-| Great Britain | [Network Rail open data](https://www.networkrail.co.uk/who-we-are/transparency-and-ethics/transparency/open-data-feeds/network-rail-infrastructure-limited-data-feeds-licence/) | CIF or JSON schedule | Open Government Licence | Commercial use allowed. Needs a free account. Not opened yet |
+| Great Britain | [Network Rail open data](https://www.networkrail.co.uk/who-we-are/transparency-and-ethics/transparency/open-data-feeds/network-rail-infrastructure-limited-data-feeds-licence/) | CIF or JSON schedule | Open Government Licence | Commercial use allowed. Get it from the Rail Data Marketplace, see below. Not opened yet |
 
 ### Italy, open points
 
@@ -38,6 +38,18 @@ To add a country: find its NAP, take GTFS if it exists, otherwise NeTEx.
   listed as free for commercial use too.)
 - **Avoid:** the unofficial ViaggiaTreno endpoints. No published terms found, and they
   refused our request.
+
+- **Italo file, read 2026-12-27.** Published 26 December, valid to 12 June 2027. 253 train numbers,
+  66 stops, all with coordinates, about 190 to 240 trains a day. It falls to about 110 a day from
+  April, probably because later dates are not all published yet. Traps are listed in
+  [reference journeys](reference-journeys.md).
+
+### Great Britain: where to get the schedule
+
+Checked 2026-12-27. Network Rail's own site is limited to 1,000 users and refuses new accounts. The same
+organisation publishes [NWR Schedule](https://raildata.org.uk/dataProduct/P-dbd92416-2f09-4f72-ad42-d53bbfec50f3/overview)
+on the Rail Data Marketplace: a file updated nightly, under the Open Government Licence v3. Individuals can
+register; requests are reviewed in 1 to 2 working days. The file format has not been checked.
 
 ### Great Britain: not using gb-transit
 
@@ -83,8 +95,9 @@ OpenFreeMap allows small offline downloads (up to 3,000 tiles and 50 MB each), n
 ## What the licences ask of us
 
 - **ODbL (SNCF, OpenStreetMap, Trainline).** A video is a "produced work": it needs credit
-  but does not itself become ODbL. Publishing a merged *database* would trigger
-  share-alike, so we do not distribute one. Each user downloads their own data.
+  but does not itself become ODbL. Publishing a *database* triggers share-alike:
+  the ready-made rail network file (D8) must therefore be published under ODbL, contain only
+  OpenStreetMap data, and credit it. Each user downloads the timetables themselves.
 - **OpenStreetMap in video.** [The guideline](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines)
   lets credit go in the description if the map is not the focus. Our clip *is* a map, so put
   a small credit in the picture by default.

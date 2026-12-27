@@ -10,7 +10,7 @@ tracks, and export a 3840×2160, 60 fps clip for your travel video.
 - [Assessment](docs/assessment.md): what is feasible, and the main risks
 - [Roadmap](docs/roadmap.md): phases and current status
 - [Data sources](docs/data-sources.md): feeds, coverage, licences
-- [Architecture](docs/architecture.md): proposed structure and stack
+- [Architecture](docs/architecture.md): structure and stack
 - [Design](docs/design.md): proposed design system and rules
 - [Decisions](docs/decisions.md): what is decided and what is still open
 - [Contributing](CONTRIBUTING.md): branches, commits, pull requests

@@ -10,7 +10,7 @@ not matter (D2).
 | Eurostar 9013, Paris Nord – London St Pancras | 2026-12-17 | 08:42 – 10:00 | Archive copy of 2026-12-04 | Arrival yes. Departure outdated: the file says 08:32, the train left at 08:42 |
 | TGV INOUI 8805, Paris Montparnasse – Angers Saint-Laud | 2026-12-11 | 10:52 – 12:14 | Archive copy of 2026-08-03 | Exact |
 | Frecciarossa 9544, Florence SMN – Milan Centrale | 2026-10-01 | 16:55 – 18:55 | Archive copy of 2026-05-27 | Same stops. Arrival 18:50, not 18:55 |
-| Avanti West Coast, London Euston – Chester via Stafford and Crewe | 2026-12-17 | 11:02 – 13:06 | Not checked: needs a Network Rail account | – |
+| Avanti West Coast, London Euston – Chester via Stafford and Crewe | 2026-12-17 | 11:02 – 13:06 | Not checked: set aside, needs an account (D3) | – |
 
 **Eurostar shows why daily copies matter.** The train left at 08:42 (confirmed by a passenger). The
 archive copy from 4 December says 08:32 for that day, so it was out of date. The feed saved on
@@ -18,10 +18,26 @@ archive copy from 4 December says 08:32 for that day, so it was out of date. The
 
 ## Routes
 
-| Train | Status |
-|---|---|
-| TGV 8805 | Public demo: 303 km, 78 min, against 82 min in the timetable. Path not yet checked on a map |
-| The other three | Not computed. The demo refused our script (403), so this waits for our own router |
+Computed 2026-12-27 with OpenRailRouting on this machine, from OpenStreetMap data of 26 December.
+Each path was measured against stations it must pass (within 300 m) and stations on wrong
+alternative lines (at least 1 km away).
+
+| Train | Distance | Router / timetable | Path | Check |
+|---|---|---|---|---|
+| Eurostar 9013 | 491 km | 132 / 138 min | LGV Nord, Lille, Channel Tunnel, High Speed 1 | Pass |
+| TGV 8805 | 303 km | 78 / 82 min | LGV Atlantique, Le Mans bypass, Sablé link, Angers | Pass |
+| Frecciarossa 9544 | 306 km | 82 / 115 min, stops included | High-speed lines through Bologna and Reggio Emilia AV | Pass |
+| Avanti Euston – Chester | 288 km | 121 / 124 min | Trent Valley, Stafford, Crewe | Pass, but the stop list is incomplete |
+
+Router times leave out stops, acceleration and braking: use them to compare paths, not as train times.
+
+Not proven: that TGV 8805 took the Le Mans bypass (forced through Le Mans it needs 84 min, more than the
+timetable allows), the Avanti path between known stops, and the platform used anywhere.
+
+**Our own path finder gives the same routes.** Tested 2026-12-27 on the same map data: distances within
+0.1 km, never more than about 140 m from the OpenRailRouting path, no false reversals, under 0.2 s per route.
+It treats a station as any track nearby, because station coordinates do not identify a track: at Crewe,
+using the nearest one had forced two false reversals.
 
 ## Traps found in the feeds
 
@@ -32,4 +48,12 @@ archive copy from 4 December says 08:32 for that day, so it was out of date. The
 - **Trenitalia:** the May file puts Napoli Afragola at 10.1, 40.1. Check coordinates on import.
 - **Trenitalia:** about 400 to 500 MB of XML once unpacked, with several records on one line.
   Parse it as a stream, with a real XML parser.
+- **Renfe international:** the server sometimes re-zips the same timetable, so our snapshots can hold
+  two files with identical contents. Harmless.
+- **Italo:** stops are often stored out of order. Sort them by the `order` attribute.
+- **Italo:** connecting coaches are marked `rail`. Seven stops have "BUS" in their name (Cortina,
+  Sorrento, Treviso and others): never draw those legs on railway tracks.
+- **Italo:** the public number is buried in names like `1063_9959_#7`. About 40% of entries carry two
+  numbers, so search must match either one.
+- **Italo:** Sorrento is at 40.61, 15.30, almost 80 km too far east. Check coordinates on import.
 - **All:** passengers often travel only part of a train's route. Search by any pair of stops.

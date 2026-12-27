@@ -32,6 +32,8 @@ other transport modes later.
    no wall clock, no `Math.random()`, no CSS animation in the video scene.
 8. **Attribution is a feature.** Exports always come with the credits their sources require.
 9. **Respect services.** Do not scrape, work around blocks, or depend on demo servers.
+10. **Keep it simple.** Prefer the plain solution a new contributor can follow. Add complexity only for
+    a problem we have actually met.
 
 ## Delegation
 
@@ -54,7 +56,8 @@ and keeps the overview.
 ## Commands
 
 - `node scripts/snapshot.mjs [source-id ...]` saves the current timetables to `data/snapshots`.
-  Sources are listed in `scripts/sources.json`.
+  Sources are listed in `scripts/sources.json`. `--missing` skips those already fetched today.
+- `scripts/daily-snapshot.sh install | uninstall | status` manages the daily background job (macOS).
 
 ## Keeping docs useful
 
