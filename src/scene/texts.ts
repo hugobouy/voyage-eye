@@ -15,7 +15,7 @@ export const dateText = (serviceDate: string): string => dateFormat.format(new D
 
 export const distanceText = (metres: number): string => `${numberFormat.format(metres / 1000)} km`;
 
-/** The name of the train, then its operator unless the name already says it. */
+/** The name of the train, ferry or bus, then its operator unless the name already says it. */
 export function trainTexts({ serviceName, operator }: Journey): string[] {
   if (!operator || serviceName.toLowerCase().includes(operator.toLowerCase())) return [serviceName];
   return [serviceName, operator];

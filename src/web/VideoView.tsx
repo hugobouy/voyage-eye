@@ -19,7 +19,7 @@ function VideoContent({ journey }: { journey: SavedJourney }) {
   return (
     <>
       <Column sm={4} md={8} lg={16} className="page-section">
-        <RouteStatus status={status} calls={journey.calls} distance={route.path?.distance} onRetry={retry} />
+        <RouteStatus status={status} journey={journey} path={route.path} onRetry={retry} />
       </Column>
       {route.path && <VideoEditor journey={journey} path={route.path} />}
     </>

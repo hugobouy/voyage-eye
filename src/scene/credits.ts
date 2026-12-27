@@ -1,3 +1,4 @@
+import { isPort } from '../core/station-list.ts';
 import type { VideoProject } from './project.ts';
 import { dateText, distanceText, trainTexts } from './texts.ts';
 
@@ -6,11 +7,15 @@ export function credits({ journey, path, from, to }: VideoProject): string {
   const { credit, snapshotDate } = journey.provenance;
   return [
     `${from} to ${to}, ${dateText(journey.serviceDate)}, ${trainTexts(journey).join(', ')}`,
-    `The route shown (${distanceText(path.distance)}) is the most likely line. It was calculated, and is not a record of where the train ran.`,
+    path.isIndicative
+      ? `The dashed line (about ${distanceText(path.distance)}) is only indicative. It joins the stops, and is not the real route.`
+      : `The route shown (${distanceText(path.distance)}) is the most likely line. It was calculated, and is not a record of where the train ran.`,
     '',
     'Map data: © OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/copyright',
     'Map: OpenFreeMap, https://openfreemap.org, © OpenMapTiles, https://openmaptiles.org. Design CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, colours changed.',
-    'Stations: Trainline, ODbL, https://github.com/trainline-eu/stations',
+    ...(journey.calls.every(({ station }) => isPort(station))
+      ? []
+      : ['Stations: Trainline, ODbL, https://github.com/trainline-eu/stations']),
     ...(credit ? [`Timetable: ${credit}${snapshotDate ? `, saved on ${dateText(snapshotDate)}` : ''}`] : []),
   ].join('\n');
 }

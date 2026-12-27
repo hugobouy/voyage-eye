@@ -13,6 +13,7 @@ import {
   stationLabel,
   updateStation,
 } from './journey-form.ts';
+import { MODE_TEXTS } from './mode-text.ts';
 import { StationField } from './StationField.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
@@ -26,6 +27,7 @@ interface Props {
 export function StationList({ form, errors, onChange }: Props) {
   const [announcement, setAnnouncement] = useState('');
   const focusAfterRender = useFocusAfterRender();
+  const texts = MODE_TEXTS[form.mode];
   const lastIndex = form.stations.length - 1;
 
   function add() {
@@ -47,20 +49,18 @@ export function StationList({ form, errors, onChange }: Props) {
   function remove(index: number) {
     const remaining = removeStop(form, index);
     onChange(() => remaining);
-    setAnnouncement(`${stationLabel(form, index)} removed.`);
+    setAnnouncement(`${stationLabel(form, index, form.mode)} removed.`);
     const isStillAStop = index < remaining.stations.length - 1;
     const following = remaining.stations[index];
     focusAfterRender(isStillAStop && following ? removeButtonId(following.key) : ADD_BUTTON_ID);
   }
 
   return (
-    <FormGroup legendText="Stations">
+    <FormGroup legendText={texts.places}>
       <Stack gap={6}>
-        <p className="helper-text">
-          In travel order. Adding the stops in between helps to draw the right line on the map. No times are needed.
-        </p>
+        <p className="helper-text">{texts.placesHelp}</p>
         {form.stations.map((entry, index) => {
-          const label = stationLabel(form, index);
+          const label = stationLabel(form, index, form.mode);
           const isStop = index > 0 && index < lastIndex;
           return (
             <div key={entry.key}>
@@ -72,6 +72,7 @@ export function StationList({ form, errors, onChange }: Props) {
               <div className="station-row">
                 <div className="station-row__field">
                   <StationField
+                    mode={form.mode}
                     entry={entry}
                     label={label}
                     error={errors[entry.key]}

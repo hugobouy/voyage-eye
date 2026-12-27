@@ -5,6 +5,7 @@ import type { SavedJourney } from '../core/api.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
 import { describeProvenance, describeRoute, describeStops, formatDate } from './journey-text.ts';
+import { MODE_TEXTS } from './mode-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import type { JourneysState } from './use-journeys.ts';
 import { openJourney } from './use-open-journey.ts';
@@ -115,7 +116,9 @@ function JourneySummary({ journey }: { journey: SavedJourney }) {
   return (
     <>
       <h3 className="journey-heading">{trainTexts(journey).join(', ')}</h3>
-      <p className="journey-line">{formatDate(journey.serviceDate)}</p>
+      <p className="journey-line">
+        {MODE_TEXTS[journey.mode].label}, {formatDate(journey.serviceDate)}
+      </p>
       <p className="journey-line">{describeRoute(journey)}</p>
       <p className="journey-line">{describeStops(journey)}</p>
       <p className="helper-text">{describeProvenance(journey.provenance)}</p>

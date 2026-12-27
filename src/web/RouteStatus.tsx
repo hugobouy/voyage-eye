@@ -1,7 +1,8 @@
 import { Button, InlineLoading, InlineNotification, Stack } from '@carbon/react';
 import { useEffect, useState } from 'react';
-import type { Call } from '../core/journey.ts';
-import { failureMessage, failureTitle, formatDistance } from './route-text.ts';
+import type { Journey } from '../core/journey.ts';
+import type { Path } from '../core/path.ts';
+import { describeDistance, failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import type { RouteStatus as Status } from './use-route.ts';
 
@@ -11,19 +12,18 @@ const STATUS_ID = 'route-status';
 
 interface Props {
   status: Status;
-  calls: Call[];
-  /** Metres. */
-  distance: number | undefined;
+  journey: Journey;
+  path: Path | null;
   onRetry: () => void;
 }
 
-export function RouteStatus({ status, calls, distance, onRetry }: Props) {
+export function RouteStatus({ status, journey, path, onRetry }: Props) {
   const focusAfterRender = useFocusAfterRender();
-  const isSlow = useIsSlow(status.kind === 'finding');
+  const isSlow = useIsSlow(status.kind === 'finding' && journey.mode === 'rail');
   const findingText = isSlow
     ? 'Finding the route… The first one takes several seconds, while the rail network is loaded.'
     : 'Finding the route…';
-  const foundText = status.kind === 'found' && distance !== undefined ? `${formatDistance(distance)} by rail` : '';
+  const foundText = status.kind === 'found' && path ? describeDistance(path) : '';
 
   return (
     <div id={STATUS_ID} tabIndex={-1} className="route-status">
@@ -32,7 +32,9 @@ export function RouteStatus({ status, calls, distance, onRetry }: Props) {
         <>
           <p className="journey-line">{foundText}</p>
           <p className="helper-text">
-            The most likely line, calculated from OpenStreetMap. It is not proof of the exact tracks the train used.
+            {path?.isIndicative
+              ? 'Indicative line, not the real route: it only joins the stops and your via points.'
+              : 'The most likely line, calculated from OpenStreetMap. It is not proof of the exact tracks the train used.'}
           </p>
         </>
       )}
@@ -43,7 +45,7 @@ export function RouteStatus({ status, calls, distance, onRetry }: Props) {
             kind="error"
             role="alert"
             title={failureTitle(status.failure)}
-            subtitle={failureMessage(status.failure, calls)}
+            subtitle={failureMessage(status.failure, journey.calls)}
             lowContrast
             hideCloseButton
           />
