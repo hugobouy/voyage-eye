@@ -1,19 +1,19 @@
 import { expect, test } from 'vitest';
+import page from '../../docs/credits.md?raw';
 import type { Leg, Provenance } from '../core/journey.ts';
-import { credits } from './credits.ts';
+import { credits, shortCredits } from './credits.ts';
+import type { VideoProject } from './project.ts';
 
-const creditsFor = (provenance: Provenance) =>
-  credits({
-    legs: [
-      {
-        leg: { mode: 'rail', serviceName: 'TGV INOUI 6607', serviceDate: '2026-12-17', calls: [], provenance },
-        path: { line: [], distance: 430_000, passes: [] },
-      },
-    ],
-    from: 'Paris',
-    to: 'Lyon',
-    look: 'atlas',
-  });
+const projectWith = (...provenances: Provenance[]): VideoProject => ({
+  legs: provenances.map((provenance) => ({
+    leg: { mode: 'rail', serviceName: 'TGV INOUI 6607', serviceDate: '2026-12-17', calls: [], provenance },
+    path: { line: [], distance: 430_000, passes: [] },
+  })),
+  from: 'Paris',
+  to: 'Lyon',
+  look: 'atlas',
+});
+const creditsFor = (provenance: Provenance) => credits(projectWith(provenance));
 
 test('credits the timetable, when the journey comes from one', () => {
   const scheduled = creditsFor({
@@ -115,4 +115,55 @@ test('lists each leg, and each source once', () => {
     'Timetable: Feed, ODbL, saved on 10 December 2026 and 11 December 2026',
   ]);
   expect(lines.filter((line) => line.startsWith('Stations'))).toHaveLength(1);
+});
+
+const byHand: Provenance = { kind: 'manual', sourceId: 'manual' };
+const fromFeed: Provenance = {
+  kind: 'scheduled',
+  sourceId: 'feed',
+  snapshotDate: '2026-12-10',
+  credit: 'Feed, ODbL, https://example.org',
+  shortCredit: 'Feed',
+};
+/** What every short text starts with. */
+const common = [
+  'Map: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright, © OpenMapTiles, https://openmaptiles.org',
+  'Full credits, and what the lines mean: https://github.com/hugobouy/voyage-eye/blob/main/docs/credits.md',
+];
+
+test('the short text has the map, a link to the full credits, then each timetable with its dates', () => {
+  expect(shortCredits(projectWith(byHand)).split('\n')).toEqual(common);
+  const later = { ...fromFeed, snapshotDate: '2026-12-11' };
+  expect(shortCredits(projectWith(fromFeed, byHand, later)).split('\n')).toEqual([
+    ...common,
+    'Timetable: Feed, saved on 10 December 2026 and 11 December 2026',
+  ]);
+});
+
+test('the short text keeps the full credit of a timetable that has no short one, as in older journeys', () => {
+  const { shortCredit: _, ...older } = fromFeed;
+  expect(shortCredits(projectWith(older)).split('\n')).toEqual([
+    ...common,
+    'Timetable: Feed, ODbL, https://example.org, saved on 10 December 2026',
+  ]);
+});
+
+// The credits of the timetables are compared in src/providers/credits.test.ts.
+test('the page of full credits has all that the full text says of the map, the stations and the lines', () => {
+  const station = { id: '1', name: 'Paris', position: [2.37, 48.84] as [number, number], timeZone: 'Europe/Paris' };
+  const project = projectWith(byHand, byHand);
+  const [solid, dashed] = project.legs.map(({ leg, path }, index) => ({
+    leg: { ...leg, calls: [{ station }] },
+    path: { ...path, isIndicative: index === 1 },
+  }));
+  if (!solid || !dashed) throw new Error('Two legs expected');
+  const lines = credits({ ...project, legs: [solid, dashed] })
+    .split('\n')
+    // The title, the two legs and the empty line are about this journey only.
+    .filter((line) => /^(Solid|Dashed|Map|Stations)/.test(line));
+  expect(lines).toHaveLength(5);
+  const parts = lines
+    .flatMap((line) => line.replace(/^[A-Z][a-z ]+: /, '').split(/, |\. (?:Design )?|\.$/))
+    .filter(Boolean);
+  for (const part of parts) expect(page).toContain(part);
 });

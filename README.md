@@ -10,6 +10,7 @@ tracks, and export a 3840×2160, 60 fps clip for your travel video.
 - [Assessment](docs/assessment.md): what is feasible, and the main risks
 - [Roadmap](docs/roadmap.md): phases and current status
 - [Data sources](docs/data-sources.md): feeds, coverage, licences
+- [Credits](docs/credits.md): the sources of the videos, for their viewers
 - [Architecture](docs/architecture.md): structure and stack
 - [Local API](docs/api.md): how the page talks to the server
 - [Design](docs/design.md): layout, design system and rules

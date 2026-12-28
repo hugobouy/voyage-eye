@@ -26,7 +26,7 @@ const MIN_SHARE = 0.1;
  * of a date, or undefined when the copy does not cover it.
  */
 export function createCopiesSource(
-  { id, name, credit }: { id: string; name: string; credit: string },
+  { id, name, credit, shortCredit }: Omit<TimetableSource, 'load'>,
   folders: string[],
   read: (copy: Copy, date: string) => Promise<TimetableTrain[] | undefined>,
 ): TimetableSource {
@@ -51,6 +51,7 @@ export function createCopiesSource(
     id,
     name,
     credit,
+    ...(shortCredit && { shortCredit }),
     async load(date) {
       const copies = copiesFor(date, await listCopies(folders.map((folder) => join(folder, id))));
       const key = [date, ...copies.map(({ file }) => file)].join('\n');

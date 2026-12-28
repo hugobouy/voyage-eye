@@ -201,5 +201,12 @@ OpenFreeMap allows small offline downloads (up to 3,000 tiles and 50 MB each), n
 - **Renfe.** Cite the source ("Origen de los datos: Renfe Operadora") and the update date.
   Do not suggest endorsement.
 
-Every export should therefore include a small on-screen credit and a ready-to-paste text for
-the YouTube description, built from the sources actually used.
+- **OpenMapTiles.** [Its licence](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md) asks for its name with a link
+  (checked 2026-12-28). It does not say that a link to another page is enough, so the short text has it too.
+- **Spanish access point.** "Powered by MITRAMS" with a link to the Ministry, and whether the data was processed (checked
+  2026-12-28).
+
+Every export therefore comes with a small credit in the picture and a text for the description of the video, built from the
+sources actually used. There are two texts, a full one and a short one that links to [the credits](credits.md), a page for viewers. Each timetable
+provider writes its own words for both. It gives no short ones when all of the full ones must stay, as for the Italian files.
+A new source must be added to that page: a test compares them.

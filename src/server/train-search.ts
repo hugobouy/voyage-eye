@@ -65,7 +65,13 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
           serviceName: train.serviceName,
           serviceDate: date,
           calls: await Promise.all(calls.map(async (call) => toCall(call, await stationOf(call.stop)))),
-          provenance: { kind: 'scheduled', sourceId: source.id, snapshotDate, credit: source.credit },
+          provenance: {
+            kind: 'scheduled',
+            sourceId: source.id,
+            snapshotDate,
+            credit: source.credit,
+            ...(source.shortCredit && { shortCredit: source.shortCredit }),
+          },
         },
       });
     }
