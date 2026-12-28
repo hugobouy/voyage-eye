@@ -32,8 +32,8 @@ corrected, and one video in one of five looks.
 
 1. **On 29 December 2026:** check that Anglesey is back on the background map, as described at the top of the
    [roadmap](roadmap.md).
-2. Copy `data/voyage-eye.sqlite` outside `data` before phase 4 changes how journeys are saved. A backup of all of `data` is better (see
-   "No backup" below), not decided.
+2. Decide on a backup of all of `data` (see "No backup" below). The saved journeys alone were copied on 28 December to
+   `~/Documents/voyage-eye-before-phase-4.sqlite`, before phase 4 changes how they are saved.
 3. Build phase 4 from its [plan](phase-4.md): each task is a pull request into the branch `phase-4`. Start with task 1.
    The branch exists on this Mac only, until it is pushed.
 4. Ask the owner in which browser the video page is very tall. Suspect: the map kept
