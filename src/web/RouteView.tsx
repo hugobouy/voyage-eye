@@ -1,4 +1,4 @@
-import { Column, InlineNotification } from '@carbon/react';
+import { Column, InlineNotification, Stack } from '@carbon/react';
 import { useEffect, useRef, useState } from 'react';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import type { SaveTarget } from './api.ts';
@@ -102,11 +102,17 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
   function finish(target: Editing, saved: SavedJourney) {
     show(saved);
     const leg = target.kind === 'change' ? saved.legs.find(({ id }) => id === target.leg.id) : saved.legs.at(-1);
-    // The user may be busy with something else by now.
-    if (openForm.current !== target || !leg) return;
+    if (!leg) return;
+    const done = target.kind === 'change' ? 'changed' : 'added';
+    // The user may be busy with something else by now, but thinks that nothing was saved.
+    if (openForm.current !== target) {
+      const text = `${leg.serviceName} was already being saved when you pressed Cancel.`;
+      setNotice({ kind: 'info', title: `Leg ${done}`, text });
+      return;
+    }
     edit(null);
     setSelectedId(leg.id);
-    setAnnouncement(`${leg.serviceName} ${target.kind === 'change' ? 'changed' : 'added'}.`);
+    setAnnouncement(`${leg.serviceName} ${done}.`);
     focusAfterRender(legHeadingId(leg.id));
   }
 
@@ -132,34 +138,36 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
   return (
     <>
       <Column sm={4} md={8} lg={5} className="page-section">
-        {notice && (
-          <InlineNotification
-            className="notification"
-            kind={notice.kind}
-            role={notice.kind === 'error' ? 'alert' : 'status'}
-            title={notice.title}
-            subtitle={notice.text}
-            lowContrast
-            onCloseButtonClick={() => {
-              setNotice(null);
-              focusAfterRender(LEGS_HEADING_ID);
+        <Stack gap={5}>
+          {notice && (
+            <InlineNotification
+              className="notification"
+              kind={notice.kind}
+              role={notice.kind === 'error' ? 'alert' : 'status'}
+              title={notice.title}
+              subtitle={notice.text}
+              lowContrast
+              onCloseButtonClick={() => {
+                setNotice(null);
+                focusAfterRender(LEGS_HEADING_ID);
+              }}
+            />
+          )}
+          <LegList
+            journey={journey}
+            legRoutes={legRoutes}
+            selectedId={selected.leg.id}
+            isLocked={editing !== null}
+            onSelect={select}
+            onAdd={() => {
+              const previous = journey.legs.at(-1);
+              if (previous) edit({ kind: 'new-leg', journeyId: journey.id, previous });
             }}
+            onEdit={editLeg}
+            onChanged={show}
+            onOutdated={refresh}
           />
-        )}
-        <LegList
-          journey={journey}
-          legRoutes={legRoutes}
-          selectedId={selected.leg.id}
-          isLocked={editing !== null}
-          onSelect={select}
-          onAdd={() => {
-            const previous = journey.legs.at(-1);
-            if (previous) edit({ kind: 'new-leg', journeyId: journey.id, previous });
-          }}
-          onEdit={editLeg}
-          onChanged={show}
-          onOutdated={refresh}
-        />
+        </Stack>
         <p role="status" className="cds--visually-hidden">
           {announcement}
         </p>

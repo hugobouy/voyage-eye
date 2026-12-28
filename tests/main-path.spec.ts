@@ -163,7 +163,7 @@ test('enter a train and its replacement bus, export them as one video', async ({
 });
 
 test('via points stay with the leg they were placed on', async ({ page }) => {
-  await replaceInternet(page);
+  const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 1', 'Bus 2');
   await page.goto(`${app.url}#journey/${journey.id}`);
   const map = page.getByRole('region', { name: 'Map of the route' });
@@ -209,6 +209,29 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
       ['Bus 3', 0],
     ]);
   });
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('says so when a leg is added although "Cancel" was pressed', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 1');
+  await page.goto(`${app.url}#journey/${journey.id}`);
+  const answer = Promise.withResolvers<void>();
+  await page.route('**/legs', async (route) => {
+    await answer.promise;
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Add a leg' }).click();
+  const form = await openForm(page);
+  await form.getByText('Bus', { exact: true }).click();
+  await form.getByRole('textbox', { name: 'Bus line' }).fill('Bus 2');
+  await enterStation(form, 'Arrival stop', 'Arras, France');
+  await form.getByRole('button', { name: 'Save leg' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  answer.resolve();
+  await expect(page.getByRole('heading', { name: '2. Bus 2' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Bus 2 was already being saved' })).toBeVisible();
+  expect(blocked, 'requests to the internet').toEqual([]);
 });
 
 /** By bus from Lille to Lens, once for each name. */

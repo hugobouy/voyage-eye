@@ -59,13 +59,13 @@ The browser test is in `tests`, and `npm run test:browser` runs it alone. It nee
 It uses the real page and server on free ports, with hand-written stations, one railway and an empty map. It never touches
 `data`, and fails if the page asks the internet for anything else. It covers what a user does up to the first
 percent of the export, then cancels: once for a train, once for a train and its replacement bus. A short case enters a ferry and
-looks at its route. It does **not** cover:
+looks at its route. Two others check that via points and a cancelled form never change a leg without a word. It does **not** cover:
 
 - a finished video file, and how the map and the video look: watch one exported video;
 - hardware encoding: the test lets Chromium encode in software, because the machine may have no graphics card, as on
   GitHub. It draws and encodes in 4K there too, at 0.6 to 5 seconds per frame, depending on
   the machine (2026-12-27);
-- the search for a train, via points, and browsers other than Chromium.
+- the search for a train, via points of a train, and browsers other than Chromium.
 
 Each test arrives with the code it protects. Run the local ones when you change that area or update MapLibre or
 Mediabunny, and give the result in the pull request. Before a release, run all of them and watch one exported video.
