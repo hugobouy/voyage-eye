@@ -324,3 +324,77 @@ $corner-large: 10px;
     padding-block: 0;
   }
 }
+
+// The route map has the colours of its look, light or dark, whatever the theme of the page. RouteMap.tsx sets them.
+.route-map {
+  --cds-background: var(--map-ground);
+  --cds-text-primary: var(--map-text);
+  --cds-text-secondary: var(--map-text);
+  --cds-icon-primary: var(--map-text);
+  // Via points, with their number.
+  --cds-interactive: var(--map-route);
+  --cds-text-on-color: var(--map-ground);
+}
+
+// Not on the map itself: its own outline is on the page.
+.route-map__canvas {
+  --cds-focus: var(--map-text);
+
+  // MapLibre's buttons are white and 29 px, and its credit is half transparent.
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+    border: 1px solid var(--map-soft-text);
+    border-radius: $corner;
+    background-color: var(--map-ground);
+    box-shadow: none;
+    overflow: hidden;
+
+    button {
+      block-size: 2.25rem;
+      inline-size: 2.25rem;
+    }
+
+    button + button {
+      border-block-start-color: var(--map-soft-text);
+    }
+
+    button:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--map-text);
+    }
+
+    // MapLibre's + and - are dark pictures. These are shapes, which take the colour of the look.
+    button .maplibregl-ctrl-icon {
+      background-color: var(--map-text);
+      background-image: none;
+      mask: linear-gradient(#000, #000) center / 14px 2px no-repeat;
+
+      // The browser would give the shape the colour of the button.
+      @media (forced-colors: active) {
+        background-color: ButtonText;
+        forced-color-adjust: none;
+      }
+    }
+
+    .maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon {
+      mask:
+        linear-gradient(#000, #000) center / 14px 2px no-repeat,
+        linear-gradient(#000, #000) center / 2px 14px no-repeat;
+    }
+  }
+
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+    background-color: var(--map-ground);
+
+    &,
+    a {
+      color: var(--map-text);
+    }
+
+    a {
+      text-decoration: underline;
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--map-text);
+    }
+  }
+}

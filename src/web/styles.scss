@@ -9,7 +9,6 @@
 @use "@carbon/react/scss/breakpoint";
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/theme";
-@use "@carbon/react/scss/themes";
 @use "@carbon/react/scss/type";
 @use "@carbon/react/scss/components/button";
 @use "@carbon/react/scss/components/checkbox";
@@ -299,9 +298,6 @@ $beside: 60rem;
 }
 
 .route-map {
-  // The background map is light, also when the page is dark. So is everything on it.
-  @include theme.theme(brand.only-colours(themes.$white));
-
   position: relative;
   flex: none;
   block-size: 65vh;

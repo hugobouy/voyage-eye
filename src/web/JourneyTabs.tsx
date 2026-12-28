@@ -113,6 +113,7 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
             <RouteTab
               journey={journey}
               legRoutes={legRoutes}
+              videoOptions={videoOptions}
               isExporting={isExporting}
               onChangeRoute={change}
               onRetry={retry}

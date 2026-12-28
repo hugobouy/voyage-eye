@@ -60,9 +60,26 @@ states.
 
 ### Map of a journey
 
-- **Selected leg:** blue and thick, with its via points. A click on the map always concerns it. The list of legs says which one it
-  is, with a bar and a pressed button.
-- **Other legs:** grey and thinner, with smaller stations, but not pale: a pale line is one being found again.
+The map has the look of the video, and the colour chosen for its route. It also shows names, roads and railways, which the video has not.
+`src/web/route-map-style.ts` draws it, with the colours of `src/scene/looks.ts`. Legs are told apart by width and pattern, never by colour
+alone, and every line has an edge in the colour of the stops:
+
+| | Colour | Drawn as |
+|---|---|---|
+| Selected leg | The route | 5 px, larger stations and names |
+| Other legs | The soft text | 3 px, smaller stations and names |
+| Line being found again, or not found | That of its leg | Hollow: two thin lines, or hollow dashes |
+| Via points | The route | A disc of 32 px with its number. Stations are small rings |
+| Railways | `rail`, neutral | 1 to 1.5 px, without an edge. The tiles have them from zoom 8 |
+
+- The via points are those of the selected leg, and a click on the map always concerns it. The list of legs says which one it is, with a
+  bar and a pressed button.
+- **Built-up areas are paler than in the video,** and so are the woods of Countryside: from close, a city fills the map, and lines and names could not
+  be read on it. This is the only difference in the ground.
+- A test checks each look with each colour of the route: names have a contrast of 4.5 with their edge, lines and railways 3 with the
+  ground. Looked at on 2026-12-28 at zooms 6, 9 and 13, over a city, a coast and mountains.
+- Changing the look changes only colours: the view, the lines and a via point being moved stay.
+- Buttons (36 px), focus and the credit of the map have the colours of the look too, whatever the theme of the page.
 - Each leg is solid or dashed as in the video. No line joins two legs, because we do not know how the traveller got across.
 - The map opens on the whole journey. "Show on the map" moves it to a leg. Otherwise it stays where the user moved it.
 - A leg without a route says so in the list, and again below "Make the video" and on the tab Video, which need all of them.
