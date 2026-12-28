@@ -100,8 +100,18 @@ function join(place: Place, visit: Place) {
   place.isChange = true;
 }
 
-/** Words that say nothing alone, and nothing at the end of a name: "Paris Gare" is not a place. */
-const INCOMPLETE = /^(gare|station|port|saint|santa|san|st|de|du|des|la|le|les|the|-|–)$/i;
+/**
+ * Words that say nothing alone, and nothing at the end of a name: "Paris Gare" or "Torino Porta" is not a place. From the
+ * names that nearby stations share in the countries we know.
+ */
+const INCOMPLETE = new Set(
+  [
+    '- – a the le la les l’ il el los las den het de du des di del della dei am an im in sur sous en aux',
+    'saint sainte st st. ste san santa santo sant sant’ bad new north south east west groß',
+    'gare station estación bahnhof s-bahnhof bussteig gleis terminal aéroport port',
+    'porta porte puerta piazza place plaza plaça via rue avenue avenida calle passeig campo ponte pont puente torre villa',
+  ].flatMap((words) => words.split(' ')),
+);
 
 /** "Paris" for "Paris Gare du Nord" and "Paris Gare de Lyon". Empty when they share nothing. */
 function sharedName(a: string, b: string): string {
@@ -112,6 +122,6 @@ function sharedName(a: string, b: string): string {
     if (word !== others[shared.length]) break;
     shared.push(word);
   }
-  while (INCOMPLETE.test(shared.at(-1) ?? '')) shared.pop();
+  while (INCOMPLETE.has((shared.at(-1) ?? '').toLowerCase())) shared.pop();
   return shared.join(' ');
 }

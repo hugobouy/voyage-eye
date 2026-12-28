@@ -123,4 +123,16 @@ describe('stopsOf', () => {
       'To (end)',
     ]);
   });
+
+  it.each([
+    ['Torino Porta Susa', 'Torino Porta Nuova', 'Torino'],
+    ['Genova Piazza Principe', 'Genova Piazza Manin', 'Genova'],
+    ['Madrid Puerta de Atocha', 'Madrid Puerta del Sol', 'Madrid'],
+    ['Barcelona Sant Andreu', 'Barcelona Sant Martí', 'Barcelona'],
+    ['Reggio di Calabria Centrale', 'Reggio di Calabria Lido', 'Reggio di Calabria'],
+    ['Den Haag HS', 'Den Haag Centraal', 'Den Haag'],
+    ['Bad Ems', 'Bad Ems West', 'Bad Ems'],
+  ])('names a change between %s and %s "%s"', (a, b, shared) => {
+    expect(stops(ride(lille, [a, nord[1]]), ride([b, lyon[1]], marseille))[1]?.name).toBe(shared);
+  });
 });
