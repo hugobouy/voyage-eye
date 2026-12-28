@@ -107,6 +107,11 @@ describe('camera on a journey of several legs', () => {
     ],
     'there and back': [pathOf([2, 48], [7, 48]), pathOf([7, 48], [2, 48])],
     'a crossing of 1,000 km': [pathOf([2, 48], [2.2, 48]), pathOf([12, 42], [12.2, 42])],
+    'two crossings of the whole map': [
+      pathOf([2.3, 48.8], [2.33, 48.83]),
+      pathOf([12.5, 41.9], [12.6, 41.95]),
+      pathOf([2.3, 48.8], [2.33, 48.83]),
+    ],
     '20 legs across the whole map': zigzag.slice(1).map((end, i) => pathOf(zigzag[i] as LngLat, end)),
   };
 
@@ -130,6 +135,11 @@ describe('camera on a journey of several legs', () => {
     // Still for the last second and a half.
     expect(views.at(-90)?.zoom).toBeCloseTo(last.zoom, 9);
     expect(views.at(-90)?.centre.x).toBeCloseTo(last.centre.x, 9);
+  });
+
+  it('starts as close as usual when the change is short', () => {
+    const trip = createTrip([pathOf([3.07, 50.63], [2.355, 48.88]), pathOf([2.373, 48.844], [4.86, 45.76])]);
+    expect(viewAt(trip, 0).zoom - finalView(trip).zoom).toBeCloseTo(2.6, 9);
   });
 });
 
