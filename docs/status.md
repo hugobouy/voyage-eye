@@ -2,8 +2,9 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 3 (several types of transport in one journey) is done: merged into `main` by the owner on
-2026-12-28. Phase 4 (public release) is next, and not planned in detail yet.
+**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is planned: see the [roadmap](roadmap.md). Only the
+[brand](brand.md) is done: logo and its files, colours, type. The new [layout](design.md) was accepted from a mockup, and none of it is built. The public release is
+now phase 5.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
 corrected, and one video in one of five looks.
@@ -31,9 +32,12 @@ corrected, and one video in one of five looks.
 
 1. **On 29 December 2026:** check that Anglesey is back on the background map, as described at the top of the
    [roadmap](roadmap.md).
-2. Set up a backup of `data` (see "No backup" below). Recommended before phase 4, not decided.
-3. Plan phase 4 with the owner, from the roadmap, then build it on a branch `phase-4` (`CONTRIBUTING.md`).
-4. Before the public release: written confirmation for the Italian data.
+2. Set up a backup of `data` (see "No backup" below). Recommended before the saved journeys are changed, not decided.
+3. Build phase 4 on a branch `phase-4` (`CONTRIBUTING.md`), in the order of the roadmap. Start with the change of the saved journeys, because
+   sorting, video options and sketches need it.
+4. Ask the owner in which browser the video page is very tall. Suspect: the map kept
+   out of sight (`src/scene/base-map.ts`), though Chrome and the engine of Safari ignore it. Firefox was not tested.
+5. Before the public release: written confirmation for the Italian data.
 
 The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Its weak points, none seen
 in practice: nothing tells the user when it fails (look at `data/snapshots/job.log`), a day is lost if the Mac is off or offline

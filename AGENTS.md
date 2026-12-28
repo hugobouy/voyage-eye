@@ -13,7 +13,7 @@ other transport modes later.
 | Branches, commits, tests, pull requests | `CONTRIBUTING.md` |
 | Modules, domain model, export | `docs/architecture.md` |
 | What the page asks the server | `docs/api.md` |
-| UI or video look | `docs/design.md` |
+| UI or video look | `docs/design.md`, `docs/brand.md` (logo, colours, type) |
 
 ## Rules
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Voyage Eye">
+  <rect width="64" height="64" rx="15" fill="#1c1a20"/>
+  <g transform="translate(6.4 6.4) scale(.8)"><path d="M11 27C15 18.500 23.200 13 33 13C39.500 13 45 15.200 49 19" fill="none" stroke="#f1f3f8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill="#f1f3f8" fill-rule="evenodd" d="M24.6 32a11.4 11.4 0 1 0 22.8 0a11.4 11.4 0 1 0 -22.8 0ZM37.37 27.78a3.19 3.19 0 1 0 6.38 0a3.19 3.19 0 1 0 -6.38 0Z"/>
+  <path d="M11.500 42.300C16.500 49.500 23.500 53 32 53C43.500 53 52 45.800 55 35.500" fill="none" stroke="#ff5b4f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="8.6" cy="38" r="4.4" fill="none" stroke="#ff5b4f" stroke-width="3.4"/>
+  <circle cx="56" cy="32" r="6" fill="#ff5b4f"/>
+  </g>
+</svg>

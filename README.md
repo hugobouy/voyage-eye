@@ -12,7 +12,8 @@ tracks, and export a 3840×2160, 60 fps clip for your travel video.
 - [Data sources](docs/data-sources.md): feeds, coverage, licences
 - [Architecture](docs/architecture.md): structure and stack
 - [Local API](docs/api.md): how the page talks to the server
-- [Design](docs/design.md): proposed design system and rules
+- [Design](docs/design.md): layout, design system and rules
+- [Brand](docs/brand.md): logo, colours and type
 - [Decisions](docs/decisions.md): what is decided and what is still open
 - [Contributing](CONTRIBUTING.md): branches, commits, pull requests
 

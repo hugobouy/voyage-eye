@@ -1,6 +1,7 @@
-# Design (proposed)
+# Design
 
-Two separate things to design: the **tool** and the **video**. They share nothing by default.
+Two things to design: the **tool** and the **video**. They share the font and, from phase 4, the looks of the map. Logo, colours and
+type of the tool are in [brand.md](brand.md).
 
 ## The tool: adopt an existing system
 
@@ -18,13 +19,31 @@ guidelines, and its default look is exactly the one associated with generated ap
 
 ### Rules
 
-1. Use the system's components and tokens. No custom colours, spacing or shadows in the UI.
-2. No gradients, glass effects, glow, emoji as icons, or decorative cards.
+1. Use Carbon's components and spacing. Colours, corners and type sizes come from [brand.md](brand.md): set them once, through the tokens of
+   Carbon where they exist, never in a single component.
+2. No gradients, glass effects, glow, emoji as icons, or decorative cards. The picture of a journey is its real route, not decoration.
 3. One primary action per screen. The map gets the space.
 4. Write plainly: "Export video", not "Create your magic journey".
 5. Design loading, empty, error and partial-data states along with the main one.
 6. Say where data comes from: "Timetable from 3 November", not just a time.
 7. Meet WCAG 2.2 AA, including keyboard use.
+
+### Layout (phase 4, not built yet)
+
+Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private).
+
+- **Top bar** on every page: logo, "What is covered", "Settings".
+- **Journeys** is the first page. Each has a sketch of its route in the colours of its look, then its name, train, date and distance.
+  Sorted by date of travel or recently added. "Add a journey" opens the forms in a panel at the side.
+- **One page for a journey:** a column on the left, the map or the preview on the right. Two tabs, Route and Video.
+- **Map look:** a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
+- **Video:** choices in the column. Position, export and credits below the preview.
+- **What is covered:** a table of countries, with the timetables that can be searched and whether routes follow the rails. It also says
+  which dates the timetables saved on this computer cover, because a new user has none of ours.
+- On a narrow window, the column comes above the map.
+
+Not drawn in the mockup, but kept: deleting a journey, moving and removing legs, the list of via points, and all loading and error
+states.
 
 ### Map of a journey
 
