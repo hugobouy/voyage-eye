@@ -1057,6 +1057,8 @@ test('names, look and sorting come back, also when the page is left at once', as
     await page.getByRole('tab', { name: 'Route' }).click();
     await page.getByRole('button', { name: 'Make the video' }).click();
     await expect(from).toHaveValue('Lille centre');
+    // Or the next step would refuse this save too, and the one after it would make "Try again" disappear.
+    await expect.poll(async () => (await readJourney(page, journey.id)).video?.from?.name).toBe('Lille centre');
     await page.unroute('**/video');
   });
 
