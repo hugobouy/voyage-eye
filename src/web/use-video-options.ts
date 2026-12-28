@@ -18,9 +18,9 @@ export async function videoOptionsSaved(id: string): Promise<void> {
 
 /**
  * The options of the video, as chosen on this page. Each change is saved, also when the user leaves right after it.
- * The first `onSaved` is kept, and can be called after the page was left.
+ * `onSaved` gets the journey as it now is on the server. The first one is kept, and can be called after the page was left.
  */
-export function useVideoOptions({ id, legs, video = {} }: SavedJourney, onSaved: () => void) {
+export function useVideoOptions({ id, legs, video = {} }: SavedJourney, onSaved: (saved: SavedJourney) => void) {
   // The page of another journey is another component, so the id never changes.
   const [options, setOptions] = useState(video);
   // The server forgets a name when that end of the journey gets another station. So does this page, or the name would be
@@ -28,18 +28,21 @@ export function useVideoOptions({ id, legs, video = {} }: SavedJourney, onSaved:
   const kept = withoutOldNames(options, legs);
   if (kept.from !== options.from || kept.to !== options.to) setOptions(kept);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'quiet' });
-  const [saver] = useState(() =>
-    createNewestSaver(options, {
-      save: (newest) => saveVideoOptions(id, newest),
+  const [saver] = useState(() => {
+    let saved: SavedJourney | undefined;
+    return createNewestSaver(options, {
+      save: async (newest) => {
+        saved = await saveVideoOptions(id, newest);
+      },
       onSettled: (error) => {
         setSaveState((current) => {
           if (error !== undefined) return { kind: 'failed', code: failureCode(error) };
           return current.kind === 'quiet' ? current : { kind: 'saved-again' };
         });
-        if (error === undefined) onSaved();
+        if (error === undefined && saved) onSaved(saved);
       },
-    }),
-  );
+    });
+  });
 
   useEffect(() => {
     window.addEventListener('pagehide', saver.flushAtOnce);

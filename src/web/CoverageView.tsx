@@ -46,7 +46,7 @@ export function CoverageView({ backLabel, onBack }: Props) {
       <Grid>
         <Column sm={4} md={8} lg={12} className="page-section">
           <Stack gap={7}>
-            <Button kind="ghost" size="md" renderIcon={ArrowLeft} onClick={onBack}>
+            <Button className="back-button" kind="ghost" size="md" renderIcon={ArrowLeft} onClick={onBack}>
               {backLabel}
             </Button>
             <Stack gap={5}>
