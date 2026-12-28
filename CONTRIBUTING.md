@@ -5,6 +5,8 @@
 - `main` always works. After the initial commit, nothing is committed to it directly.
 - One short-lived branch per task, from an up-to-date `main`: `<type>/<short-description>`,
   for example `feat/station-search` or `docs/phase-0-findings`.
+- A phase of the roadmap has its own branch, for example `phase-4`. Its tasks are merged there, after their checks and a review.
+  One final pull request then goes to `main`, and the owner merges it.
 - Merge through a pull request, using **squash merge**, then delete the branch.
   One pull request becomes one commit on `main`.
 - Keep pull requests small, about one roadmap item each.
