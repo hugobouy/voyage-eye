@@ -21,6 +21,10 @@ interface Props {
 export function VideoPreview({ canvas, preview, description, isLocked }: Props) {
   const { status, frame, lastFrame, isPlaying } = preview;
   const focusAfterRender = useFocusAfterRender();
+  // Carbon's slider only moves by whole steps if its length is a number of steps, which the last frame is not: the
+  // arrow keys would get stuck. So its end is one further, and still means the last frame.
+  const sliderEnd = lastFrame + 1;
+  const toFrame = (value: number) => Math.min(value, lastFrame);
   const isDisabled = isLocked || status !== 'ready';
   // Carbon's slider also reports the values we give it, a little late. Only listen when the user moves it.
   const isMovedByUser = useRef(false);
@@ -100,16 +104,16 @@ export function VideoPreview({ canvas, preview, description, isLocked }: Props) 
         labelText="Position in the video"
         hideTextInput
         min={0}
-        max={lastFrame}
+        max={sliderEnd}
         step={SLIDER_STEP}
         stepMultiplier={SLIDER_SHIFT_STEPS}
-        value={frame}
-        formatLabel={formatTime}
+        value={frame === lastFrame ? sliderEnd : frame}
+        formatLabel={(value) => formatTime(toFrame(value))}
         disabled={isDisabled}
         onMouseDownCapture={takeSlider}
         onTouchStartCapture={takeSlider}
         onKeyDownCapture={(event: KeyboardEvent) => event.key.startsWith('Arrow') && takeSlider()}
-        onChange={({ value }) => isMovedByUser.current && value !== undefined && preview.seek(value)}
+        onChange={({ value }) => isMovedByUser.current && value !== undefined && preview.seek(toFrame(value))}
       />
       <p role="status" className="cds--visually-hidden">
         {status === 'loading' && 'Loading the preview…'}

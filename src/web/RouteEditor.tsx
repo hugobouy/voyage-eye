@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { LngLat } from '../core/journey.ts';
 import { CreateVideoButton } from './CreateVideoButton.tsx';
 import type { LegRoute } from './leg-routes.ts';
-import { describeMissingRoutes } from './leg-text.ts';
+import { describeMissingRoutes, legLabel } from './leg-text.ts';
 import { RouteMap } from './RouteMap.tsx';
 import { RouteStatus } from './RouteStatus.tsx';
 import { describeViaPoint } from './route-text.ts';
@@ -69,7 +69,7 @@ export function RouteEditor({ journeyId, legRoutes, selected, zoomTo, onChange, 
               </p>
             </Stack>
           )}
-          {hasSeveralLegs && <h3 className="section-heading">Route of {leg.serviceName}</h3>}
+          {hasSeveralLegs && <h3 className="section-heading">Route of {legLabel(leg, legRoutes.indexOf(selected))}</h3>}
           <RouteStatus status={status} leg={leg} path={route.path} onRetry={onRetry} />
           {!hasSeveralLegs && createVideo}
           <ViaPointList calls={calls} via={route.via} onRemove={remove} />

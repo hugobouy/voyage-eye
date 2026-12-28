@@ -8,7 +8,7 @@ import { type FailureCode, failureCode, removeLeg, saveLegOrder } from './api.ts
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { describeProvenance, describeRoute, formatDate } from './journey-text.ts';
 import type { LegRoute, RouteStatus } from './leg-routes.ts';
-import { legWarnings } from './leg-text.ts';
+import { legLabel, legWarnings } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 import { failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
@@ -41,6 +41,9 @@ export function LegList(props: Props) {
   const [announcement, setAnnouncement] = useState('');
   const isMoving = useRef(false);
   const focusAfterRender = useFocusAfterRender();
+
+  // Two trains of one company can have the same name.
+  const nameOf = (leg: SavedLeg, index: number) => (legs.length > 1 ? legLabel(leg, index) : leg.serviceName);
 
   function fail(title: string, code: FailureCode) {
     setFailure({ title, code });
@@ -138,7 +141,7 @@ export function LegList(props: Props) {
                       onClick={() => leaveFailure(() => onSelect(leg.id))}
                     >
                       Show on the map
-                      <span className="cds--visually-hidden"> {leg.serviceName}</span>
+                      <span className="cds--visually-hidden"> {nameOf(leg, index)}</span>
                     </Button>
                   )}
                   <Button
@@ -148,7 +151,7 @@ export function LegList(props: Props) {
                     onClick={() => leaveFailure(() => onEdit(leg))}
                   >
                     Change
-                    <span className="cds--visually-hidden"> {leg.serviceName}</span>
+                    <span className="cds--visually-hidden"> {nameOf(leg, index)}</span>
                   </Button>
                   {/* The only leg cannot go: the user deletes the journey instead, from the list of journeys. */}
                   {legs.length > 1 && (
@@ -159,7 +162,7 @@ export function LegList(props: Props) {
                         size="sm"
                         hasIconOnly
                         renderIcon={ArrowUp}
-                        iconDescription={`Move ${leg.serviceName} up`}
+                        iconDescription={`Move ${nameOf(leg, index)} up`}
                         disabled={index === 0}
                         onClick={() => move(index, -1)}
                       />
@@ -169,7 +172,7 @@ export function LegList(props: Props) {
                         size="sm"
                         hasIconOnly
                         renderIcon={ArrowDown}
-                        iconDescription={`Move ${leg.serviceName} down`}
+                        iconDescription={`Move ${nameOf(leg, index)} down`}
                         disabled={index === legs.length - 1}
                         onClick={() => move(index, 1)}
                       />
@@ -179,7 +182,7 @@ export function LegList(props: Props) {
                         size="sm"
                         hasIconOnly
                         renderIcon={TrashCan}
-                        iconDescription={`Remove ${leg.serviceName}`}
+                        iconDescription={`Remove ${nameOf(leg, index)}`}
                         tooltipAlignment="end"
                         onClick={() => setToRemove(leg)}
                       />

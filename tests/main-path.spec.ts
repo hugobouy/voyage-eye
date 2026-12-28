@@ -124,16 +124,16 @@ test('enter a train and its replacement bus, export them as one video', async ({
   await test.step('see the route of each', async () => {
     await expect(page.getByRole('heading', { name: 'Route from Lille Flandres to Arras' })).toBeVisible();
     await expect(page.getByText('About 16 km', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Show on the map TER 5678' }).click();
+    await page.getByRole('button', { name: 'Show on the map leg 1 (TER 5678)' }).click();
     await expect(page.getByText('29 km by rail', { exact: true })).toBeVisible();
     await expect(createVideo).toBeEnabled();
   });
 
   await test.step('change the order, and back', async () => {
-    await page.getByRole('button', { name: 'Move Bus 9 up' }).click();
+    await page.getByRole('button', { name: 'Move leg 2 (Bus 9) up' }).click();
     await expect(page.getByRole('heading', { name: '1. Bus 9' })).toBeVisible();
     await expect(page.getByText(/^Starts at Lille Flandres, about \d+ km from Arras/)).toBeVisible();
-    await page.getByRole('button', { name: 'Move Bus 9 down' }).click();
+    await page.getByRole('button', { name: 'Move leg 1 (Bus 9) down' }).click();
     await expect(page.getByRole('heading', { name: '2. Bus 9' })).toBeVisible();
   });
 
@@ -145,6 +145,13 @@ test('enter a train and its replacement bus, export them as one video', async ({
     ).toBeGreaterThan(2);
     // 8 seconds for one leg, 2 more for the other.
     await expect(page.getByText('0:10 of 0:10')).toBeVisible();
+    // Carbon's slider can get stuck in the second half of the video.
+    const slider = page.getByRole('slider', { name: 'Position in the video' });
+    await slider.press('Shift+ArrowLeft');
+    await slider.press('Shift+ArrowLeft');
+    await expect(slider).toHaveAttribute('aria-valuenow', '480');
+    await slider.press('ArrowRight');
+    await expect(slider).toHaveAttribute('aria-valuenow', '486');
     await expect(page.getByLabel('Credits to paste in the video description')).toHaveValue(
       /1\. Lille .*\n2\. Lens to Arras/,
     );
