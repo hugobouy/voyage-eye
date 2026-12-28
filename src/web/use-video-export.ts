@@ -3,6 +3,7 @@ import { framesFor, type VideoProject } from '../scene/project.ts';
 import type { Scene } from '../scene/scene.ts';
 import type { ExportChoice } from './export-choice.ts';
 import { createCanvas, download } from './export-file.ts';
+import { exportSupportOf } from './use-export-support.ts';
 import { exportFileName } from './video-text.ts';
 
 export type ExportState =
@@ -33,6 +34,11 @@ export function useVideoExport() {
     let scene: Scene | undefined;
     let cause: 'map' | 'other' = 'other';
     try {
+      // The button can be pressed before the browser has answered. The page then says what it cannot do.
+      const { isSupported } = await exportSupportOf({ size, fps });
+      signal.throwIfAborted();
+      if (!isSupported) return show({ status: 'idle' });
+
       const [{ createScene }, { exportVideo }] = await Promise.all([
         import('../scene/scene.ts'),
         import('../export/export-video.ts'),

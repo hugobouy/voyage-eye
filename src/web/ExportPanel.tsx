@@ -1,5 +1,5 @@
 import { Button, InlineNotification, ProgressBar, Stack } from '@carbon/react';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { ExportChoice, ExportSupport } from './export-choice.ts';
 import type { ExportState } from './use-video-export.ts';
 import { exportChoiceText, progressText } from './video-text.ts';
@@ -18,15 +18,21 @@ interface Props {
 export function ExportPanel({ state, choice, support, isBlocked, onExport, onCancel }: Props) {
   const exportButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const warning = useRef<HTMLDivElement>(null);
   const isWorking = state.status === 'working';
+  const isUnsupported = !isWorking && support?.isSupported === false;
 
-  // Each button replaces the other. When the one that is gone had the focus, nothing has it any more.
+  // Each button replaces the other. When the one that is gone had the focus, nothing has it any more. The export button
+  // also loses it when it is disabled, which the warning explains.
   const wasWorking = useRef(isWorking);
-  useEffect(() => {
-    if (wasWorking.current === isWorking) return;
+  useLayoutEffect(() => {
+    const { activeElement, body } = document;
+    const isButtonGone = wasWorking.current !== isWorking && activeElement === body;
+    const isButtonDisabled = isUnsupported && activeElement === exportButton.current;
     wasWorking.current = isWorking;
-    if (document.activeElement === document.body) (isWorking ? cancelButton : exportButton).current?.focus();
-  }, [isWorking]);
+    if (!isButtonGone && !isButtonDisabled) return;
+    (isWorking ? cancelButton : isUnsupported ? warning : exportButton).current?.focus();
+  }, [isWorking, isUnsupported]);
 
   return (
     <Stack gap={5}>
@@ -42,7 +48,7 @@ export function ExportPanel({ state, choice, support, isBlocked, onExport, onCan
           key="export"
           ref={exportButton}
           size="md"
-          disabled={isBlocked || support?.isSupported === false}
+          disabled={isBlocked || isUnsupported}
           onClick={onExport}
           aria-describedby="export-help"
         >
@@ -52,24 +58,26 @@ export function ExportPanel({ state, choice, support, isBlocked, onExport, onCan
       <p id="export-help" className="helper-text">
         MP4, {exportChoiceText(choice)}. Keep this page open until the file is saved.
       </p>
-      {support?.isSupported === false && (
-        <InlineNotification
-          className="notification"
-          kind="warning"
-          role="status"
-          title={
-            support.alternative
-              ? 'This browser cannot export the video as chosen'
-              : 'This browser cannot export the video'
-          }
-          subtitle={
-            support.alternative
-              ? `It cannot encode ${exportChoiceText(choice)}. It can do ${exportChoiceText(support.alternative)}: choose that above.`
-              : `It cannot encode H.264 in ${exportChoiceText(choice)}, nor anything smaller. Open this page in a recent version of Chrome on a computer.`
-          }
-          lowContrast
-          hideCloseButton
-        />
+      {isUnsupported && (
+        <div ref={warning} tabIndex={-1}>
+          <InlineNotification
+            className="notification"
+            kind="warning"
+            role="status"
+            title={
+              support.alternative
+                ? 'This browser cannot export the video as chosen'
+                : 'This browser cannot export the video'
+            }
+            subtitle={
+              support.alternative
+                ? `It cannot encode ${exportChoiceText(choice)}. It can do ${exportChoiceText(support.alternative)}: choose that above.`
+                : `It cannot encode H.264 in ${exportChoiceText(choice)}, nor anything smaller. Open this page in a recent version of Chrome on a computer.`
+            }
+            lowContrast
+            hideCloseButton
+          />
+        </div>
       )}
       {state.status === 'failed' && (
         <InlineNotification

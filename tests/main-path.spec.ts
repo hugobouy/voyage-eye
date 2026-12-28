@@ -202,6 +202,24 @@ test('choose the size and speed of the file, save a still image', async ({ page 
   checkPage();
 });
 
+test('export pressed before the browser says it cannot encode', async ({ page }) => {
+  await allowSoftwareEncoding(page, { largestWidth: 2560, isSlow: true });
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 7');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+
+  await page.getByRole('button', { name: 'Export video' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.evaluate(() => window.dispatchEvent(new Event('encoder-answers')));
+
+  const warning = page.getByText('This browser cannot export the video as chosen');
+  await expect(warning).toBeVisible();
+  await expect(page.locator(':focus')).toContainText('It can do 2560 × 1440 at 60 frames per second');
+  await expect(page.getByRole('button', { name: 'Export video' })).toBeDisabled();
+  await expect(page.getByText('Video not exported')).toBeHidden();
+  checkPage();
+});
+
 test('via points stay with the leg they were placed on', async ({ page }) => {
   const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 1', 'Bus 2');
@@ -475,24 +493,31 @@ function watchProblems(page: Page): string[] {
 
 /**
  * The app asks for a hardware encoder, which a test machine may not have. Chromium's own encoder does the same work,
- * only more slowly, so the test lets it. With `largestWidth` it also plays a browser that cannot encode larger videos.
+ * only more slowly, so the test lets it. With `largestWidth` it also plays a browser that cannot encode
+ * larger videos, and with `isSlow` one that only answers at the event "encoder-answers".
  */
-async function allowSoftwareEncoding(page: Page, { largestWidth = 3840 } = {}) {
-  await page.addInitScript((largestWidth) => {
-    const { isConfigSupported } = VideoEncoder;
-    const { configure } = VideoEncoder.prototype;
-    const inSoftware = (config: VideoEncoderConfig) => ({
-      ...config,
-      hardwareAcceleration: 'prefer-software' as const,
-    });
-    VideoEncoder.isConfigSupported = async (config) =>
-      config.width > largestWidth
-        ? { supported: false, config }
-        : isConfigSupported.call(VideoEncoder, inSoftware(config));
-    VideoEncoder.prototype.configure = function (config) {
-      configure.call(this, inSoftware(config));
-    };
-  }, largestWidth);
+async function allowSoftwareEncoding(page: Page, { largestWidth = 3840, isSlow = false } = {}) {
+  await page.addInitScript(
+    ({ largestWidth, isSlow }) => {
+      const { isConfigSupported } = VideoEncoder;
+      const { configure } = VideoEncoder.prototype;
+      const inSoftware = (config: VideoEncoderConfig) => ({
+        ...config,
+        hardwareAcceleration: 'prefer-software' as const,
+      });
+      const canAnswer = isSlow && new Promise((resolve) => window.addEventListener('encoder-answers', resolve));
+      VideoEncoder.isConfigSupported = async (config) => {
+        await canAnswer;
+        return config.width > largestWidth
+          ? { supported: false, config }
+          : isConfigSupported.call(VideoEncoder, inSoftware(config));
+      };
+      VideoEncoder.prototype.configure = function (config) {
+        configure.call(this, inSoftware(config));
+      };
+    },
+    { largestWidth, isSlow },
+  );
 }
 
 /** Waits inside the page: drawing in 4K without a graphics card keeps it too busy to be asked again and again. */

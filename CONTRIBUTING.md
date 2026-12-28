@@ -55,7 +55,7 @@ The aim is to notice when something that worked stops working, with few tests th
 | Routes of the legs | Found once, then again only for the leg that changed. Late answers and unsaved via points | `check` |
 | Options of the video | Kept when legs change, except a name for another station. Saved one request at a time, and when leaving the page | `check` |
 | Sketches of the routes | Keep the shape of the line. Never those of an older route, also when it arrives late | `check` |
-| Export | Which frames a file at 30 per second has, bit rate, and what is proposed when the browser cannot encode the choice | `check` |
+| Choices of the export | Which frames a file at 30 per second has, bit rate, and what is proposed when the browser cannot encode the choice | `check` |
 | Interface | Browser tests of the main path, with one leg and with two: enter a journey, see its route, start the export | `check` |
 
 The browser test is in `tests`, and `npm run test:browser` runs it alone. It needs its own browser, installed once:

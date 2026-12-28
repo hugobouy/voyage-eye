@@ -9,7 +9,7 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Web app running locally | 2026-12-27 |
 | Trains first, modular for other modes | 2026-12-27 |
 | France, Italy, Spain, Great Britain first | 2026-12-27 |
-| Export at 3840×2160, 60 fps | 2026-12-27 |
+| Export at up to 3840×2160, 60 fps. Smaller sizes and 30 fps can be chosen since phase 4 | 2026-12-27 |
 | Open source once ready; private for now | 2026-12-27 |
 | Project knowledge lives in Markdown in the repository | 2026-12-27 |
 | D1. Videos may be monetised: only use sources whose terms allow commercial use. Excludes the free Realtime Trains tier and the BusOne Trenitalia feed (including its copies in the Transitous archive) | 2026-12-27 |

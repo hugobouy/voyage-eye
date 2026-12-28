@@ -8,7 +8,7 @@ import { exportFileName } from './video-text.ts';
 export type StillImageState =
   { status: 'idle' | 'working' } | { status: 'done'; fileName: string } | { status: 'failed'; cause: 'map' | 'other' };
 
-/** Saves one frame as a picture. Leaving the page cancels it. */
+/** Saves one frame as a picture. After leaving the page, the step under way ends, and nothing is saved. */
 export function useStillImage() {
   const [state, setState] = useState<StillImageState>({ status: 'idle' });
   const isGone = useRef(false);
@@ -28,9 +28,12 @@ export function useStillImage() {
     let cause: 'map' | 'other' = 'other';
     try {
       const { createScene } = await import('../scene/scene.ts');
+      if (isGone.current) return;
       cause = 'map';
       scene = await createScene(canvas, project);
+      if (isGone.current) return;
       await scene.draw(frame);
+      if (isGone.current) return;
       cause = 'other';
       const file = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (isGone.current) return;
