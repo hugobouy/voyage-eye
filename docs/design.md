@@ -148,10 +148,16 @@ same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from
 | Blueprint | Deep blue, light blue cities | Yellow |
 
 - Woods, farmland and grass fade out as the camera pulls back, because the map has almost none of them below zoom 7.
-- Every text must have a contrast of at least 3 with land and water. A test checks it, with each colour of the route.
-- **Over a city** the ground is closer to some texts. Those with a contrast below 3, or 4.5 for the two small lines at the bottom, get a
-  thin edge in the colour of the land, as names have. The others have none, because it can be seen over the sea. It concerns the small
-  lines in Countryside, Night and Blueprint, the distance in many of the colours of these looks, and date and train in Blueprint.
+- Every text must have a contrast of at least 3 with land, water, woods, farmland, grass and ice. A test checks it, with each colour of the route.
+- **Outlines** keep borders and the route away from the letters. An outline has at each pixel the colour of the ground below it: the sea over
+  the sea, a wood over a wood, also when a name crosses a coast. So it hides what disturbs, and is not seen itself.
+- **Over a city,** texts with a contrast below 3, or 4.5 for the two small lines at the bottom, get the ground without cities and rivers
+  instead. There the outline can be seen, but the text would be hard to read without. It concerns the names of towns in
+  Countryside, Night and Blueprint, the small lines in these looks, the distance in many of their colours, and date and train in Blueprint.
+- The title has no outline: it is clear enough over a city, which a test checks, and an outline of such large letters is slow to draw.
+- **How:** the map is copied while it is drawn, before cities and before borders, and texts are outlined with these copies
+  (`src/scene/base-map.ts`). A 4K export took 8 % longer for it (2026-12-28). Water is drawn below cities and again over them, so coasts are
+  very slightly sharper than with water drawn once.
 
 ### Colour of the route
 

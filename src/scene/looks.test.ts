@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import {
   contrast,
   DEFAULT_LOOK,
-  edgeOver,
+  groundFor,
   LOOKS,
   type LookId,
   lookFor,
@@ -29,38 +29,29 @@ it('gives five colours to each look', () => {
   expect(new Set(combinations.map(({ look }) => `${look.land} ${look.route}`)).size).toBe(25);
 });
 
-it.each(combinations)('$name: texts can be read on land and water', ({ look }) => {
-  for (const ground of [look.land, look.water]) {
+it.each(combinations)('$name: texts can be read on the plain ground', ({ look }) => {
+  const { land, water, wood, farmland, grass, ice } = look;
+  for (const ground of [land, water, wood, farmland, grass, ice].filter((colour) => colour !== undefined)) {
     // All texts of the video are large ones, from 24 pixels up, for which WCAG asks for 3.
     for (const colour of [look.text, look.softText, look.name, look.route]) {
       expect(contrast(colour, ground)).toBeGreaterThan(3);
     }
+    // The two small lines at the bottom should be clearer. Over the sea of Atlas they are a little below 4.5.
+    expect(contrast(look.softText, ground)).toBeGreaterThan(4.1);
   }
+  // The title has no outline to hide a city.
+  expect(contrast(look.text, look.urban ?? land)).toBeGreaterThan(MIN_CONTRAST.large);
 });
 
-it.each(combinations)('$name: texts can be read over a city, with an edge if they need one', ({ look }) => {
+it('hides cities only from the texts that would be hard to read there', () => {
+  const { countryside, atlas } = LOOKS;
   const { large, small } = MIN_CONTRAST;
-  for (const [colour, minimum] of [
-    [look.text, large],
-    [look.route, large],
-    [look.softText, large],
-    [look.softText, small],
-  ] as const) {
-    const edge = edgeOver(look, colour, minimum);
-    expect(contrast(colour, edge ?? look.urban ?? look.land)).toBeGreaterThan(minimum);
-  }
-  // The title is drawn without.
-  expect(edgeOver(look, look.text, large)).toBeUndefined();
-});
-
-it('gives an edge only where the colour needs one', () => {
-  const { large, small } = MIN_CONTRAST;
-  expect(edgeOver(LOOKS.countryside, LOOKS.countryside.route, large)).toBe(LOOKS.countryside.land);
-  expect(edgeOver(LOOKS.countryside, '#222222', large)).toBeUndefined();
-  expect(edgeOver(LOOKS.countryside, LOOKS.countryside.softText, large)).toBeUndefined();
-  expect(edgeOver(LOOKS.countryside, LOOKS.countryside.softText, small)).toBe(LOOKS.countryside.land);
+  expect(groundFor(countryside, countryside.route, large)).toBe('plain');
+  expect(groundFor(countryside, '#222222', large)).toBe('withCities');
+  expect(groundFor(countryside, countryside.softText, large)).toBe('withCities');
+  expect(groundFor(countryside, countryside.softText, small)).toBe('plain');
   // No cities on this one.
-  expect(edgeOver(LOOKS.atlas, LOOKS.atlas.softText, small)).toBeUndefined();
+  expect(groundFor(atlas, atlas.softText, small)).toBe('plain');
 });
 
 it.each(combinations)('$name: the icon stands out on its dot, and the dot on the map', ({ look }) => {

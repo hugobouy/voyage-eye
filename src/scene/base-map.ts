@@ -1,8 +1,8 @@
 import { type ErrorEvent, Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { mapStyle, SOURCE } from './base-map-style.ts';
+import { layersAbove, mapStyle, SOURCE } from './base-map-style.ts';
 import type { Town } from './labels.ts';
-import type { Look } from './looks.ts';
+import type { Grounds, Look } from './looks.ts';
 import { SCENE_HEIGHT, SCENE_WIDTH, toLngLat, toWorld, type View } from './mercator.ts';
 
 // Vite moves MapLibre's files, so MapLibre cannot find its worker by itself.
@@ -19,8 +19,16 @@ type TileId = { x: number; y: number; z: number };
 
 export type BaseMap = Awaited<ReturnType<typeof createBaseMap>>;
 
-/** The map under the drawing. `width` is in real pixels: the same picture is drawn finer or coarser. */
-export async function createBaseMap(firstView: View, width: number, look: Look) {
+/**
+ * The map under the drawing. `width` is in real pixels: the same picture is drawn finer or coarser. Each time it is drawn,
+ * `onGround` can copy it from the canvas when only this ground is there.
+ */
+export async function createBaseMap(
+  firstView: View,
+  width: number,
+  look: Look,
+  onGround: (name: keyof Grounds, canvas: HTMLCanvasElement) => void,
+) {
   // MapLibre needs an element with a size. This one stays off screen, and is fixed so that it never makes the page taller.
   const container = document.createElement('div');
   container.style.cssText = `position: fixed; top: 0; left: -10000px; width: ${SCENE_WIDTH}px; height: ${SCENE_HEIGHT}px`;
@@ -85,6 +93,20 @@ export async function createBaseMap(firstView: View, width: number, look: Look) 
 
   try {
     await complete();
+    const above = layersAbove(map.getStyle().layers);
+    for (const name of ['plain', 'withCities'] as const) {
+      const copy = {
+        id: `copy-${name}`,
+        type: 'custom',
+        // Makes MapLibre draw what is above this layer after it. It draws opaque layers first otherwise.
+        renderingMode: '3d',
+        render: () => {
+          // Not while tiles are missing: a copy costs time.
+          if (map.areTilesLoaded()) onGround(name, map.getCanvas());
+        },
+      } as const;
+      map.addLayer(copy, above[name]);
+    }
   } catch (error) {
     remove();
     throw error;
