@@ -1,6 +1,7 @@
 import type { Leg, Mode, StationRef } from './journey.ts';
 import type { LegCourse } from './legs.ts';
 import type { PathFailure, ViaPoint } from './path.ts';
+import type { VideoOptions } from './video.ts';
 
 // What server and web exchange over HTTP. Described in docs/api.md.
 
@@ -73,7 +74,13 @@ export interface SavedJourney {
   id: string;
   /** In travel order. Never empty. */
   legs: SavedLeg[];
+  /** Missing as long as the user has chosen nothing. */
+  video?: VideoOptions;
 }
+
+/** By date of the first leg, or in the order they were added. The latest is first in both. */
+export const JOURNEY_SORTS = ['date', 'added'] as const;
+export type JourneySort = (typeof JOURNEY_SORTS)[number];
 
 /** All legs of a journey in their new order, each exactly once. */
 export interface NewLegOrder {

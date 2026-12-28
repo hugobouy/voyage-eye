@@ -273,6 +273,16 @@ $corner-large: 10px;
   border-radius: $corner;
 }
 
+.cds--radio-button__label {
+  align-items: center;
+  // As small as a control in a row may be.
+  min-block-size: var(--cds-layout-size-height-sm);
+}
+
+.cds--radio-button-group--vertical .cds--radio-button-wrapper {
+  margin-block-end: 0;
+}
+
 .cds--inline-notification {
   border-radius: $corner;
 }

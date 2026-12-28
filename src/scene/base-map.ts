@@ -21,9 +21,9 @@ export type BaseMap = Awaited<ReturnType<typeof createBaseMap>>;
 
 /** The map under the drawing. `width` is in real pixels: the same picture is drawn finer or coarser. */
 export async function createBaseMap(firstView: View, width: number, look: Look) {
-  // MapLibre needs an element with a size; this one stays off screen.
+  // MapLibre needs an element with a size. This one stays off screen, and is fixed so that it never makes the page taller.
   const container = document.createElement('div');
-  container.style.cssText = `position: absolute; left: -10000px; width: ${SCENE_WIDTH}px; height: ${SCENE_HEIGHT}px`;
+  container.style.cssText = `position: fixed; top: 0; left: -10000px; width: ${SCENE_WIDTH}px; height: ${SCENE_HEIGHT}px`;
   container.ariaHidden = 'true';
   document.body.append(container);
   const map = new MapLibreMap({

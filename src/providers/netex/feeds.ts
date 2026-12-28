@@ -13,6 +13,7 @@ export interface Feed {
   /** Also the name of the folder with its copies. See scripts/sources.json. */
   id: string;
   name: string;
+  /** Its parts are also in docs/credits.md, the page for viewers. */
   credit: string;
   operator: string;
   timeZone: string;
@@ -37,6 +38,7 @@ const TRENITALIA_KINDS: Record<string, string> = {
   sfm: 'SFM',
 };
 
+// No short credit: these files have no clear licence, so the access point and its address are always written.
 export const FEEDS: Feed[] = [
   {
     id: 'it-trenitalia',

@@ -10,7 +10,18 @@ const PROVENANCE: Record<Provenance['kind'], string> = {
   manual: 'entered by hand',
 };
 
-/** The text to paste in the description of the video. The sources require it. */
+/**
+ * Whether viewers can open the repository, and so the page the short credits link to. Until then the full credits come
+ * first. To change when the repository becomes public.
+ */
+export const IS_REPOSITORY_PUBLIC = false;
+
+const FULL_CREDITS = 'https://github.com/hugobouy/voyage-eye/blob/main/docs/credits.md';
+
+/**
+ * The full text to paste in the description of the video. The sources require it. What it can say about them is also in
+ * docs/credits.md, for viewers who only have the short text.
+ */
 export function credits(project: VideoProject): string {
   const { legs } = project;
   return [
@@ -22,6 +33,18 @@ export function credits(project: VideoProject): string {
       ? []
       : ['Stations: Trainline, ODbL, https://github.com/trainline-eu/stations']),
     ...timetables(project),
+  ].join('\n');
+}
+
+/**
+ * The short text, which leaves the rest to the page it links to. It starts with what is the same for every video, so that
+ * a description with several of them has it once, then the timetables of each.
+ */
+export function shortCredits(project: VideoProject): string {
+  return [
+    'Map: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright, © OpenMapTiles, https://openmaptiles.org',
+    `Full credits, and what the lines mean: ${FULL_CREDITS}`,
+    ...timetables(project, 'short'),
   ].join('\n');
 }
 
@@ -52,17 +75,20 @@ function aboutLegs({ from, to, legs, format }: VideoProject): string[] {
 }
 
 /** Each source once, with all the days it was saved. */
-function timetables({ legs, format }: VideoProject): string[] {
-  const days = new Map<string, Set<string>>();
+function timetables({ legs, format }: VideoProject, length: 'full' | 'short' = 'full'): string[] {
+  const sources = new Map<string, { shortCredit?: string; days: Set<string> }>();
   for (const { leg } of legs) {
-    const { credit, snapshotDate } = leg.provenance;
+    const { credit, shortCredit, snapshotDate } = leg.provenance;
     if (!credit) continue;
-    const saved = days.get(credit) ?? new Set();
-    if (snapshotDate) saved.add(snapshotDate);
-    days.set(credit, saved);
+    const source = sources.get(credit) ?? { days: new Set() };
+    if (shortCredit) source.shortCredit = shortCredit;
+    if (snapshotDate) source.days.add(snapshotDate);
+    sources.set(credit, source);
   }
-  return [...days].map(([credit, saved]) => {
-    const dates = [...saved].sort().map((date) => formatDate(date, format));
-    return `Timetable: ${credit}${dates.length > 0 ? `, saved on ${dates.join(' and ')}` : ''}`;
+  return [...sources].map(([credit, { shortCredit, days }]) => {
+    // Legs saved before short credits existed only have the full one.
+    const text = length === 'short' ? (shortCredit ?? credit) : credit;
+    const dates = [...days].sort().map((date) => formatDate(date, format));
+    return `Timetable: ${text}${dates.length > 0 ? `, saved on ${dates.join(' and ')}` : ''}`;
   });
 }

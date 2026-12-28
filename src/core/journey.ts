@@ -28,6 +28,8 @@ export interface Provenance {
   snapshotDate?: string;
   /** What the licence of the source asks to write: who, licence and address. */
   credit?: string;
+  /** What must still be written next to a link to the full credits. Without it, `credit` is written there too. */
+  shortCredit?: string;
 }
 
 /** One ride, in one train, ferry or bus. */

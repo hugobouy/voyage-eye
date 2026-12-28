@@ -7,7 +7,15 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { settings, isKept } = useSettings();
   const { theme, format } = settings;
   return (
-    <Modal open passiveModal size="sm" modalHeading="Settings" onRequestClose={onClose}>
+    <Modal
+      open
+      passiveModal
+      size="sm"
+      modalHeading="Settings"
+      // Otherwise "Close" has the focus, and the first Escape only hides its tooltip.
+      selectorPrimaryFocus="input:checked"
+      onRequestClose={onClose}
+    >
       <Stack gap={6}>
         <Choice
           name="theme"

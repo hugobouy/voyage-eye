@@ -243,8 +243,13 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
   await expect(credits).toHaveValue(/17 December 2026.*\n.*about 29 km/);
 
   const openSettings = page.getByRole('button', { name: 'Settings' });
-  await openSettings.click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await openSettings.click();
+  await expect(dialog.getByRole('radio', { name: 'Same as the system' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(openSettings).toBeFocused();
+  await openSettings.click();
   await dialog.getByText('Dark', { exact: true }).click();
   await dialog.getByText('September 12, 2026').click();
   await dialog.getByText('Miles').click();
@@ -270,6 +275,29 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
   checkPage();
 });
 
+test('an export keeps its format when the settings change meanwhile', async ({ page }) => {
+  await allowSoftwareEncoding(page);
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  await expect(page.getByText('Preview ready.')).toBeAttached();
+  const credits = page.getByLabel('Credits to paste in the video description');
+  await page.getByRole('button', { name: 'Export video' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Exporting the video' })).toBeVisible();
+  // As another tab does it: the page is too busy drawing to be clicked quickly.
+  await page.evaluate(() => {
+    const settings = { theme: 'system', format: { date: 'day-first', distance: 'mi' } };
+    localStorage.setItem('voyage-eye-settings', JSON.stringify(settings));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'voyage-eye-settings' }));
+  });
+  await expect(page.getByText('About 18 mi', { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(credits).toHaveValue(/about 29 km/);
+  // Without a file, nothing has to match.
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
+  await expect(credits).toHaveValue(/about 18 mi/);
+  checkPage();
+});
+
 test('works in a browser that keeps nothing, and says so', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
@@ -292,6 +320,82 @@ const DARK = 'rgb(23, 21, 26)';
 
 const backgroundOf = (page: Page): Promise<string> =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+test('names, look and sorting come back, also when the page is left at once', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 5');
+  // Added later, but dated before.
+  const older = { ...busFrom('trainline:1', 'trainline:2'), serviceName: 'Bus 4', serviceDate: '2026-12-01' };
+  await page.request.post(`${app.url}api/journeys`, { data: older });
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  const from = page.getByRole('textbox', { name: 'From' });
+  const night = page.getByRole('radio', { name: 'Night' });
+  const names = page.getByRole('heading', { level: 3, name: /^Bus [45]$/ });
+
+  await test.step('after loading the page again, right after a change', async () => {
+    await expect(from).toHaveValue('Lille Flandres');
+    await from.fill('Lille');
+    await page.reload();
+    await expect(from).toHaveValue('Lille');
+    await expect(night).not.toBeChecked();
+  });
+
+  await test.step('after going back to the route', async () => {
+    await page.getByText('Night', { exact: true }).click();
+    await page.getByRole('button', { name: 'Back to route' }).click();
+    await page.getByRole('button', { name: 'Create video' }).click();
+    await expect(night).toBeChecked();
+    await expect(from).toHaveValue('Lille');
+  });
+
+  await test.step('also when the last save is slow', async () => {
+    await page.route('**/video', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await from.fill('Lille centre');
+    await page.getByRole('button', { name: 'Back to route' }).click();
+    await page.getByRole('button', { name: 'Create video' }).click();
+    await expect(from).toHaveValue('Lille centre');
+    await page.unroute('**/video');
+  });
+
+  await test.step('and nothing is lost when the server does not answer', async () => {
+    await page.route('**/video', (route) => route.fulfill({ status: 500, body: '' }));
+    await page.getByRole('textbox', { name: 'To', exact: true }).fill('Lens-Liévin');
+    await expect(page.getByText('Choices not saved', { exact: true })).toBeVisible();
+    await page.unroute('**/video');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(async () => (await readJourney(page, journey.id)).video?.to?.name).toBe('Lens-Liévin');
+    await expect(page.getByText('Choices not saved', { exact: true })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Choices' })).toBeFocused();
+    await expect(page.getByText('Choices saved.')).toBeAttached();
+  });
+
+  await test.step('the list stays sorted as chosen', async () => {
+    await page.goto(app.url);
+    await expect(names).toHaveText(['Bus 5', 'Bus 4']);
+    await page.getByText('Recently added', { exact: true }).click();
+    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Recently added' })).toBeChecked();
+    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+  });
+
+  await test.step('and stays when it cannot be sorted again', async () => {
+    await page.route('**/api/journeys?*', (route) => route.fulfill({ status: 500, body: '' }));
+    const byDate = page.getByRole('radio', { name: 'Date of travel' });
+    await page.getByRole('radio', { name: 'Recently added' }).press('ArrowLeft');
+    await expect(page.getByText('List not up to date', { exact: true })).toBeVisible();
+    await expect(byDate).toBeFocused();
+    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+    await page.unroute('**/api/journeys?*');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(names).toHaveText(['Bus 5', 'Bus 4']);
+    await expect(page.getByRole('heading', { name: 'Your journeys' })).toBeFocused();
+  });
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
 
 /** By bus from Lille to Lens, once for each name. */
 async function createJourney(page: Page, ...names: string[]): Promise<SavedJourney> {

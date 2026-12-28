@@ -121,6 +121,8 @@
   position: relative;
   block-size: 65vh;
   min-block-size: 20rem;
+  // Until the map is drawn, the message about it is on this.
+  background-color: theme.$background;
   overflow: hidden;
   border-radius: brand.$corner-large;
   color: theme.$text-primary;
