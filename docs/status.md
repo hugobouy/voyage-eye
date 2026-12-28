@@ -2,8 +2,8 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 3 (several types of transport in one journey) is built and checked on the branch `phase-3`, and
-waits for the owner to merge its pull request into `main`. Phase 4 (public release) is next.
+**Updated:** 2026-12-28. **Phase:** 3 (several types of transport in one journey) is done: merged into `main` by the owner on
+2026-12-28. Phase 4 (public release) is next, and not planned in detail yet.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
 corrected, and one video in one of five looks.
@@ -31,18 +31,19 @@ corrected, and one video in one of five looks.
 
 1. **On 29 December 2026:** check that Anglesey is back on the background map, as described at the top of the
    [roadmap](roadmap.md).
-2. The owner stops the app, merges phase 3 and starts the app again. The first start converts the saved journeys, after saving a
-   copy, `data/voyage-eye-before-legs.sqlite`. The version before phase 3 can no longer open the converted file.
-3. Phase 4, following the roadmap.
+2. Set up a backup of `data` (see "No backup" below). Recommended before phase 4, not decided.
+3. Plan phase 4 with the owner, from the roadmap, then build it on a branch `phase-4` (`CONTRIBUTING.md`).
 4. Before the public release: written confirmation for the Italian data.
 
-The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Nothing tells the user
-when it fails: look at `data/snapshots/job.log`.
+The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Its weak points, none seen
+in practice: nothing tells the user when it fails (look at `data/snapshots/job.log`), a day is lost if the Mac is off or offline
+at all its runs, and only the first bytes of a download are checked.
 
 ## Known limitations
 
 - **Anglesey:** until OpenFreeMap serves its version of 27 December, the background map draws this island as sea
-  ([details](data-sources.md)). The branch `test/anglesey-map` already uses that version: do not merge it.
+  ([details](data-sources.md)). The branch `test/anglesey-map` already uses that version, for the
+  video only: do not merge it. The owner's checkout was on it on 28 December.
 - **Holyhead – Dublin:** the straight line crosses the tip of Holy Island: a via point at sea avoids it.
 - **Trains without a route:** no rail data for Switzerland, Luxembourg, southern Germany and Portugal. On 27 December, no
   Eurostar train had such a stop, and 690 of 4,975 SNCF trains did. A station near a track can still have no connecting line.
@@ -67,9 +68,11 @@ when it fails: look at `data/snapshots/job.log`.
 
 ## Manual entry
 
-- Saved journeys are in `data/voyage-eye.sqlite`. **Do not delete it:** it holds the owner's journeys.
+- Saved journeys are in `data/voyage-eye.sqlite`. **Do not delete it:** it holds the owner's journeys. It was converted to legs on 28
+  December, so versions before phase 3 cannot open it. `voyage-eye-before-legs.sqlite` is the copy made just before.
 - **Search order:** "edinburgh" lists Waverley third and "milano c" lists Centrale third. "firenze smn" finds nothing.
 - A train from a timetable cannot be corrected by hand: it is searched again, or entered by hand and marked so.
+- A new leg always opens on the train search, also where it has no trains (Great Britain).
 - After a ferry, the departure of the next train is not filled in, because trains do not stop at ports.
 - Bus stops are not listed: the user chooses the nearest railway station.
 - `.npmrc` blocks install scripts, because Carbon's packages run a telemetry script. Do not allow it.
@@ -82,12 +85,20 @@ when it fails: look at `data/snapshots/job.log`.
 - Ulldecona – Tortosa – L'Aldea gets a detour of 370 km: the train reverses where no stop is listed.
 - The background map comes from OpenFreeMap, so it needs an internet connection. The route itself does not.
 - If the last save fails after leaving the route view, nothing tells the user.
+- After choosing a leg, only zooming out shows the whole journey again: a button would help. Names near the edge can be cut.
+- When a leg changes in another tab, the map does not move to its new route.
+- If the server takes seconds to answer after Cancel in the form of a leg, a via point added meanwhile can be lost. Only seen with
+  an artificial delay.
+- If only port 8787 is taken by an older copy of the app, `npm run dev` says so, but its page opens and talks to the older copy.
+- **Unexplained:** the map was drawn too small once, at the first start of the development server.
 
 ## Video
 
 - Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `MOVEMENT` in `timeline.ts`. Looks: `src/scene/looks.ts`.
 - The names in the title start as station names, and the look as Atlas. The user can change them, but they are not saved.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
+- Names fade before the credit of the map, but the route and the dots of stops can still pass over it.
+- Where several stops are very close, one can have a dot without a name.
 
 **Not checked anywhere:** screen readers, touch, Safari, Firefox.
 

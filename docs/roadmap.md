@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 3, built and checked, waiting for the owner's review. Phases 0 to 2 are done.
+**Status:** accepted. **Current phase:** 4, not started. Phases 0 to 3 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -64,7 +64,7 @@ feed is available, and the Holyhead – Dublin ferry exports too. Checked on 202
 - [x] Credits and provenance for each leg
 - [x] Journeys already saved still open
 
-**Done when** a real journey with a train and a replacement bus exports as one video. Checked on 2026-12-28, see `status.md`.
+**Done when** a real journey with a train and a replacement bus exports as one video. Checked and merged by the owner on 2026-12-28.
 
 ## Phase 4: Public release
 
