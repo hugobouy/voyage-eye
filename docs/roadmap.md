@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 4, planned. Only its brand is done. Phases 0 to 3 are done.
+**Status:** accepted. **Current phase:** 4, being built on the branch `phase-4`. Phases 0 to 3 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -72,14 +72,14 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md). How 
 [plan](phase-4.md).
 
 - [x] Brand: logo and its files, colours and type
-- [ ] 1. Options of the video saved with the journey, and journeys sorted by date of travel or recently added. Also the very tall video
+- [x] 1. Options of the video saved with the journey, and journeys sorted by date of travel or recently added. Also the very tall video
       page the owner saw: not in Chrome (2026-12-28), find out in which browser
-- [ ] 2. Video: length, colour of the route, which texts are shown, and "Made with Voyage Eye"
-- [ ] 3. Export: size, 60 or 30 frames per second, still image
-- [ ] 4. Shorter credits to paste, and a page with the full ones
-- [ ] 5. New style and top bar. Settings: light or dark, date format, kilometres or miles
-- [ ] 6. Sketch and distance of each journey, for the list
-- [ ] 7. Journeys page, with the forms in a panel at the side
+- [x] 2. Video: length, colour of the route, which texts are shown, and "Made with Voyage Eye"
+- [x] 3. Export: size, 60 or 30 frames per second, still image
+- [x] 4. Shorter credits to paste, and a page with the full ones
+- [x] 5. New style and top bar. Settings: light or dark, date format, kilometres or miles
+- [x] 6. Sketch and distance of each journey, for the list
+- [x] 7. Journeys page, with the forms in a panel at the side
 - [ ] 8. One page for a journey, with the tabs Route and Video
 - [ ] 9. The five looks on the route map too, chosen on the map and used for the video
 - [ ] 10. What is covered: countries, timetables and saved copies

@@ -2,9 +2,8 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) has an accepted [plan](phase-4.md), and none of its 11 tasks is started. Only the
-[brand](brand.md) is done: logo and its files, colours, type. The new [layout](design.md) was accepted from a mockup, and none of it is built. The public release is
-now phase 5.
+**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is being built on the branch `phase-4`, from its [plan](phase-4.md). Tasks 1 to 7 are merged there. Task 10 (what is
+covered) is in review, and tasks 8 and 9 are being built. Task 11, the final check, comes last. The public release is phase 5.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
 corrected, and one video in one of five looks.
@@ -34,8 +33,7 @@ corrected, and one video in one of five looks.
    [roadmap](roadmap.md).
 2. Decide on a backup of all of `data` (see "No backup" below). The saved journeys alone were copied on 28 December to
    `~/Documents/voyage-eye-before-phase-4.sqlite`, before phase 4 changes how they are saved.
-3. Build phase 4 from its [plan](phase-4.md): each task is a pull request into the branch `phase-4`. Start with task 1.
-   The branch exists on this Mac only, until it is pushed.
+3. Finish phase 4 from its [plan](phase-4.md): each task is a pull request into the branch `phase-4`, on GitHub. The owner merges the last one into `main`.
 4. Ask the owner in which browser the video page is very tall. Suspect: the map kept
    out of sight (`src/scene/base-map.ts`), though Chrome and the engine of Safari ignore it. Firefox was not tested.
 5. Before the public release: written confirmation for the Italian data.
@@ -100,7 +98,9 @@ at all its runs, and only the first bytes of a download are checked.
 ## Video
 
 - Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `MOVEMENT` in `timeline.ts`. Looks: `src/scene/looks.ts`.
-- The names in the title start as station names, and the look as Atlas. The user can change them, but they are not saved.
+- If saving the choices of the video fails twice and the user leaves the page, they are lost without a message.
+- Two tabs on the video of one journey: the last one changed replaces the choices of the other.
+- Over a large city, the distance can be hard to read in Countryside, Night and Blueprint. A thin outline would fix it: the owner decides.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
 - Names fade before the credit of the map, but the route and the dots of stops can still pass over it.
 - Where several stops are very close, one can have a dot without a name.
