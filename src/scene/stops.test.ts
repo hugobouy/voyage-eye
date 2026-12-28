@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg, LngLat } from '../core/journey.ts';
 import { finalView } from './camera.ts';
 import type { VideoLeg } from './project.ts';
@@ -20,7 +21,7 @@ const ride = (...calls: Call[]): VideoLeg => {
 const stops = (...legs: VideoLeg[]) => {
   const trip = createTrip(legs.map(({ path }) => path));
   return stopsOf(
-    { legs, from: 'From', to: 'To', look: 'atlas', length: 'normal', hiddenTexts: [] },
+    { legs, from: 'From', to: 'To', look: 'atlas', length: 'normal', hiddenTexts: [], format: DEFAULT_FORMAT },
     trip,
     finalView(trip),
   );
@@ -73,7 +74,7 @@ describe('stopsOf', () => {
     const legs = [ride(lille, marseille), ride(marseille, back)];
     const trip = createTrip(legs.map(({ path }) => path));
     const list = stopsOf(
-      { legs, from: 'Lille', to: 'Lille', look: 'atlas', length: 'normal', hiddenTexts: [] },
+      { legs, from: 'Lille', to: 'Lille', look: 'atlas', length: 'normal', hiddenTexts: [], format: DEFAULT_FORMAT },
       trip,
       finalView(trip),
     );

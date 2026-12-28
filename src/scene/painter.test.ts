@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg, LngLat, Mode } from '../core/journey.ts';
 import { VIDEO_TEXTS } from '../core/video.ts';
 import { finalView, viewAt } from './camera.ts';
@@ -43,6 +44,7 @@ const project: VideoProject = {
   look: 'atlas',
   length: 'normal',
   hiddenTexts: [],
+  format: DEFAULT_FORMAT,
 };
 const trip = createTrip(project.legs.map(({ path }) => path));
 
@@ -108,6 +110,15 @@ describe('a journey by train, then by bus', () => {
       expect(texts.filter((text) => text === '17 December 2026')).toHaveLength(1);
       expect(icons.length).toBeLessThan(2);
     }
+  });
+
+  it('writes the date and the distance as the project says', () => {
+    const { texts } = drawnAt(trip.seconds - 1 / 60, [], {
+      ...project,
+      format: { date: 'month-first', distance: 'mi' },
+    });
+    expect(texts).toContain('December 17, 2026');
+    expect(texts).toContain('About 249 mi');
   });
 
   it('shows the bus on the second leg, and both lines at the end', () => {

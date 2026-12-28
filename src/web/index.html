@@ -4,6 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Voyage Eye</title>
+    <link rel="icon" type="image/svg+xml" href="/icon-small.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="/icon-small-dark.svg" media="(prefers-color-scheme: dark)" />
+    <script>
+      // The theme chosen in the settings, before anything is drawn: the page would first flash in the other one.
+      // The rest of the settings is read in use-settings.ts. Nothing saved, or damaged: the system decides.
+      try {
+        const { theme } = JSON.parse(localStorage.getItem('voyage-eye-settings'));
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <!-- Here rather than in main.tsx, which would load it after the first picture. -->
+    <link rel="stylesheet" href="./styles.scss" />
   </head>
   <body>
     <div id="root"></div>

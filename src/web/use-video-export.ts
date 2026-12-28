@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { FPS, frameCountOf, HEIGHT, type VideoProject, WIDTH } from '../scene/project.ts';
+import { framesFor, type VideoProject } from '../scene/project.ts';
 import type { Scene } from '../scene/scene.ts';
-import { videoFileName } from './video-text.ts';
+import type { ExportChoice } from './export-choice.ts';
+import { createCanvas, download } from './export-file.ts';
+import { exportSupportOf } from './use-export-support.ts';
+import { exportFileName } from './video-text.ts';
 
 export type ExportState =
   | { status: 'idle' }
-  /** This browser cannot make such a video. */
-  | { status: 'unsupported' }
   | { status: 'working'; percent: number }
   | { status: 'cancelled' }
   | { status: 'done'; fileName: string }
@@ -18,19 +19,10 @@ export function useVideoExport() {
   const running = useRef<AbortController>(undefined);
 
   useEffect(() => {
-    let isCurrent = true;
-    import('../export/export-video.ts')
-      .then(({ canExportVideo }) => canExportVideo({ width: WIDTH, height: HEIGHT, fps: FPS }))
-      .then((isSupported) => isCurrent && !isSupported && setState({ status: 'unsupported' }))
-      // The export itself will meet the same problem, and say so.
-      .catch(() => {});
-    return () => {
-      isCurrent = false;
-      running.current?.abort();
-    };
+    return () => running.current?.abort();
   }, []);
 
-  async function start(project: VideoProject) {
+  async function start(project: VideoProject, { size, fps }: ExportChoice) {
     running.current?.abort();
     const controller = new AbortController();
     const { signal } = controller;
@@ -42,21 +34,24 @@ export function useVideoExport() {
     let scene: Scene | undefined;
     let cause: 'map' | 'other' = 'other';
     try {
+      // The button can be pressed before the browser has answered. The page then says what it cannot do.
+      const { isSupported } = await exportSupportOf({ size, fps });
+      signal.throwIfAborted();
+      if (!isSupported) return show({ status: 'idle' });
+
       const [{ createScene }, { exportVideo }] = await Promise.all([
         import('../scene/scene.ts'),
         import('../export/export-video.ts'),
       ]);
       signal.throwIfAborted();
 
-      const canvas = document.createElement('canvas');
-      canvas.width = WIDTH;
-      canvas.height = HEIGHT;
+      const canvas = createCanvas(size);
       cause = 'map';
       const created = await createScene(canvas, project);
       scene = created;
       cause = 'other';
 
-      const frameCount = frameCountOf(project);
+      const frames = framesFor(project, fps);
       const file = await exportVideo({
         canvas,
         async draw(frame) {
@@ -67,12 +62,12 @@ export function useVideoExport() {
             throw error;
           }
         },
-        frameCount,
-        fps: FPS,
-        onProgress: (done) => show({ status: 'working', percent: Math.floor((100 * done) / frameCount) }),
+        frames,
+        fps,
+        onProgress: (done) => show({ status: 'working', percent: Math.floor((100 * done) / frames.length) }),
         signal,
       });
-      const fileName = videoFileName(project);
+      const fileName = exportFileName(project, 'mp4');
       download(file, fileName);
       show({ status: 'done', fileName });
     } catch (error) {
@@ -90,13 +85,4 @@ export function useVideoExport() {
   }
 
   return { state, start, cancel };
-}
-
-function download(file: Blob, name: string) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  // Not at once: the browser may not have started to read the file.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }

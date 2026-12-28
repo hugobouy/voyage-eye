@@ -2,13 +2,15 @@ import { WarningAlt } from '@carbon/icons-react';
 import { Button, ContainedList, ContainedListItem, InlineNotification, Stack } from '@carbon/react';
 import { type RefObject, useId, useRef, useState } from 'react';
 import type { FoundTrain, SavedJourney, TrainSearchResult } from '../core/api.ts';
+import { formatDate } from '../core/format.ts';
 import { courseOf, MAX_LEGS } from '../core/legs.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { ApiFailure, type SaveTarget, saveTrain } from './api.ts';
-import { countTrains, describeStops, describeTimes, formatDate } from './journey-text.ts';
+import { countTrains, describeStops, describeTimes } from './journey-text.ts';
 import { describeLostVia } from './leg-text.ts';
 import { describeMissingRoute } from './route-text.ts';
 import { openJourney } from './use-open-journey.ts';
+import { useFormat } from './use-settings.ts';
 import { useStopsWithoutTrack } from './use-stops-without-track.ts';
 import type { Search } from './use-train-search.ts';
 
@@ -27,6 +29,7 @@ interface Props {
 
 export function TrainResults({ headingId, search, result, onEnterByHand, ...row }: Props) {
   const { trains, timetables } = result;
+  const format = useFormat();
   const searched = timetables.filter(({ snapshotDate }) => snapshotDate);
   const { isChecking, withoutTrack } = useStopsWithoutTrack(search.query, trains.length > 0);
   const missing = timetables.filter(({ snapshotDate }) => !snapshotDate).map(({ name }) => name);
@@ -39,7 +42,8 @@ export function TrainResults({ headingId, search, result, onEnterByHand, ...row 
             {search.from.name} to {search.to.name}
           </h3>
           <p className="journey-line" role="status">
-            {formatDate(search.query.date)}: {trains.length === 0 ? 'no train found' : countTrains(trains.length)}
+            {formatDate(search.query.date, format)}:{' '}
+            {trains.length === 0 ? 'no train found' : countTrains(trains.length)}
           </p>
         </div>
         {missing.length > 0 && (
@@ -87,7 +91,7 @@ export function TrainResults({ headingId, search, result, onEnterByHand, ...row 
         </div>
         {searched.map(({ name, credit, snapshotDate }) => (
           <p key={name} className="helper-text">
-            Timetable: {credit}, saved on {formatDate(snapshotDate ?? '')}
+            Timetable: {credit}, saved on {formatDate(snapshotDate ?? '', format)}
           </p>
         ))}
       </Stack>

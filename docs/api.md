@@ -21,7 +21,7 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `PUT /api/journeys/:id/legs/:legId/from-train` with `NewTrainLeg` | The `SavedJourney`. Replaces the leg by a train found again in the timetable |
 | `DELETE /api/journeys/:id/legs/:legId` | The `SavedJourney` without the leg. `409` for its only leg: delete the journey instead |
 | `PUT /api/journeys/:id/legs/:legId/via` with `NewViaPoints` | The `SavedJourney`. Replaces all via points of the leg, without checking that a route exists. `409` when the leg no longer has the `mode` and `stationIds` of `course` |
-| `GET /api/journeys/:id/legs/:legId/path` | The `Path` of the leg: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
+| `GET /api/journeys/:id/legs/:legId/path` | The `Path` of the leg, whose `sketch` is saved at the same time: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
 
 A `SavedJourney` is an `id` and its `legs`, in travel order, never empty. Each leg has its own `id`, which never changes, its own
 stops, provenance and via points, and so its own path. A journey is created with one leg, and has at most 20.
@@ -73,5 +73,11 @@ that a route exists: a line can still be missing in between.
 
 Paths are not stored: they are calculated from the stops and via points of the leg each time. The page asks for each leg on its
 own, so one without a route does not hide the others.
+
+Each time a path was found, the server saves a `sketch` with the leg, for the list of journeys: `line` with at most 60 points, `distance` in
+metres of the whole route, and `isIndicative` as in the path. `madeFor` stands for the stations and via points it was made for, and means nothing
+to the page. A sketch is never read from a request. It is missing until the path was asked for once, and again after the stations, type of
+transport or via points of the leg changed. So the distance of a journey is only known when each of its legs has a sketch.
+
 A saved journey keeps its own copy of each station's name, position and time zone, so a later station list does not
 change it. The stations it already has are accepted in its new or changed legs, even if the list no longer has them.

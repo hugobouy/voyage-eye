@@ -9,10 +9,10 @@ interface Props {
   /** Missing for the colour of the look. */
   colour: RouteColourId | undefined;
   onChange: (colour: RouteColourId | undefined) => void;
-  isDisabled: boolean;
+  disabled: boolean;
 }
 
-export function RouteColourChoice({ look, colour, onChange, isDisabled }: Props) {
+export function RouteColourChoice({ look, colour, onChange, disabled }: Props) {
   const { label, route, routeLabel } = LOOKS[look];
   const choices = [
     { id: FROM_LOOK, label: `${routeLabel}, as in ${label}`, route },
@@ -25,7 +25,7 @@ export function RouteColourChoice({ look, colour, onChange, isDisabled }: Props)
       orientation="vertical"
       valueSelected={colour ?? FROM_LOOK}
       onChange={(value) => onChange(value === FROM_LOOK ? undefined : (value as RouteColourId))}
-      disabled={isDisabled}
+      disabled={disabled}
     >
       {choices.map((choice) => (
         <RadioButton

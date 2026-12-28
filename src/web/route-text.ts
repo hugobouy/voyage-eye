@@ -1,3 +1,5 @@
+import type { SavedJourney } from '../core/api.ts';
+import { formatDistance, type TextFormat } from '../core/format.ts';
 import type { Call } from '../core/journey.ts';
 import type { Path, PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
 import type { FailureCode } from './api.ts';
@@ -19,15 +21,27 @@ export const NOW_AS_SAVED = `${OUTDATED} It is now shown as it is saved.`;
 const RAIL_DATA_LIMIT =
   'The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.';
 
-const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
-
-export function formatDistance(metres: number): string {
-  return `${kilometres.format(metres / 1000)} km`;
-}
+/** How near a railway a point must be. The path finder looks 500 m around it, and 0.3 miles are a little less. */
+export const NEAR_RAILWAY: Record<TextFormat['distance'], string> = { km: '500 m', mi: '0.3 miles' };
 
 /** The length of an indicative line says little about the real one. */
-export function describeDistance({ distance, isIndicative }: Path): string {
-  return isIndicative ? `About ${formatDistance(distance)}` : `${formatDistance(distance)} by rail`;
+export function describeDistance(
+  { distance, isIndicative }: Pick<Path, 'distance' | 'isIndicative'>,
+  format: TextFormat,
+): string {
+  const length = formatDistance(distance, format);
+  return isIndicative ? `About ${length}` : `${length} by rail`;
+}
+
+/** Of the whole journey, from what is saved. A part of the distance must not pass for all of it. */
+export function describeTotalDistance({ legs }: SavedJourney, format: TextFormat): string {
+  const sketches = legs.flatMap(({ sketch }) => sketch ?? []);
+  if (sketches.length < legs.length) return 'No distance yet: its route is not found';
+  const total = {
+    distance: sketches.reduce((sum, { distance }) => sum + distance, 0),
+    isIndicative: sketches.some(({ isIndicative }) => isIndicative),
+  };
+  return describeDistance(total, format);
 }
 
 /** "A, B and C" */
@@ -54,8 +68,8 @@ export function failureTitle({ step, code }: RouteFailure): string {
   return code === 'rail-network-unavailable' ? 'Rail network not available' : 'Route not found';
 }
 
-export function failureMessage({ step, code, failure }: RouteFailure, calls: Call[]): string {
-  if (failure) return describePathFailure(failure, calls);
+export function failureMessage({ step, code, failure }: RouteFailure, calls: Call[], format: TextFormat): string {
+  if (failure) return describePathFailure(failure, calls, format);
   const next = step === 'find' ? '' : 'Your last changes are only on this page.';
   return `${causeOf(code)} ${next}`.trim();
 }
@@ -77,11 +91,11 @@ function causeOf(code: FailureCode): string {
   }
 }
 
-function describePathFailure(failure: PathFailure, calls: Call[]): string {
+function describePathFailure(failure: PathFailure, calls: Call[], format: TextFormat): string {
   if (failure.reason === 'no-track') {
     const { point } = failure;
     const advice = point.kind === 'via' ? 'Move it or remove it.' : RAIL_DATA_LIMIT;
-    return `No railway within 500 m of ${pointName(point, calls)}. ${advice}`;
+    return `No railway within ${NEAR_RAILWAY[format.distance]} of ${pointName(point, calls)}. ${advice}`;
   }
   const { from, to } = failure;
   const viaNames = [from, to].filter(({ kind }) => kind === 'via').map((point) => pointName(point, calls));

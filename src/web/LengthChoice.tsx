@@ -9,10 +9,10 @@ interface Props {
   /** More legs make every length longer. */
   legCount: number;
   onChange: (length: VideoLength) => void;
-  isDisabled: boolean;
+  disabled: boolean;
 }
 
-export function LengthChoice({ length, legCount, onChange, isDisabled }: Props) {
+export function LengthChoice({ length, legCount, onChange, disabled }: Props) {
   return (
     <RadioButtonGroup
       legendText="Length"
@@ -20,7 +20,7 @@ export function LengthChoice({ length, legCount, onChange, isDisabled }: Props) 
       orientation="vertical"
       valueSelected={length}
       onChange={(value) => onChange(value as VideoLength)}
-      disabled={isDisabled}
+      disabled={disabled}
     >
       {VIDEO_LENGTHS.map((id) => (
         <RadioButton

@@ -11,13 +11,13 @@ const LABELS: Record<VideoText, string> = {
 interface Props {
   hidden: VideoText[];
   onChange: (hidden: VideoText[]) => void;
-  isDisabled: boolean;
+  disabled: boolean;
 }
 
-export function TextsChoice({ hidden, onChange, isDisabled }: Props) {
+export function TextsChoice({ hidden, onChange, disabled }: Props) {
   return (
     <CheckboxGroup
-      disabled={isDisabled}
+      disabled={disabled}
       legendText="Texts in the video"
       helperText="The credit of the map always stays: its licence asks for it."
     >

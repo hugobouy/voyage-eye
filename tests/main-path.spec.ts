@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { SavedJourney } from '../src/core/api.ts';
 import { startApp } from './app.ts';
@@ -51,7 +52,7 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
     await page.getByRole('button', { name: 'Show route of TER 1234' }).click();
     await expect(page.getByRole('heading', { name: 'Route of TER 1234' })).toBeVisible();
     // The Belgian Lens has no railway near it in the fixture, so this also proves that the French one was saved.
-    await expect(page.getByText('29 km by rail', { exact: true })).toBeVisible();
+    await expect(shownDistance(page, '29 km by rail')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Map of the route' })).toBeVisible();
   });
 
@@ -92,7 +93,7 @@ test('enter a ferry, see its indicative route', async ({ page }) => {
   await form.getByRole('button', { name: 'Save journey' }).click();
 
   await page.getByRole('button', { name: 'Show route of Ulysses' }).click();
-  await expect(page.getByText(/^About 1\d\d km$/)).toBeVisible();
+  await expect(shownDistance(page, /^About 1\d\d km$/)).toBeVisible();
   await expect(page.getByText('Indicative line, not the real route')).toBeVisible();
   checkPage();
 });
@@ -124,9 +125,9 @@ test('enter a train and its replacement bus, export them as one video', async ({
   const createVideo = page.getByRole('button', { name: 'Create video' });
   await test.step('see the route of each', async () => {
     await expect(page.getByRole('heading', { name: 'Route from Lille Flandres to Arras' })).toBeVisible();
-    await expect(page.getByText('About 16 km', { exact: true })).toBeVisible();
+    await expect(shownDistance(page, 'About 16 km')).toBeVisible();
     await page.getByRole('button', { name: 'Show on the map leg 1 (TER 5678)' }).click();
-    await expect(page.getByText('29 km by rail', { exact: true })).toBeVisible();
+    await expect(shownDistance(page, '29 km by rail')).toBeVisible();
     await expect(createVideo).toBeEnabled();
   });
 
@@ -159,6 +160,63 @@ test('enter a train and its replacement bus, export them as one video', async ({
     await startAndCancelExport(page);
   });
 
+  checkPage();
+});
+
+test('choose the size and speed of the file, save a still image', async ({ page }) => {
+  await allowSoftwareEncoding(page, { largestWidth: 2560 });
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 6');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  await expect(page.getByText('Preview ready.')).toBeAttached();
+  const exportButton = page.getByRole('button', { name: 'Export video' });
+
+  await test.step('a smaller size is proposed when the browser cannot encode it, and never chosen for the user', async () => {
+    await expect(page.getByText(/It can do 2560 × 1440 at 60 frames per second: choose that above/)).toBeVisible();
+    await expect(exportButton).toBeDisabled();
+    await expect(page.getByRole('radio', { name: '3840 × 2160' })).toBeChecked();
+    await page.getByText('2560 × 1440', { exact: true }).click();
+    await expect(exportButton).toBeEnabled();
+  });
+
+  await test.step('the choices come back after loading the page again', async () => {
+    await page.getByText('1920 × 1080', { exact: true }).click();
+    await page.getByText('30', { exact: true }).click();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: '1920 × 1080' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: '30', exact: true })).toBeChecked();
+    await expect(page.getByText(/^MP4, 1920 × 1080 at 30 frames per second\./)).toBeVisible();
+  });
+
+  await test.step('the still image has the chosen size', async () => {
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save still image' }).click(),
+    ]);
+    expect(file.suggestedFilename()).toBe('2026-12-17-bus-6-lille-flandres-lens-atlas.png');
+    const png = await readFile(await file.path());
+    // A PNG file starts with its width and height, after 16 bytes.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1920, 1080]);
+    await expect(page.getByText('Image saved', { exact: true })).toBeVisible();
+  });
+  checkPage();
+});
+
+test('export pressed before the browser says it cannot encode', async ({ page }) => {
+  await allowSoftwareEncoding(page, { largestWidth: 2560, isSlow: true });
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 7');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+
+  await page.getByRole('button', { name: 'Export video' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.evaluate(() => window.dispatchEvent(new Event('encoder-answers')));
+
+  const warning = page.getByText('This browser cannot export the video as chosen');
+  await expect(warning).toBeVisible();
+  await expect(page.locator(':focus')).toContainText('It can do 2560 × 1440 at 60 frames per second');
+  await expect(page.getByRole('button', { name: 'Export video' })).toBeDisabled();
+  await expect(page.getByText('Video not exported')).toBeHidden();
   checkPage();
 });
 
@@ -209,6 +267,61 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
       ['Bus 3', 0],
     ]);
   });
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('the list gives the distance once the route was found, and the new one after a via point', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 6', 'Bus 7');
+  await page.goto(app.url);
+  const item = page.getByRole('listitem').filter({ has: page.locator(`[id="route-${journey.id}"]`) });
+  await expect(item.getByText('No distance yet: its route is not found')).toBeVisible();
+  const paths: string[] = [];
+  page.on('request', (request) => request.url().endsWith('/path') && paths.push(request.url()));
+
+  await item.getByRole('button', { name: /^Show route/ }).click();
+  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  // Twice the 29 km from Lille to Lens.
+  await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
+  await expect(item.getByRole('button', { name: /^Show route/ })).toBeFocused();
+  expect(paths).toHaveLength(2);
+
+  await item.getByRole('button', { name: /^Show route/ }).click();
+  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await page.getByRole('region', { name: 'Map of the route' }).click({ position: { x: 100, y: 100 } });
+  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await expect.poll(async () => (await readJourney(page, journey.id)).legs[0]?.sketch?.line.length).toBeGreaterThan(2);
+  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  await expect(item.getByText(/^About (?!58 )\d+ km$/)).toBeVisible();
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('the list gives the distance of a route found after the user went back', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 8', 'Bus 9');
+  await page.goto(app.url);
+  const item = page.getByRole('listitem').filter({ has: page.locator(`[id="route-${journey.id}"]`) });
+  const noDistance = item.getByText('No distance yet: its route is not found');
+  await expect(noDistance).toBeVisible();
+  const answer = Promise.withResolvers<void>();
+  let asked = 0;
+  await page.route('**/path', async (route) => {
+    asked += 1;
+    await answer.promise;
+    await route.continue();
+  });
+  await item.getByRole('button', { name: /^Show route/ }).click();
+  await expect.poll(() => asked).toBe(2);
+  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  await expect(noDistance).toBeVisible();
+  let lists = 0;
+  page.on('request', (request) => {
+    if (request.url().includes('/api/journeys?')) lists += 1;
+  });
+  answer.resolve();
+  await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
+  expect(lists).toBe(1);
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
@@ -281,6 +394,93 @@ test('length, colour of the route and texts change the video, and come back', as
 
   checkPage();
 });
+
+test('settings change the whole app at once, and stay after a reload', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  const credits = page.getByLabel('Credits to paste in the video description');
+  await expect(credits).toHaveValue(/17 December 2026.*\n.*about 29 km/);
+
+  const openSettings = page.getByRole('button', { name: 'Settings' });
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await openSettings.click();
+  await expect(dialog.getByRole('radio', { name: 'Same as the system' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(openSettings).toBeFocused();
+  await openSettings.click();
+  await dialog.getByText('Dark', { exact: true }).click();
+  await dialog.getByText('September 12, 2026').click();
+  await dialog.getByText('Miles').click();
+  await page.keyboard.press('Escape');
+  await expect(openSettings).toBeFocused();
+
+  const expectChosen = async () => {
+    await expect(credits).toHaveValue(/December 17, 2026.*\n.*about 18 mi/);
+    await expect(page.getByText('December 17, 2026, Lille Flandres to Lens')).toBeVisible();
+    await expect.poll(() => backgroundOf(page)).toBe(DARK);
+  };
+  await expectChosen();
+  await page.reload();
+  await expectChosen();
+
+  await test.step('the theme can follow the system, also when it changes', async () => {
+    await openSettings.click();
+    await dialog.getByText('Same as the system').click();
+    await expect.poll(() => backgroundOf(page)).not.toBe(DARK);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => backgroundOf(page)).toBe(DARK);
+  });
+  checkPage();
+});
+
+test('an export keeps its format when the settings change meanwhile', async ({ page }) => {
+  await allowSoftwareEncoding(page);
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  await expect(page.getByText('Preview ready.')).toBeAttached();
+  const credits = page.getByLabel('Credits to paste in the video description');
+  await page.getByRole('button', { name: 'Export video' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Exporting the video' })).toBeVisible();
+  // As another tab does it: the page is too busy drawing to be clicked quickly.
+  await page.evaluate(() => {
+    const settings = { theme: 'system', format: { date: 'day-first', distance: 'mi' } };
+    localStorage.setItem('voyage-eye-settings', JSON.stringify(settings));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'voyage-eye-settings' }));
+  });
+  await expect(shownDistance(page, 'About 18 mi')).toBeVisible({ timeout: 60_000 });
+  await expect(credits).toHaveValue(/about 29 km/);
+  // Without a file, nothing has to match.
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
+  await expect(credits).toHaveValue(/about 18 mi/);
+  checkPage();
+});
+
+test('works in a browser that keeps nothing, and says so', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    });
+  });
+  const checkPage = await openApp(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByText('Miles').click();
+  await expect(dialog.getByRole('radio', { name: 'Miles' })).toBeChecked();
+  await expect(dialog.getByText('This browser does not let the page save your settings.')).toBeVisible();
+  checkPage();
+});
+
+/** The dark background of docs/brand.md. */
+const DARK = 'rgb(23, 21, 26)';
+
+const backgroundOf = (page: Page): Promise<string> =>
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 test('names, look and sorting come back, also when the page is left at once', async ({ page }) => {
   const blocked = await replaceInternet(page);
@@ -384,6 +584,10 @@ async function openApp(page: Page) {
   };
 }
 
+/** Of the route on the page. The list of journeys, hidden behind it, has distances too. */
+const shownDistance = (page: Page, text: string | RegExp): Locator =>
+  page.getByText(text, { exact: true }).filter({ visible: true });
+
 async function openForm(page: Page): Promise<Locator> {
   await page.getByRole('tab', { name: 'Enter by hand' }).click();
   return page.getByRole('form', { name: 'Enter by hand' });
@@ -424,21 +628,31 @@ function watchProblems(page: Page): string[] {
 
 /**
  * The app asks for a hardware encoder, which a test machine may not have. Chromium's own encoder does the same work,
- * only more slowly, so the test lets it.
+ * only more slowly, so the test lets it. With `largestWidth` it also plays a browser that cannot encode
+ * larger videos, and with `isSlow` one that only answers at the event "encoder-answers".
  */
-async function allowSoftwareEncoding(page: Page) {
-  await page.addInitScript(() => {
-    const { isConfigSupported } = VideoEncoder;
-    const { configure } = VideoEncoder.prototype;
-    const inSoftware = (config: VideoEncoderConfig) => ({
-      ...config,
-      hardwareAcceleration: 'prefer-software' as const,
-    });
-    VideoEncoder.isConfigSupported = (config) => isConfigSupported.call(VideoEncoder, inSoftware(config));
-    VideoEncoder.prototype.configure = function (config) {
-      configure.call(this, inSoftware(config));
-    };
-  });
+async function allowSoftwareEncoding(page: Page, { largestWidth = 3840, isSlow = false } = {}) {
+  await page.addInitScript(
+    ({ largestWidth, isSlow }) => {
+      const { isConfigSupported } = VideoEncoder;
+      const { configure } = VideoEncoder.prototype;
+      const inSoftware = (config: VideoEncoderConfig) => ({
+        ...config,
+        hardwareAcceleration: 'prefer-software' as const,
+      });
+      const canAnswer = isSlow && new Promise((resolve) => window.addEventListener('encoder-answers', resolve));
+      VideoEncoder.isConfigSupported = async (config) => {
+        await canAnswer;
+        return config.width > largestWidth
+          ? { supported: false, config }
+          : isConfigSupported.call(VideoEncoder, inSoftware(config));
+      };
+      VideoEncoder.prototype.configure = function (config) {
+        configure.call(this, inSoftware(config));
+      };
+    },
+    { largestWidth, isSlow },
+  );
 }
 
 /** Waits inside the page: drawing in 4K without a graphics card keeps it too busy to be asked again and again. */

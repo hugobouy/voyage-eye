@@ -1,4 +1,4 @@
-import type { Leg, Mode, StationRef } from './journey.ts';
+import type { Leg, LngLat, Mode, StationRef } from './journey.ts';
 import type { LegCourse } from './legs.ts';
 import type { PathFailure, ViaPoint } from './path.ts';
 import type { VideoOptions } from './video.ts';
@@ -68,6 +68,20 @@ export interface SavedLeg extends Leg {
   id: string;
   /** Points added by the user to correct the route, in travel order. */
   via: ViaPoint[];
+  /** For the list of journeys, which cannot wait for the route. Missing until the route was found as the leg is now. */
+  sketch?: LegSketch;
+}
+
+/** What is saved of the route of a leg. Only the server writes it, when it has found the route. */
+export interface LegSketch {
+  /** Stands for the stations and via points of the leg when the route was found. Only the server uses it. */
+  madeFor: string;
+  /** In travel order, 60 points at most. */
+  line: LngLat[];
+  /** Metres, of the whole route and not of this line. */
+  distance: number;
+  /** As in `Path`. */
+  isIndicative?: boolean;
 }
 
 export interface SavedJourney {

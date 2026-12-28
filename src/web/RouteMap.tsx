@@ -1,10 +1,13 @@
 import { Add } from '@carbon/icons-react';
 import { Button, InlineLoading, InlineNotification, Stack } from '@carbon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { TextFormat } from '../core/format.ts';
 import type { LngLat, Mode } from '../core/journey.ts';
 import type { LegRoute } from './leg-routes.ts';
 import type { RouteMapHandle } from './route-map.ts';
+import { NEAR_RAILWAY } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
+import { useFormat } from './use-settings.ts';
 import { MAX_VIA_POINTS } from './via-points.ts';
 
 const HELP_ID = 'via-help';
@@ -29,6 +32,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) 
   const [isCloseEnough, setIsCloseEnough] = useState(false);
   const [isAiming, setIsAiming] = useState(false);
   const focusAfterRender = useFocusAfterRender();
+  const format = useFormat();
   const { mode, id: selectedId } = selected.leg;
   const isFull = selected.route.via.length >= MAX_VIA_POINTS;
 
@@ -102,7 +106,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) 
         {isAiming && isCloseEnough && <Add className="route-map__centre" size={32} aria-hidden />}
       </section>
       <p id={HELP_ID} className="helper-text">
-        {helpText(mode, isCloseEnough, isFull)}
+        {helpText(mode, isCloseEnough, isFull, format)}
       </p>
       <Button
         kind="tertiary"
@@ -122,7 +126,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) 
   );
 }
 
-function helpText(mode: Mode, isCloseEnough: boolean, isFull: boolean): string {
+function helpText(mode: Mode, isCloseEnough: boolean, isFull: boolean, format: TextFormat): string {
   if (isFull) return `A route can have ${MAX_VIA_POINTS} via points at most. Remove one to add another.`;
   const howToMove =
     'Drag a via point to move it. With the keyboard, move the map with the arrow keys, then add a via point at its centre.';
@@ -130,5 +134,5 @@ function helpText(mode: Mode, isCloseEnough: boolean, isFull: boolean): string {
     return `To bring the line closer to the way you went, click the map there: this adds a via point. ${howToMove}`;
   return isCloseEnough
     ? `If the line is wrong, click the railway the train took: this adds a via point. ${howToMove}`
-    : 'To correct the line, first zoom in: via points must be within 500 m of a railway, which is too small to aim at from here. Click the map or use its + button.';
+    : `To correct the line, first zoom in: via points must be within ${NEAR_RAILWAY[format.distance]} of a railway, which is too small to aim at from here. Click the map or use its + button.`;
 }

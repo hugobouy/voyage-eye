@@ -10,21 +10,28 @@ import { failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useLegRoutes } from './use-leg-routes.ts';
 import { openJourney } from './use-open-journey.ts';
+import { useFormat } from './use-settings.ts';
 import { useVideoOptions } from './use-video-options.ts';
 import { VideoEditor } from './VideoEditor.tsx';
 
 const STATUS_ID = 'routes-status';
 
-export function VideoView({ id }: { id: string }) {
+interface Props {
+  id: string;
+  /** The routes were found, so the list of journeys is out of date. Also called after leaving the page. */
+  onRoutesFound: () => void;
+}
+
+export function VideoView({ id, onRoutesFound }: Props) {
   return (
     <JourneyPage id={id} title="Video" backLabel="Back to route" onBack={() => openJourney(id)}>
-      {(journey) => <VideoContent journey={journey} />}
+      {(journey) => <VideoContent journey={journey} onRoutesFound={onRoutesFound} />}
     </JourneyPage>
   );
 }
 
-function VideoContent({ journey }: { journey: SavedJourney }) {
-  const { legRoutes, retry } = useLegRoutes(journey);
+function VideoContent({ journey, onRoutesFound }: { journey: SavedJourney } & Pick<Props, 'onRoutesFound'>) {
+  const { legRoutes, retry } = useLegRoutes(journey, onRoutesFound);
   const videoOptions = useVideoOptions(journey);
   // The same list as long as nothing in it changes: a new one would load the preview again.
   const videoLegs = useMemo(() => toVideoLegs(legRoutes), [legRoutes]);
@@ -52,6 +59,7 @@ function toVideoLegs(legRoutes: LegRoute[]): VideoLeg[] | null {
 /** For several legs: only what is still missing, because the credits below describe each route. */
 function RoutesStatus({ legRoutes, onRetry }: { legRoutes: LegRoute[]; onRetry: () => void }) {
   const focusAfterRender = useFocusAfterRender();
+  const format = useFormat();
   const isFinding = legRoutes.some(({ status }) => status.kind === 'finding');
   return (
     <div id={STATUS_ID} tabIndex={-1} className="route-status">
@@ -66,7 +74,7 @@ function RoutesStatus({ legRoutes, onRetry }: { legRoutes: LegRoute[]; onRetry: 
                 kind="error"
                 role="alert"
                 title={`${failureTitle(status.failure)} for ${legLabel(leg, index)}`}
-                subtitle={failureMessage(status.failure, leg.calls)}
+                subtitle={failureMessage(status.failure, leg.calls, format)}
                 lowContrast
                 hideCloseButton
               />

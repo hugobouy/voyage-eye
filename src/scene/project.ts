@@ -1,9 +1,11 @@
 import type { SavedLeg } from '../core/api.ts';
+import type { TextFormat } from '../core/format.ts';
 import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
 import type { VideoLength, VideoText } from '../core/video.ts';
 import type { LookId, RouteColourId } from './looks.ts';
 
+/** The scene always counts this many frames per second, whatever the speed of the exported file. */
 export const FPS = 60;
 /** How long a video of normal length lasts: more for each leg after the first. */
 const SECONDS = { oneLeg: 8, otherLeg: 2, most: 16 };
@@ -16,9 +18,12 @@ export const secondsFor = (legCount: number, length: VideoLength): number =>
 export const frameCountOf = ({ legs, length }: Pick<VideoProject, 'legs' | 'length'>): number =>
   secondsFor(legs.length, length) * FPS;
 
-/** Pixels of the exported video. */
-export const WIDTH = 3840;
-export const HEIGHT = 2160;
+/**
+ * The frames of the scene to draw for a file with fewer frames per second: every second one for 30, so the movement and
+ * the length are the same. `fps` must divide 60.
+ */
+export const framesFor = (project: Pick<VideoProject, 'legs' | 'length'>, fps: number): number[] =>
+  Array.from({ length: Math.ceil((frameCountOf(project) * fps) / FPS) }, (_, index) => (index * FPS) / fps);
 
 /** A leg with its own path. A saved leg brings its via points, which its path also passes. */
 export interface VideoLeg {
@@ -38,4 +43,6 @@ export interface VideoProject {
   routeColour?: RouteColourId;
   length: VideoLength;
   hiddenTexts: VideoText[];
+  /** How its dates and distances are written. The scene must not read the settings itself. */
+  format: TextFormat;
 }

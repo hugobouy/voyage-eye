@@ -1,3 +1,4 @@
+import { formatDate } from '../core/format.ts';
 import type { VideoText } from '../core/video.ts';
 import { type Column, DISTANCE, layoutColumn, MARGIN, type PlacedLine } from './column.ts';
 import { type Dashes, dashesAt } from './dashes.ts';
@@ -20,7 +21,7 @@ import type { VideoProject } from './project.ts';
 import { lengthOf, travelled } from './route.ts';
 import { stopsOf } from './stops.ts';
 import type { Measure, TextStyle } from './text-wrap.ts';
-import { CREDIT, counterText, dateText, MADE_WITH, trainTexts } from './texts.ts';
+import { CREDIT, counterText, MADE_WITH, trainTexts } from './texts.ts';
 import { shownLeg, stopOpacity, textOpacities } from './timeline.ts';
 import { momentAt, type Trip } from './trip.ts';
 
@@ -39,7 +40,7 @@ type Context = CanvasRenderingContext2D;
 
 /** Everything over the map: route, icon, names and texts. Returns what draws them on one frame. */
 export function createPainter(project: VideoProject, trip: Trip, finalView: View, towns: Town[], measure: Measure) {
-  const { from, to, legs, hiddenTexts } = project;
+  const { from, to, legs, hiddenTexts, format } = project;
   const { routes, spans } = trip;
   const look = lookOf(project);
   const isShown = (text: VideoText) => !hiddenTexts.includes(text);
@@ -48,10 +49,10 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
       from,
       to,
       legs: legs.map(({ leg }) => ({
-        ...(isShown('date') && { date: dateText(leg.serviceDate) }),
+        ...(isShown('date') && { date: formatDate(leg.serviceDate, format) }),
         train: isShown('train') ? trainTexts(leg) : [],
       })),
-      ...(isShown('distance') && { distance: counterText(trip, trip.distance) }),
+      ...(isShown('distance') && { distance: counterText(trip, trip.distance, format) }),
     },
     measure,
   );
@@ -133,7 +134,7 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
     const shown = shownLeg(spans, frame);
     context.globalAlpha = 1;
     paintVehicle(context, onScreen(now.position), icons, shown, look);
-    paintColumn(context, column, shown, counterText(trip, now.metres), textOpacities(frame), look);
+    paintColumn(context, column, shown, counterText(trip, now.metres, format), textOpacities(frame), look);
     // Always there, from the first frame.
     for (const { text, y } of smallLines) paintText(context, text, MARGIN, y, CREDIT_STYLE, look.softText);
   };
