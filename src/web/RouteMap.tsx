@@ -14,7 +14,7 @@ import { useFormat } from './use-settings.ts';
 import { MAX_VIA_POINTS } from './via-points.ts';
 
 const HELP_ID = 'via-help';
-export const MAP_ID = 'route-map';
+const MAP_ID = 'route-map';
 
 interface Props {
   /** All legs, in travel order. */
@@ -95,9 +95,9 @@ export function RouteMap({ legRoutes, selected, colours, onChangeLook, zoomTo, l
   }
 
   return (
-    <div className="map-area">
+    <>
       {status === 'failed' && (
-        <>
+        <div className="main-failure">
           <InlineNotification
             className="notification"
             kind="error"
@@ -110,7 +110,7 @@ export function RouteMap({ legRoutes, selected, colours, onChangeLook, zoomTo, l
           <Button kind="tertiary" size="md" onClick={retry}>
             Load the map again
           </Button>
-        </>
+        </div>
       )}
       <section
         id={MAP_ID}
@@ -120,39 +120,48 @@ export function RouteMap({ legRoutes, selected, colours, onChangeLook, zoomTo, l
         style={mapColours(routeMapLookOf(colours))}
         hidden={status === 'failed'}
       >
-        <MapLook look={look} onChange={onChangeLook} />
         <div ref={container} className="route-map__canvas" />
         {status === 'loading' && <InlineLoading className="route-map__loading" description="Loading the map…" />}
         {isAiming && isCloseEnough && <Add className="route-map__centre" size={32} aria-hidden />}
+        <div className="map-help">
+          <Button
+            kind="tertiary"
+            size="sm"
+            aria-describedby={HELP_ID}
+            disabled={status !== 'ready' || !isCloseEnough || isFull || isLocked}
+            onClick={() => map && onAdd(map.centre())}
+            onFocus={() => setIsAiming(true)}
+            onBlur={() => setIsAiming(false)}
+            onMouseEnter={() => setIsAiming(true)}
+            onMouseLeave={() => setIsAiming(false)}
+          >
+            Add at the map centre
+          </Button>
+          {/* After the button, which must not move when the text changes. */}
+          <p id={HELP_ID} className="map-help__text">
+            {lockedText ?? helpText(mode, { isCloseEnough, isFull, isAiming }, format)}
+          </p>
+        </div>
+        <MapLook look={look} onChange={onChangeLook} />
       </section>
-      <p id={HELP_ID} className="helper-text">
-        {lockedText ?? helpText(mode, isCloseEnough, isFull, format)}
-      </p>
-      <Button
-        kind="tertiary"
-        size="md"
-        renderIcon={Add}
-        aria-describedby={HELP_ID}
-        disabled={status !== 'ready' || !isCloseEnough || isFull || isLocked}
-        onClick={() => map && onAdd(map.centre())}
-        onFocus={() => setIsAiming(true)}
-        onBlur={() => setIsAiming(false)}
-        onMouseEnter={() => setIsAiming(true)}
-        onMouseLeave={() => setIsAiming(false)}
-      >
-        Add at the map centre
-      </Button>
-    </div>
+    </>
   );
 }
 
-function helpText(mode: Mode, isCloseEnough: boolean, isFull: boolean, format: TextFormat): string {
+interface HelpState {
+  isCloseEnough: boolean;
+  isFull: boolean;
+  /** The user is about to press the button. */
+  isAiming: boolean;
+}
+
+function helpText(mode: Mode, { isCloseEnough, isFull, isAiming }: HelpState, format: TextFormat): string {
   if (isFull) return `A route can have ${MAX_VIA_POINTS} via points at most. Remove one to add another.`;
-  const howToMove =
-    'Drag a via point to move it. With the keyboard, move the map with the arrow keys, then add a via point at its centre.';
-  if (mode !== 'rail')
-    return `To bring the line closer to the way you went, click the map there: this adds a via point. ${howToMove}`;
-  return isCloseEnough
-    ? `If the line is wrong, click the railway the train took: this adds a via point. ${howToMove}`
-    : `To correct the line, first zoom in: via points must be within ${NEAR_RAILWAY[format.distance]} of a railway, which is too small to aim at from here. Click the map or use its + button.`;
+  if (!isCloseEnough) {
+    return `If the line is wrong, zoom in there: a via point must be within ${NEAR_RAILWAY[format.distance]} of a railway.`;
+  }
+  if (isAiming) return 'Move the map, also with the arrow keys, until the cross is where you went.';
+  return mode === 'rail'
+    ? 'If the line is wrong, click the railway the train took. Drag a via point to move it.'
+    : 'To bring the line closer to the way you went, click the map there. Drag a via point to move it.';
 }

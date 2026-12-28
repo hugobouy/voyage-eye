@@ -35,6 +35,10 @@ $dark: (
 $corner: 8px;
 /// For maps, previews and panels.
 $corner-large: 10px;
+/// Under what floats over a map, and nowhere else.
+$floating: 0 1px 6px rgb(0 0 0 / 30%);
+/// Around a line in the colour of a route, which can be close to the one of the page.
+$faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
 
 /// A theme of Carbon also has its sizes of text, which would replace ours.
 @function only-colours($carbon-theme) {
@@ -176,6 +180,7 @@ $corner-large: 10px;
   --cds-#{$token}-font-size: #{calc($pixels / 16) * 1rem};
   --cds-#{$token}-line-height: #{$line-height};
   --cds-#{$token}-font-weight: #{$weight};
+  --cds-#{$token}-letter-spacing: 0;
 }
 
 :root {
@@ -257,9 +262,43 @@ $corner-large: 10px;
 // Fields have a border all around.
 .cds--text-input,
 .cds--text-area,
+.cds--select-input,
 .cds--list-box {
   border: 1px solid theme.$border-strong-01;
   border-radius: $corner;
+}
+
+.cds--text-input,
+.cds--text-area {
+  padding-inline: $spacing-04;
+}
+
+.cds--select-input {
+  padding-inline: $spacing-04 $spacing-07;
+
+  &:disabled,
+  &:hover:disabled {
+    border-color: theme.$border-subtle-00;
+  }
+}
+
+.cds--select__arrow {
+  inset-inline-end: $spacing-04;
+}
+
+.cds--label {
+  margin-block-end: $spacing-02;
+}
+
+// The name of a group of choices, above their own labels.
+.cds--fieldset > legend.cds--label,
+.cds--checkbox-group > legend.cds--label,
+.choice__legend {
+  color: theme.$text-primary;
+  font-size: var(--cds-label-01-font-size);
+  font-weight: 500;
+  line-height: var(--cds-label-01-line-height);
+  margin-block-end: 6px;
 }
 
 .cds--list-box .cds--text-input {
@@ -325,54 +364,292 @@ $corner-large: 10px;
   }
 }
 
-// The route map has the colours of its look, light or dark, whatever the theme of the page. RouteMap.tsx sets them.
+// Tabs are one bar, as the choices below. A thin border shows the one that is open: the two grounds are too close.
+@mixin segment-on {
+  border: 1px solid theme.$border-strong-01;
+  background-color: theme.$background;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+}
+
+.cds--tabs {
+  padding: 3px;
+  border-radius: 9px;
+  background-color: theme.$layer-01;
+  max-block-size: none;
+
+  .cds--tab--list {
+    flex: 1;
+    gap: 3px;
+  }
+
+  .cds--tabs__nav-item.cds--tabs__nav-link {
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    margin: 0;
+    min-block-size: 2.375rem;
+
+    &:focus {
+      outline: none;
+    }
+
+    // Inside, because the bar cuts what is around its tabs.
+    &:focus-visible {
+      outline: 2px solid theme.$focus;
+      outline-offset: -2px;
+    }
+  }
+
+  .cds--tabs__nav-item-label-wrapper {
+    justify-content: center;
+  }
+
+  // Room for a button to close a tab, which we never have.
+  .cds--tabs__nav-item--close--hidden {
+    display: none;
+  }
+
+  .cds--tabs__nav-item--selected.cds--tabs__nav-link {
+    @include segment-on;
+  }
+}
+
+// Our own choices (Choice.tsx). The radio button of the browser fills its option, below the text.
+.choice {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.choice__detail {
+  color: theme.$text-secondary;
+  font-weight: 400;
+}
+
+.choice__option {
+  position: relative;
+  cursor: pointer;
+  // Its radio button is below its text, and above the bar.
+  isolation: isolate;
+}
+
+.choice__input {
+  position: absolute;
+  margin: 0;
+  appearance: none;
+  inset: 0;
+  // The label takes the clicks.
+  pointer-events: none;
+  z-index: -1;
+}
+
+// On one bar.
+.choice--segments {
+  .choice__options {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    background-color: theme.$layer-01;
+  }
+
+  .choice__option {
+    display: grid;
+    flex: 1;
+    color: theme.$text-secondary;
+    min-block-size: 2.375rem;
+    place-items: center;
+  }
+
+  .choice__input {
+    border-radius: 7px;
+  }
+}
+
+.choice--pictures {
+  .choice__options {
+    display: grid;
+    gap: $spacing-03;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .choice__option {
+    display: grid;
+    font-size: var(--cds-helper-text-01-font-size);
+    grid-template-columns: 100%;
+    gap: $spacing-02;
+    justify-items: center;
+    line-height: var(--cds-helper-text-01-line-height);
+    // The longest name is wider than its picture, and its neighbours are not.
+    white-space: nowrap;
+  }
+
+  .choice__input {
+    border-radius: $corner;
+  }
+
+  img {
+    display: block;
+    aspect-ratio: 4 / 3;
+    block-size: auto;
+    border: 1px solid theme.$border-subtle-00;
+    border-radius: 7px;
+    inline-size: 100%;
+    object-fit: cover;
+    object-position: 0 60%;
+  }
+}
+
+.choice--swatches {
+  .choice__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-03;
+  }
+
+  .choice__option {
+    block-size: 2.75rem;
+    inline-size: 2.75rem;
+  }
+
+  // A thin line around the colour, and a thick one when it is chosen.
+  .choice__input {
+    border: 1px solid theme.$border-subtle-00;
+    border-radius: 50%;
+  }
+}
+
+.choice__swatch {
+  position: absolute;
+  border: 1px solid $faint-edge;
+  border-radius: 50%;
+  // It is what the user chooses, also with forced colours.
+  forced-color-adjust: none;
+  inset: 5px;
+}
+
+// The states of all three.
+.choice__input:focus-visible {
+  outline: 2px solid theme.$focus;
+  outline-offset: 2px;
+}
+
+.choice__option:has(:checked) {
+  font-weight: 600;
+}
+
+.choice--segments .choice__option:is(:hover, :has(:checked)) {
+  color: theme.$text-primary;
+}
+
+.choice--segments .choice__input:checked {
+  @include segment-on;
+}
+
+.choice--pictures .choice__input:checked ~ img {
+  outline: 3px solid theme.$border-interactive;
+  outline-offset: 1px;
+}
+
+.choice--swatches .choice__input:checked {
+  border: 3px solid theme.$border-interactive;
+}
+
+// Outside the line that shows the choice.
+.choice--pictures .choice__input:focus-visible {
+  outline-offset: 5px;
+}
+
+.choice:disabled {
+  .choice__option {
+    color: theme.$text-disabled;
+    cursor: not-allowed;
+  }
+
+  :is(img, .choice__swatch) {
+    opacity: 0.5;
+  }
+}
+
+// As thick as in the player of a browser, with one thin line for what is left.
+.cds--slider__track,
+.cds--slider__filled-track {
+  border-radius: 3px;
+  block-size: 6px;
+}
+
+.cds--slider__track::before,
+.cds--slider__range-label {
+  display: none;
+}
+
+.cds--slider-container {
+  inline-size: 100%;
+
+  .cds--slider {
+    max-inline-size: none;
+    min-inline-size: 5rem;
+  }
+}
+
+.cds--progress-bar--inline .cds--progress-bar__label {
+  margin-block-end: 0;
+}
+
+// What is on the ground of the route map has the colours of its look, light or dark, whatever the theme of the page.
+// RouteMap.tsx sets them. What floats over the map has those of the page, which are kept here for the parts of MapLibre.
 .route-map {
+  --page-ground: #{theme.$background};
+  --page-hover: #{theme.$background-hover};
+  --page-line: #{theme.$border-subtle-00};
+  --page-text: #{theme.$text-primary};
+}
+
+.route-map__canvas,
+.route-map__loading,
+.route-map__centre {
   --cds-background: var(--map-ground);
-  --cds-text-primary: var(--map-text);
-  --cds-text-secondary: var(--map-text);
+  --cds-focus: var(--map-text);
   --cds-icon-primary: var(--map-text);
   // Via points, with their number.
   --cds-interactive: var(--map-route);
   --cds-text-on-color: var(--map-ground);
-  // The choice of the look.
-  --cds-background-hover: color-mix(in srgb, var(--map-text) 10%, var(--map-ground));
-  --cds-background-active: color-mix(in srgb, var(--map-text) 20%, var(--map-ground));
-  --cds-border-strong-01: var(--map-soft-text);
-  --cds-link-primary: var(--map-text);
-  --cds-link-primary-hover: var(--map-text);
-}
-
-// Not on the map itself: its own outline is on the page.
-.map-look,
-.route-map__canvas {
-  --cds-focus: var(--map-text);
+  --cds-text-primary: var(--map-text);
+  --cds-text-secondary: var(--map-text);
 }
 
 .route-map__canvas {
   // MapLibre's buttons are white and 29 px, and its credit is half transparent.
   .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
-    border: 1px solid var(--map-soft-text);
-    border-radius: $corner;
-    background-color: var(--map-ground);
-    box-shadow: none;
+    border-radius: 9px;
+    background-color: var(--page-ground);
+    box-shadow: $floating;
+    margin: $spacing-05 $spacing-05 0 0;
     overflow: hidden;
 
     button {
-      block-size: 2.25rem;
-      inline-size: 2.25rem;
+      block-size: 2.75rem;
+      inline-size: 2.75rem;
     }
 
     button + button {
-      border-block-start-color: var(--map-soft-text);
+      border-block-start: 1px solid var(--page-line);
+    }
+
+    button:hover {
+      background-color: var(--page-hover);
     }
 
     button:focus-visible {
-      box-shadow: inset 0 0 0 2px var(--map-text);
+      box-shadow: inset 0 0 0 2px var(--page-text);
     }
 
-    // MapLibre's + and - are dark pictures. These are shapes, which take the colour of the look.
+    // MapLibre's + and - are dark pictures. These are shapes, which take the colour of the page.
     button .maplibregl-ctrl-icon {
-      background-color: var(--map-text);
+      background-color: var(--page-text);
       background-image: none;
       mask: linear-gradient(#000, #000) center / 14px 2px no-repeat;
 
@@ -391,7 +668,7 @@ $corner-large: 10px;
   }
 
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
-    background-color: var(--map-ground);
+    background-color: var(--page-ground);
     font:
       0.8125rem / 1.25rem "IBM Plex Sans",
       system-ui,
@@ -399,7 +676,7 @@ $corner-large: 10px;
 
     &,
     a {
-      color: var(--map-text);
+      color: var(--page-text);
     }
 
     a {
@@ -407,7 +684,7 @@ $corner-large: 10px;
     }
 
     a:focus-visible {
-      outline: 2px solid var(--map-text);
+      outline: 2px solid var(--page-text);
     }
   }
 }

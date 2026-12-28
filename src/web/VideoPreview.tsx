@@ -1,5 +1,4 @@
-import { PauseFilled, PlayFilledAlt } from '@carbon/icons-react';
-import { Button, InlineLoading, InlineNotification, Slider, Stack } from '@carbon/react';
+import { Button, InlineLoading, InlineNotification, Slider } from '@carbon/react';
 import { type KeyboardEvent, type RefObject, useRef } from 'react';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import type { Preview } from './use-preview.ts';
@@ -42,9 +41,9 @@ export function VideoPreview({ canvas, preview, description, isLocked }: Props) 
   }
 
   return (
-    <Stack gap={5}>
+    <div className="video-stage">
       {status === 'failed' && (
-        <>
+        <div className="main-failure">
           <InlineNotification
             className="notification"
             kind="error"
@@ -64,61 +63,52 @@ export function VideoPreview({ canvas, preview, description, isLocked }: Props) 
           >
             Load the preview again
           </Button>
-        </>
+        </div>
       )}
-      <section
-        id={PREVIEW_ID}
-        aria-label="Preview"
-        tabIndex={-1}
-        className="video-preview"
-        hidden={status === 'failed'}
-      >
-        <canvas
-          ref={canvas}
-          width={1920}
-          height={1080}
-          role="img"
-          aria-label={description}
-          className="video-preview__canvas"
-        />
-        {status === 'loading' && (
-          <InlineLoading className="video-preview__loading" description="Loading the preview…" aria-live="off" />
-        )}
-      </section>
+      <div className="video-stage__screen" hidden={status === 'failed'}>
+        <section id={PREVIEW_ID} aria-label="Preview" tabIndex={-1} className="video-preview">
+          <canvas
+            ref={canvas}
+            width={1920}
+            height={1080}
+            role="img"
+            aria-label={description}
+            className="video-preview__canvas"
+          />
+          {status === 'loading' && (
+            <InlineLoading className="video-preview__loading" description="Loading the preview…" aria-live="off" />
+          )}
+        </section>
+      </div>
       <div className="video-controls">
-        <Button
-          kind="tertiary"
-          size="md"
-          renderIcon={isPlaying ? PauseFilled : PlayFilledAlt}
-          disabled={isDisabled}
-          onClick={togglePlay}
-        >
+        <Button kind="tertiary" size="md" disabled={isDisabled} onClick={togglePlay}>
           {isPlaying ? 'Pause' : 'Play'}
         </Button>
+        <Slider
+          className="video-slider"
+          labelText="Position in the video"
+          hideLabel
+          hideTextInput
+          min={0}
+          max={sliderEnd}
+          step={SLIDER_STEP}
+          stepMultiplier={SLIDER_SHIFT_STEPS}
+          value={frame === lastFrame ? sliderEnd : frame}
+          formatLabel={(value) => formatTime(toFrame(value), lastFrame)}
+          disabled={isDisabled}
+          onMouseDownCapture={takeSlider}
+          onTouchStartCapture={takeSlider}
+          onKeyDownCapture={(event: KeyboardEvent) => event.key.startsWith('Arrow') && takeSlider()}
+          onChange={({ value }) => isMovedByUser.current && value !== undefined && preview.seek(toFrame(value))}
+        />
         <p className="journey-line">
           {formatTime(frame, lastFrame)} of {formatTime(lastFrame, lastFrame)}
         </p>
       </div>
-      <Slider
-        className="video-slider"
-        labelText="Position in the video"
-        hideTextInput
-        min={0}
-        max={sliderEnd}
-        step={SLIDER_STEP}
-        stepMultiplier={SLIDER_SHIFT_STEPS}
-        value={frame === lastFrame ? sliderEnd : frame}
-        formatLabel={(value) => formatTime(toFrame(value), lastFrame)}
-        disabled={isDisabled}
-        onMouseDownCapture={takeSlider}
-        onTouchStartCapture={takeSlider}
-        onKeyDownCapture={(event: KeyboardEvent) => event.key.startsWith('Arrow') && takeSlider()}
-        onChange={({ value }) => isMovedByUser.current && value !== undefined && preview.seek(toFrame(value))}
-      />
       <p role="status" className="cds--visually-hidden">
         {status === 'loading' && 'Loading the preview…'}
         {status === 'ready' && 'Preview ready.'}
       </p>
-    </Stack>
+    </div>
   );
 }

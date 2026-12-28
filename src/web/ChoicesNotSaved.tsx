@@ -3,7 +3,7 @@ import type { FailureCode } from './api.ts';
 import { failureMessage, failureTitle } from './route-text.ts';
 import { useFormat } from './use-settings.ts';
 
-/** The choices for the video could not be saved. Said on the tab that is open, since the look can be chosen on both. */
+/** The choices for the video could not be saved. */
 export function ChoicesNotSaved({ code, onRetry }: { code: FailureCode; onRetry: () => void }) {
   const format = useFormat();
   const failure = { step: 'save-video', code } as const;

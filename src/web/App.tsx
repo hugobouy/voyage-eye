@@ -1,4 +1,4 @@
-import { Column, Grid, Link } from '@carbon/react';
+import { Column, Grid } from '@carbon/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AddJourney } from './AddJourney.tsx';
 import { COVERAGE_HEADING_ID, CoverageView } from './CoverageView.tsx';
@@ -10,6 +10,7 @@ import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useJourneys } from './use-journeys.ts';
 import { useLeaveGuard } from './use-leave-guard.ts';
 import { closeJourney, showJourney, useIsCoverageOpen } from './use-open-journey.ts';
+import { usePageScroll } from './use-page-scroll.ts';
 
 export function App() {
   const { state, deletedIds, reload, forget } = useJourneys();
@@ -22,6 +23,9 @@ export function App() {
   // Saving a new journey opens it, and so can "Back".
   if (open && isAdding) setIsAdding(false);
   const lastOpenId = useRef(openId);
+  const page = isCoverageOpen ? 'coverage' : openId ? 'journey' : 'journeys';
+  // Before the effects that move the focus, which then only scroll if they have to.
+  usePageScroll(page);
 
   useEffect(() => {
     if (!openId && lastOpenId.current) focusJourney(lastOpenId.current);
@@ -68,49 +72,34 @@ export function App() {
 
   return (
     <>
-      <TopBar />
-      <main className="page">
-        {isCoverageOpen && (
-          <CoverageView backLabel={open ? 'Back to the journey' : 'Back to journeys'} onBack={leaveCoverage} />
-        )}
-        <div hidden={isCoverageOpen}>
-          {open && (
-            <JourneyPage
-              key={open.id}
-              {...open}
-              isHidden={isCoverageOpen}
-              onChanged={reload}
-              onExporting={setIsExporting}
-            />
+      {/* The page of a journey is as high as the window, the others as their content. */}
+      <div className={page === 'journey' ? 'frame frame--window' : 'frame'}>
+        <TopBar />
+        <main className="page">
+          {isCoverageOpen && (
+            <CoverageView backLabel={open ? 'Back to the journey' : 'Back to journeys'} onBack={leaveCoverage} />
           )}
-        </div>
-        {/* Hidden rather than removed, to be there at once when the user comes back, scrolled to the same place. */}
-        <div hidden={isCoverageOpen || openId !== null}>
-          <Grid>
-            <Column sm={4} md={8} lg={16} className="page-section">
-              <JourneyList state={state} onAdd={() => setIsAdding(true)} onRetry={reload} onDeleted={forget} />
-            </Column>
-          </Grid>
-        </div>
-        <Grid>
-          <Column sm={4} md={8} lg={16} className="page-section">
-            <p className="helper-text">
-              Stations:{' '}
-              <Link href="https://github.com/trainline-eu/stations" inline size="sm">
-                Trainline, ODbL
-              </Link>
-              . Railways:{' '}
-              <Link href="https://www.openstreetmap.org/copyright" inline size="sm">
-                OpenStreetMap contributors, ODbL
-              </Link>
-              . Map:{' '}
-              <Link href="https://openfreemap.org/" inline size="sm">
-                OpenFreeMap
-              </Link>
-            </p>
-          </Column>
-        </Grid>
-      </main>
+          <div hidden={isCoverageOpen}>
+            {open && (
+              <JourneyPage
+                key={open.id}
+                {...open}
+                isHidden={isCoverageOpen}
+                onChanged={reload}
+                onExporting={setIsExporting}
+              />
+            )}
+          </div>
+          {/* Hidden rather than removed, to be there at once when the user comes back, scrolled to the same place. */}
+          <div hidden={isCoverageOpen || openId !== null}>
+            <Grid>
+              <Column sm={4} md={8} lg={16} className="page-section">
+                <JourneyList state={state} onAdd={() => setIsAdding(true)} onRetry={reload} onDeleted={forget} />
+              </Column>
+            </Grid>
+          </div>
+        </main>
+      </div>
       {/* On every page, to keep what was typed. It opens again after "What is covered". */}
       <AddJourney isOpen={isAdding && !isCoverageOpen} onClose={stopAdding} deletedIds={deletedIds} onSaved={reload} />
       {isAsking && <LeaveDialog onStay={stay} onLeave={leave} />}

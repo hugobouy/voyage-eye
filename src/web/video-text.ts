@@ -47,6 +47,11 @@ export function sizeText(size: VideoSize): string {
   return `${width} × ${height}`;
 }
 
+const SIZE_NAMES: Record<VideoSize, string> = { '3840x2160': '4K', '2560x1440': '1440p', '1920x1080': '1080p' };
+
+/** "4K (3840 × 2160)" */
+export const sizeLabel = (size: VideoSize): string => `${SIZE_NAMES[size]} (${sizeText(size)})`;
+
 /** "3840 × 2160 at 60 frames per second" */
 export const exportChoiceText = ({ size, fps }: ExportChoice): string =>
   `${sizeText(size)} at ${fps} frames per second`;

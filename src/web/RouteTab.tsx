@@ -117,7 +117,6 @@ export function RouteTab(props: Props) {
         onNotice(null);
         onChangeRoute(selected.leg.id, route);
       }}
-      onRetry={onRetry}
     >
       {editing ? (
         <LegEditor target={editing} onSaved={(saved) => finish(editing, saved)} onCancel={() => cancel(editing)} />
@@ -127,6 +126,7 @@ export function RouteTab(props: Props) {
           legRoutes={legRoutes}
           selectedId={selected.leg.id}
           onSelect={select}
+          onRetry={onRetry}
           onAdd={() => {
             const previous = journey.legs.at(-1);
             if (previous) edit({ kind: 'new-leg', journeyId: journey.id, previous });

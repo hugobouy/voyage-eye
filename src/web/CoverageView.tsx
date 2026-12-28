@@ -88,6 +88,7 @@ export function CoverageView({ backLabel, onBack }: Props) {
               </>
             )}
             {state.status === 'ready' && <Content coverage={state.coverage} />}
+            <Sources />
           </Stack>
         </Column>
       </Grid>
@@ -236,6 +237,38 @@ function Commands({ needsRailways }: { needsRailways: boolean }) {
         )}
       </dl>
     </Section>
+  );
+}
+
+/** The credits that the licences of the data ask for. A map or a video also has its own, on it. */
+function Sources() {
+  return (
+    <Section id="coverage-sources" title="Where the data comes from">
+      <dl className="sources">
+        <Source name="Stations" href="https://github.com/trainline-eu/stations">
+          Trainline, ODbL
+        </Source>
+        <Source name="Railways" href="https://www.openstreetmap.org/copyright">
+          OpenStreetMap contributors, ODbL
+        </Source>
+        <Source name="Map" href="https://openfreemap.org/">
+          OpenFreeMap © OpenMapTiles, with data from OpenStreetMap
+        </Source>
+      </dl>
+    </Section>
+  );
+}
+
+function Source({ name, href, children }: { name: string; href: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>
+        <Link href={href} inline>
+          {children}
+        </Link>
+      </dd>
+    </div>
   );
 }
 

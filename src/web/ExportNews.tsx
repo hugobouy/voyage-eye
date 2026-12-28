@@ -19,7 +19,13 @@ export function ExportNews({ state }: { state: ExportState }) {
 }
 
 export function ExportProgress({ percent }: { percent: number }) {
-  return <ProgressBar label="Exporting the video" value={percent} helperText={progressText(percent)} />;
+  return (
+    <div className="export-progress">
+      <ProgressBar type="inline" label="Exporting the video" value={percent} />
+      <p className="helper-text">{progressText(percent)}</p>
+      <p className="helper-text export-progress__help">Keep this page open until the file is saved.</p>
+    </div>
+  );
 }
 
 /** How an export ended. Nothing if it was cancelled, or has not ended. */

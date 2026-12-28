@@ -1,15 +1,8 @@
-import { ColorPalette } from '@carbon/icons-react';
-import { Button, Link, RadioButton, RadioButtonGroup } from '@carbon/react';
+import { Layers } from '@carbon/icons-react';
+import { Button, Link } from '@carbon/react';
 import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { LOOKS, type LookId } from '../scene/looks.ts';
-import atlas from './map-looks/atlas.webp';
-import blueprint from './map-looks/blueprint.webp';
-import countryside from './map-looks/countryside.webp';
-import night from './map-looks/night.webp';
-import paper from './map-looks/paper.webp';
-
-// Made by scripts/map-looks.mjs.
-const PICTURES: Record<LookId, string> = { atlas, countryside, night, paper, blueprint };
+import type { LookId } from '../scene/looks.ts';
+import { LookChoice } from './LookChoice.tsx';
 
 interface Props {
   look: LookId;
@@ -58,57 +51,40 @@ export function MapLook({ look, onChange }: Props) {
     <div ref={root} className="map-look" tabIndex={-1} onKeyDown={handleKey} onBlur={handleBlur}>
       {/* Over the map, or the click that closes the choice would also add a via point. */}
       {isOpen && <div className="map-look__backdrop" onClick={close} aria-hidden />}
-      <Button
-        ref={button}
-        className="map-look__button"
-        kind="tertiary"
-        size="sm"
-        renderIcon={ColorPalette}
-        disabled={!onChange}
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? panelId : undefined}
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        Map look
-      </Button>
-      {isOpen && (
-        <div ref={panel} id={panelId} className="map-look__panel">
-          <RadioButtonGroup
-            legendText="Look of the map and of the video"
-            name="map-look"
-            valueSelected={look}
-            onChange={(value) => onChange?.(value as LookId)}
-          >
-            {(Object.keys(LOOKS) as LookId[]).map((id) => (
-              <RadioButton
-                key={id}
-                id={`map-look-${id}`}
-                value={id}
-                labelText={
-                  <>
-                    <img src={PICTURES[id]} alt="" width={120} height={72} />
-                    {LOOKS[id].label}
-                  </>
-                }
-              />
-            ))}
-          </RadioButtonGroup>
-          <p className="map-look__credit">
-            Small maps:{' '}
-            <Link href="https://www.openstreetmap.org/copyright" inline size="sm">
-              © OpenStreetMap contributors
-            </Link>
-            ,{' '}
-            <Link href="https://openmaptiles.org/" inline size="sm">
-              © OpenMapTiles
-            </Link>
-            ,{' '}
-            <Link href="https://openfreemap.org/" inline size="sm">
-              OpenFreeMap
-            </Link>
-          </p>
-        </div>
-      )}
+      <div className="map-look__parts">
+        <Button
+          ref={button}
+          className="map-look__button"
+          kind="tertiary"
+          size="md"
+          renderIcon={Layers}
+          disabled={!onChange}
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? panelId : undefined}
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          Map look
+        </Button>
+        {isOpen && (
+          <div ref={panel} id={panelId} className="map-look__panel">
+            <LookChoice legend="Look of the map and of the video" name="map-look" look={look} onChange={onChange} />
+            <p className="helper-text">
+              Saved with the journey. Small maps:{' '}
+              <Link href="https://www.openstreetmap.org/copyright" inline size="sm">
+                © OpenStreetMap contributors
+              </Link>
+              ,{' '}
+              <Link href="https://openmaptiles.org/" inline size="sm">
+                © OpenMapTiles
+              </Link>
+              ,{' '}
+              <Link href="https://openfreemap.org/" inline size="sm">
+                OpenFreeMap
+              </Link>
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

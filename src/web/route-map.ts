@@ -23,7 +23,11 @@ import { type GeoJSONData, routeMapStyle } from './route-map-style.ts';
 setWorkerUrl(workerUrl);
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
-const FIT = { padding: 48, maxZoom: 14 };
+/** Pixels at each side, for what floats over the map, and for the names on the right of the stations. */
+const ROOM = { top: 88, right: 200, bottom: 96, left: 72 };
+const SMALL_ROOM = { top: 56, right: 64, bottom: 56, left: 40 };
+/** A map with less than this in one direction is small. */
+const SMALL = 480;
 
 /** Tracks are looked for within 500 m. Further out, that is less than 5 pixels: nobody can aim that well. */
 const MIN_EDIT_ZOOM = 9;
@@ -60,6 +64,10 @@ export function createRouteMap({ container, content, look, onAdd, onMove, onZoom
   let baseStyle: StyleSpecification | undefined;
   /** The leg to look at, or the whole journey. */
   let legInView: string | null = null;
+  const viewOptions = () => ({
+    padding: Math.min(container.clientWidth, container.clientHeight) < SMALL ? SMALL_ROOM : ROOM,
+    maxZoom: 14,
+  });
   // Not while the page is hidden behind another one: MapLibre then takes a size of its own.
   const hasSize = () => container.clientWidth > 0;
   // The view is fitted again once the lines are found, unless the user has already moved the map.
@@ -77,7 +85,7 @@ export function createRouteMap({ container, content, look, onAdd, onMove, onZoom
       });
     },
     bounds: boundsOf(legRoutes),
-    fitBoundsOptions: FIT,
+    fitBoundsOptions: viewOptions(),
     attributionControl: { compact: false },
     locale: { 'Map.Title': 'Map of the route' },
     // A click has its own meaning here, see handleClick.
@@ -163,7 +171,7 @@ export function createRouteMap({ container, content, look, onAdd, onMove, onZoom
   function fitView() {
     isFitted = hasSize() && areSettled(legsInView());
     if (!hasSize()) return;
-    map.fitBounds(boundsOf(legsInView()), FIT);
+    map.fitBounds(boundsOf(legsInView()), viewOptions());
   }
 
   // Also after a change of look.

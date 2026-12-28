@@ -1,6 +1,6 @@
 import { TrashCan } from '@carbon/icons-react';
 import { Button, ContainedList, ContainedListItem, Stack } from '@carbon/react';
-import type { Call } from '../core/journey.ts';
+import type { Call, Mode } from '../core/journey.ts';
 import type { ViaPoint } from '../core/path.ts';
 import { describeViaPoint } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
@@ -8,12 +8,16 @@ import { useFocusAfterRender } from './use-focus-after-render.ts';
 const HEADING_ID = 'via-points';
 
 interface Props {
+  mode: Mode;
+  /** "leg 2 (Bus 9)", when the journey has several. */
+  legName: string | undefined;
   calls: Call[];
   via: ViaPoint[];
   onRemove: (index: number) => void;
 }
 
-export function ViaPointList({ calls, via, onRemove }: Props) {
+/** How to correct the line of the selected leg, then the via points that do. */
+export function ViaPointList({ mode, legName, calls, via, onRemove }: Props) {
   const focusAfterRender = useFocusAfterRender();
 
   function remove(index: number) {
@@ -23,11 +27,19 @@ export function ViaPointList({ calls, via, onRemove }: Props) {
   }
 
   return (
-    <Stack gap={5}>
+    <Stack gap={via.length > 0 ? 3 : 1}>
       <h3 id={HEADING_ID} className="journey-heading" tabIndex={-1}>
-        Via points
+        {via.length > 0
+          ? `Via points${legName ? ` of ${legName}` : ''}`
+          : `Not the right line${legName ? ` for ${legName}` : ''}?`}
       </h3>
-      {via.length === 0 && <p>None. Add one where the line does not follow the way you went.</p>}
+      {via.length === 0 && (
+        <p className="journey-line secondary-text">
+          {mode === 'rail'
+            ? 'Zoom in and click the railway your train took. The route then passes there.'
+            : 'Click the map on the way you went. The line then passes there.'}
+        </p>
+      )}
       {via.length > 0 && (
         <ContainedList aria-labelledby={HEADING_ID}>
           {via.map((point, index) => {
@@ -40,6 +52,7 @@ export function ViaPointList({ calls, via, onRemove }: Props) {
                   <Button
                     id={removeButtonId(index)}
                     kind="ghost"
+                    size="sm"
                     hasIconOnly
                     renderIcon={TrashCan}
                     iconDescription={`Remove via point ${index + 1}`}
