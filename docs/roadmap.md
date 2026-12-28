@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 2, built and checked, waiting for the owner's review. Phases 0 and 1 are done.
+**Status:** accepted. **Current phase:** 3, being built. Phases 0 to 2 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -46,9 +46,11 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 - [x] Older dates from the monthly archive, where licences allow it
 
 **Done when** one real journey per country exports correctly, using manual entry where no
-feed is available, and the Holyhead – Dublin ferry exports too. Checked on 2026-12-27, see `status.md`.
+feed is available, and the Holyhead – Dublin ferry exports too. Checked on 2026-12-27, accepted by the owner on 2026-12-28.
 
 ## Phase 3: Several types of transport in one journey
+
+Plan: [phase-3.md](phase-3.md).
 
 - [ ] A journey made of several legs, each with its own type of transport, for example train, replacement bus, train
 - [ ] Enter, change and reorder the legs. A leg can come from the train search or be entered by hand

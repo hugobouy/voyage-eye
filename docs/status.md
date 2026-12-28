@@ -2,8 +2,8 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 2 (four countries) is built and checked, and waits for the owner's review. Phase 3
-(several types of transport in one journey) is next.
+**Updated:** 2026-12-28. **Phase:** 2 (four countries) is done: merged, and accepted by the owner on 2026-12-28. Phase 3
+(several types of transport in one journey) is being built on the branch `phase-3`, following its [plan](phase-3.md).
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. Every journey gets a route on a map, which can be corrected, and a video in one of five looks.
 
@@ -24,13 +24,12 @@ entered by hand. Every journey gets a route on a map, which can be corrected, an
 
 ## Next, in order
 
-1. The owner reviews and merges phase 2.
-2. Phase 3, following the [roadmap](roadmap.md). `Journey.mode` and `Path.isIndicative` were written so that they can belong to a
-   leg later.
+1. Phase 3, one pull request into `phase-3` for each row of the table in its [plan](phase-3.md).
+2. The owner gives a real journey with a train and a replacement bus, then merges the final pull request.
 3. Before the public release: written confirmation for the Italian data.
 
-Also check that the daily job saves new days by itself: `scripts/daily-snapshot.sh status`. On 27 December it had run at
-login and at 19:05, but every feed was already saved that day.
+The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Nothing tells the user
+when it fails: look at `data/snapshots/job.log`.
 
 ## Known limitations
 
