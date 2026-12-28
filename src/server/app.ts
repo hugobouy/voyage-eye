@@ -16,6 +16,7 @@ import {
   parseTrainQuery,
   toLeg,
 } from './new-journey.ts';
+import { setSketch, sketchOf } from './sketch.ts';
 import { type StationDirectory, StationsUnavailableError } from './station-directory.ts';
 import type { TrainSearch } from './train-search.ts';
 import { parseNewViaPoints } from './via-points.ts';
@@ -123,7 +124,16 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     const { id, legId } = c.req.param();
     const leg = findLeg(id, legId);
     if (!leg) return noSuchLeg(c);
-    return c.json(await paths[leg.mode].find(leg.calls, { via: leg.via }));
+    const path = await paths[leg.mode].find(leg.calls, { via: leg.via });
+    try {
+      // Finding a route can take seconds. The leg may have changed since: then nothing is saved.
+      const sketch = sketchOf(leg, path);
+      journeys.change(id, (legs) => setSketch(legs, legId, sketch));
+    } catch (error) {
+      // The route is what was asked for. The sketch is made again the next time.
+      console.error('The sketch of a route could not be saved:', error);
+    }
+    return c.json(path);
   });
 
   // The legs are read again when they are changed: the journey may have changed while the request was read.

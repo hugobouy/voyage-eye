@@ -40,8 +40,9 @@ export async function startApp() {
   const page = await createServer({
     configFile: join(WEB, 'vite.config.ts'),
     root: WEB,
-    // Not the one of `npm run dev`, which may be running from the same folder.
-    cacheDir: join(import.meta.dirname, '../node_modules/.cache/vite-tests'),
+    // Not the one of `npm run dev`, which may be running from the same folder. One for each worker of Playwright, so that
+    // `--fully-parallel --workers 3` can be used on a fast computer.
+    cacheDir: join(import.meta.dirname, `../node_modules/.cache/vite-tests-${process.env.TEST_PARALLEL_INDEX ?? 0}`),
     logLevel: 'warn',
     server: {
       port: 0,

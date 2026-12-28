@@ -116,7 +116,7 @@ Task 9 is the least certain: start it with a test of the five looks at several z
 - The list needs a line and a distance, but routes are calculated, which loads 1.4 GB. So each leg keeps a sketch: at most 60 points, the distance,
   and whether it is indicative. The route itself is still calculated each time.
 - The server saves it when it has calculated the path of a leg, only if the leg still has the same stations and via points. Any change of them removes it.
-- A leg without a sketch shows its stops joined by a pale line, and the list says "Open it to find its route" instead of a distance. This concerns the
+- A leg without a sketch shows its stops joined by a pale line, and the list says "No distance yet: its route is not found" instead of a distance. This concerns the
   journeys already saved, once each.
 
 **Done when** the sketch is right after a via point was moved, and never comes from an older route.

@@ -44,7 +44,12 @@ export function useJourney(id: string) {
       setVia: (legId, via) =>
         setState((current) => {
           if (current.status !== 'ready') return current;
-          const legs = current.journey.legs.map((leg) => (leg.id === legId ? { ...leg, via } : leg));
+          const legs = current.journey.legs.map((leg) => {
+            if (leg.id !== legId) return leg;
+            // The sketch was made for the points before.
+            const { sketch: _, ...others } = leg;
+            return { ...others, via };
+          });
           return { status: 'ready', journey: { ...current.journey, legs } };
         }),
       refresh,

@@ -1,3 +1,4 @@
+import type { SavedJourney } from '../core/api.ts';
 import { formatDistance, type TextFormat } from '../core/format.ts';
 import type { Call } from '../core/journey.ts';
 import type { Path, PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
@@ -24,9 +25,23 @@ const RAIL_DATA_LIMIT =
 export const NEAR_RAILWAY: Record<TextFormat['distance'], string> = { km: '500 m', mi: '0.3 miles' };
 
 /** The length of an indicative line says little about the real one. */
-export function describeDistance({ distance, isIndicative }: Path, format: TextFormat): string {
+export function describeDistance(
+  { distance, isIndicative }: Pick<Path, 'distance' | 'isIndicative'>,
+  format: TextFormat,
+): string {
   const length = formatDistance(distance, format);
   return isIndicative ? `About ${length}` : `${length} by rail`;
+}
+
+/** Of the whole journey, from what is saved. A part of the distance must not pass for all of it. */
+export function describeTotalDistance({ legs }: SavedJourney, format: TextFormat): string {
+  const sketches = legs.flatMap(({ sketch }) => sketch ?? []);
+  if (sketches.length < legs.length) return 'No distance yet: its route is not found';
+  const total = {
+    distance: sketches.reduce((sum, { distance }) => sum + distance, 0),
+    isIndicative: sketches.some(({ isIndicative }) => isIndicative),
+  };
+  return describeDistance(total, format);
 }
 
 /** "A, B and C" */
