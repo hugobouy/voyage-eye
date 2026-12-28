@@ -82,6 +82,8 @@ same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from
 
 - Woods, farmland and grass fade out as the camera pulls back, because the map has almost none of them below zoom 7.
 - Every text must have a contrast of at least 3 with land and water. A test checks it, with each colour of the route.
+- **Limit:** this rule does not cover built-up areas. Where the distance is written over a city, its contrast can fall below 3 in
+  Countryside, Night and Blueprint. The lowest is coral on Blueprint, with 1.8.
 
 ### Colour of the route
 
@@ -106,8 +108,9 @@ That of the look, or one of four others. The distance and the moving dot have it
 | Normal | 8 s | 2 s | 16 s |
 | Long | 12 s | 3 s | 24 s |
 
-- **Only the ride takes more or less time.** Texts fade in as fast, a short leg and a change last as long, and the end stays still for as
-  long, because the eye needs the same time in every video.
+- **Only the ride takes more or less time.** Texts fade in as fast and the end stays still for as long, because the eye
+  needs the same time in every video. The shortest leg and the crossings between legs also keep their time, as long as they fit.
+  With many legs they get a share of the movement instead, and are then shorter in a short video.
 - **A short video starts from less close,** so the map passes about as fast as in a normal one. A test follows the camera on several
   routes in the three lengths.
 
@@ -145,15 +148,14 @@ Timings are at the top of `src/scene/timeline.ts`.
   other stops. Stations with different names stay apart, even when they touch because the view is far, unless the traveller
   changes at both and they share the name of a town.
 - A journey that crosses the map many times, or whose legs are far apart, starts from less close, so that the camera never rushes.
-- **Limit:** with about 20 legs in 16 seconds, the texts of a middle leg stay about 0.3 seconds, too short to read, and less in a short video. The line,
-  the names and the total distance still tell the journey.
+- **Limit:** with about 20 legs in 16 seconds, the texts of a middle leg stay about 0.3 seconds, too short to read, and less in a
+  short video. The line, the names and the total distance still tell the journey.
 
 ### In every look
 
 - IBM Plex Sans.
-- The camera starts close on the departure, follows the
-  traveller while pulling back, and ends on the whole route.
+- The camera starts close on the departure, follows the traveller while pulling back, and ends on the whole route.
 - Texts on the left third, the route on the right.
-- No name passes over the credit of the map, which its licence requires, or over the line above it: names fade out before they reach
-  them.
+- No name passes over the credit of the map, which its licence requires, or over the line above it: names fade out before
+  they reach them.
 - Few town names, chosen once for the final view, so that none appears or disappears by itself.

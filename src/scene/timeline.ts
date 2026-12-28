@@ -1,8 +1,9 @@
 import { ease } from './easing.ts';
 import { FPS } from './project.ts';
 
-// Only the ride takes more or less time when the user chooses another length. All times below are what the eye needs to
-// read a text or to follow a change, so they are the same in a short video and in a long one.
+// When the user chooses another length, the ride takes more or less time. The times below are what the eye needs to read a
+// text or to follow a change, so they stay the same. Only with many legs, when they do not all fit, the shortest leg and
+// the crossings get a share of the movement instead: they are then shorter in a short video.
 
 /** Seconds from the start of the video, and before its end. */
 const MOVEMENT = { start: 0.7, beforeEnd: 1.7 };

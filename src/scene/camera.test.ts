@@ -95,7 +95,8 @@ describe.each(everyLength(routes))('camera on a route of %s, %s', (_, length, li
       expect(largestStep(move(axis))).toBeLessThan(1.2);
     }
     const zoomSteps = steps(views.map(({ zoom }) => zoom));
-    expect(Math.max(...zoomSteps.map(Math.abs))).toBeLessThan(0.025);
+    // A short video pulls back in less time, though from less close: a little faster is accepted there only.
+    expect(Math.max(...zoomSteps.map(Math.abs))).toBeLessThan(length === 'short' ? 0.025 : 0.02);
     expect(largestStep(zoomSteps)).toBeLessThan(0.0005);
   });
 });
