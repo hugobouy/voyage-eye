@@ -7,8 +7,7 @@ const measure: Measure = (text, { size }) => (text.length * size) / 2;
 const texts: ColumnTexts = {
   from: 'Paris',
   to: 'London',
-  date: '17 December 2026',
-  train: ['Eurostar'],
+  legs: [{ date: '17 December 2026', train: ['Eurostar'] }],
   distance: '491 km',
 };
 const titleOf = (names: Partial<ColumnTexts>) => layoutColumn({ ...texts, ...names }, measure).title;
@@ -31,11 +30,26 @@ describe('layoutColumn', () => {
     ['many words', 'Saint Something on the Water '.repeat(8)],
     ['one endless word', 'Llanfairpwllgwyngyll'.repeat(8)],
   ])('never leaves the column or the screen with %s', (_, name) => {
-    const column = layoutColumn({ ...texts, from: name, to: name, train: [name, name] }, measure);
+    const column = layoutColumn(
+      { ...texts, from: name, to: name, legs: [{ date: '17 December 2026', train: [name, name] }] },
+      measure,
+    );
     expect(column.right).toBeLessThanOrEqual(MARGIN + 580);
     // The credit is under it.
     expect(column.distanceY).toBeLessThan(940);
   });
+});
+
+it('keeps the distance in one place, below the leg with the most lines', () => {
+  const date = '17 December 2026';
+  const short = { date, train: ['Bus'] };
+  const long = { date, train: ['TGV INOUI 6607', 'SNCF'] };
+  const column = layoutColumn({ ...texts, legs: [short, long] }, measure);
+  expect(column.distanceY).toBe(layoutColumn({ ...texts, legs: [long] }, measure).distanceY);
+  const [first, second] = column.details.lines;
+  expect(first).toHaveLength(2);
+  expect(second?.[0]).toEqual(first?.[0]);
+  expect(second?.at(-1)?.y).toBeLessThan(column.distanceY - 58);
 });
 
 describe('wrap', () => {

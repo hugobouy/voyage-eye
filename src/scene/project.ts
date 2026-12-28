@@ -4,8 +4,13 @@ import type { Path } from '../core/path.ts';
 import type { LookId } from './looks.ts';
 
 export const FPS = 60;
-/** The clip lasts 8 seconds. */
-export const FRAME_COUNT = 8 * FPS;
+/** How long the video lasts: more for each leg after the first. */
+const SECONDS = { oneLeg: 8, otherLeg: 2, most: 16 };
+
+export const secondsFor = (legCount: number): number =>
+  Math.min(SECONDS.oneLeg + SECONDS.otherLeg * (legCount - 1), SECONDS.most);
+
+export const frameCountOf = ({ legs }: Pick<VideoProject, 'legs'>): number => secondsFor(legs.length) * FPS;
 
 /** Pixels of the exported video. */
 export const WIDTH = 3840;
@@ -19,7 +24,7 @@ export interface VideoLeg {
 
 /** Everything the video depends on, besides the frame number. */
 export interface VideoProject {
-  /** In travel order. Never empty. Only the first one is drawn for now. */
+  /** In travel order. Never empty. */
   legs: VideoLeg[];
   /** Names in the title. Station names are often too long for it, so the user can change them. */
   from: string;

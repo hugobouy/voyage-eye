@@ -8,7 +8,7 @@ const finalView: View = { centre: { x: 0.5, y: 0.5 }, zoom: 6 };
 /** The world position shown at a place on the screen in the final view. */
 const at = (x: number, y: number): Point => ({ x: 0.5 + (x - 960) / 2 ** 15, y: 0.5 + (y - 540) / 2 ** 15 });
 const route = [at(1300, 900), at(1300, 500), at(1300, 200)];
-const surroundings = { finalView, route, columnRight: 600, measure };
+const surroundings = { finalView, lines: [route], columnRight: 600, measure };
 const stop = (name: string, position: Point, isEnd = false): Stop => ({ name, position, isEnd });
 const town = (name: string, position: Point, rank = 1): Town => ({
   name,
@@ -35,6 +35,14 @@ describe('placeStops', () => {
     const labels = placeStops([ends[0] as Stop, ...crowd, ends[1] as Stop], surroundings);
     expect(labels.at(0)).not.toBeNull();
     expect(labels.at(-1)).not.toBeNull();
+    expect(labels).toContain(null);
+  });
+
+  it('names a change before the stops around it', () => {
+    const crowd = [500, 502, 504].map((y, index) => stop(`Stop ${index}`, at(1300, y)));
+    const change = { ...stop('Change', at(1300, 506)), isChange: true };
+    const labels = placeStops([ends[0] as Stop, ...crowd, change, ends[1] as Stop], surroundings);
+    expect(labels[4]?.lines).toEqual(['Change']);
     expect(labels).toContain(null);
   });
 
@@ -93,7 +101,7 @@ describe('chooseTowns', () => {
 
 describe('room for the icon at both ends', () => {
   const [departure, arrival] = [at(1800, 540), at(1000, 540)];
-  const line = { ...surroundings, route: [departure, arrival] };
+  const line = { ...surroundings, lines: [[departure, arrival]] };
   const lineEnds = [stop('Holyhead', departure, true), stop('Dublin', arrival, true)] as const;
   const iconAt = (dot: Point): Box =>
     screenBox({ left: -34, top: -34, right: 34, bottom: 34 }, toScreen(finalView, dot));
@@ -110,10 +118,30 @@ describe('room for the icon at both ends', () => {
 
   it('moves the name of the other end', () => {
     const [from, to] = [at(1000, 540), at(1080, 540)];
-    const loop = { ...surroundings, route: [from, at(1000, 800), at(1080, 800), to] };
+    const loop = { ...surroundings, lines: [[from, at(1000, 800), at(1080, 800), to]] };
     const label = placeStops([stop('Holyhead Port', from, true), stop('Dublin', to, true)], loop)[0] as Label;
     expect(overlap(boxIn(finalView, label), iconAt(to))).toBe(false);
   });
+});
+
+it('keeps the name of a change clear of the icon at the next change', () => {
+  // As at Nice and Ventimiglia: the second change is under the usual place of the first name.
+  const [change, next] = [at(1300, 500), at(1330, 500)];
+  const lines = [
+    [at(1300, 900), change],
+    [change, next],
+    [next, at(1330, 200)],
+  ];
+  const stops = [
+    stop('Marseille', at(1300, 900), true),
+    { ...stop('Nice', change), isChange: true },
+    { ...stop('Menton', next), isChange: true },
+    stop('Paris', at(1330, 200), true),
+  ];
+  const labels = placeStops(stops, { ...surroundings, lines, changes: [change, next] });
+  const iconAt = (dot: Point) => screenBox({ left: -34, top: -34, right: 34, bottom: 34 }, toScreen(finalView, dot));
+  expect(overlap(boxIn(finalView, labels[1] as Label), iconAt(next))).toBe(false);
+  expect(overlap(boxIn(finalView, labels[2] as Label), iconAt(change))).toBe(false);
 });
 
 it('hides names before they touch the texts', () => {
@@ -126,7 +154,7 @@ it('writes a long name in full, clear of the route', () => {
   // The route leaves to the right and then down, so only the space above it is free.
   const line = [at(1300, 900), at(1100, 160), at(965, 112)];
   const stops = [stop('Paris', at(1300, 900), true), stop('London St Pancras International', at(965, 112), true)];
-  const label = placeStops(stops, { ...surroundings, route: line })[1] as Label;
+  const label = placeStops(stops, { ...surroundings, lines: [line] })[1] as Label;
   expect(label.lines.join(' ')).toBe('London St Pancras International');
   expect(boxIn(finalView, label).bottom).toBeLessThan(112);
 });

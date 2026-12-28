@@ -2,7 +2,7 @@ import { PauseFilled, PlayFilledAlt } from '@carbon/icons-react';
 import { Button, InlineLoading, InlineNotification, Slider, Stack } from '@carbon/react';
 import { type KeyboardEvent, type RefObject, useRef } from 'react';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
-import { LAST_FRAME, type Preview } from './use-preview.ts';
+import type { Preview } from './use-preview.ts';
 import { formatTime } from './video-text.ts';
 
 const PREVIEW_ID = 'video-preview';
@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function VideoPreview({ canvas, preview, description, isLocked }: Props) {
-  const { status, frame, isPlaying } = preview;
+  const { status, frame, lastFrame, isPlaying } = preview;
   const focusAfterRender = useFocusAfterRender();
   const isDisabled = isLocked || status !== 'ready';
   // Carbon's slider also reports the values we give it, a little late. Only listen when the user moves it.
@@ -92,7 +92,7 @@ export function VideoPreview({ canvas, preview, description, isLocked }: Props) 
           {isPlaying ? 'Pause' : 'Play'}
         </Button>
         <p className="journey-line">
-          {formatTime(frame)} of {formatTime(LAST_FRAME)}
+          {formatTime(frame)} of {formatTime(lastFrame)}
         </p>
       </div>
       <Slider
@@ -100,7 +100,7 @@ export function VideoPreview({ canvas, preview, description, isLocked }: Props) 
         labelText="Position in the video"
         hideTextInput
         min={0}
-        max={LAST_FRAME}
+        max={lastFrame}
         step={SLIDER_STEP}
         stepMultiplier={SLIDER_SHIFT_STEPS}
         value={frame}

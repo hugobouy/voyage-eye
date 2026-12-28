@@ -1,9 +1,7 @@
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { FPS, FRAME_COUNT, type VideoProject } from '../scene/project.ts';
+import { FPS, frameCountOf, type VideoProject } from '../scene/project.ts';
 import type { Scene } from '../scene/scene.ts';
 import { newestOnly } from './newest-only.ts';
-
-export const LAST_FRAME = FRAME_COUNT - 1;
 
 export type Preview = ReturnType<typeof usePreview>;
 
@@ -11,8 +9,11 @@ export type Preview = ReturnType<typeof usePreview>;
 export function usePreview(canvas: RefObject<HTMLCanvasElement | null>, project: VideoProject) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
+  const lastFrame = frameCountOf(project) - 1;
   // The end shows the whole route.
-  const [frame, setFrame] = useState(LAST_FRAME);
+  const [wantedFrame, setFrame] = useState(lastFrame);
+  // A project with fewer legs is shorter.
+  const frame = Math.min(wantedFrame, lastFrame);
   const [isPlaying, setIsPlaying] = useState(false);
   const drawFrame = useRef<(frame: number) => void>(undefined);
   const presentFrame = useEffectEvent(() => frame);
@@ -62,20 +63,21 @@ export function usePreview(canvas: RefObject<HTMLCanvasElement | null>, project:
     const start = performance.now();
     let request = requestAnimationFrame(function tick() {
       const elapsed = Math.max(0, performance.now() - start) / 1000;
-      const next = Math.min(LAST_FRAME, firstFrame + Math.floor(elapsed * FPS));
+      const next = Math.min(lastFrame, firstFrame + Math.floor(elapsed * FPS));
       setFrame(next);
-      if (next === LAST_FRAME) setIsPlaying(false);
+      if (next === lastFrame) setIsPlaying(false);
       else request = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(request);
-  }, [isPlaying]);
+  }, [isPlaying, lastFrame]);
 
   return {
     status,
     frame,
+    lastFrame,
     isPlaying,
     play() {
-      if (frame === LAST_FRAME) setFrame(0);
+      if (frame === lastFrame) setFrame(0);
       setIsPlaying(true);
     },
     pause: () => setIsPlaying(false),
