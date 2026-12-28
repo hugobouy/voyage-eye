@@ -2,11 +2,11 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is being built on the branch `phase-4`, from its [plan](phase-4.md). Tasks 1 to 7 and 10 are merged
-there. Tasks 8 and 9 are built but not merged, and task 11 is the final check: see "Next". The public release is phase 5.
+**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is built, checked and reviewed. It waits for the owner: make a video from a new
+journey, then merge the pull request from `phase-4` into `main`. Phase 5 is the public release.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
-corrected, and one video in one of five looks.
+corrected, and one video in one of five looks. Journeys are shown as tiles, and each one has a page with the tabs Route and Video.
 
 ## Done
 
@@ -19,32 +19,24 @@ corrected, and one video in one of five looks.
   `scripts/rail-network.sh` does everything from the download on. 13 reference routes pass.
 - **Ferry and bus** by hand, with 129 ports, a dashed indicative line and an icon on the moving dot.
 - **Browser test** of the main path, in `npm run check` and on GitHub.
-- **The check of phase 2:** on 2026-12-27 one journey per country and Holyhead – Dublin were exported from the app in 4K, about
-  9 s each: TGV 8805, Frecciarossa 9544, AVE 3103, Eurostar 9013, London – Chester (by hand) and the ferry. None of 40 frames
-  sampled in each was blank. An independent review of the whole phase followed, and its findings were fixed. The files are in `exports/phase-2-check`.
 - **Journeys of several legs:** legs can be added, changed, moved and removed. The map and the video show all of them: 8 seconds, and
   2 more for each other leg.
-- **The check of phase 3:** on 2026-12-28 a real journey of the owner (train, replacement bus, train) was exported in 4K, and two
-  independent reviews were made, one of the data and the pages, one of the video. Their findings were fixed.
+- **Phase 4:** options saved with the journey, length, colour and texts of the video, size and speed of the file, still image, short credits, new
+  style, settings, sketches, tiles, one page for each journey, "Map look", "What is covered".
+- **The check of phase 4:** on 2026-12-28 a train, a ferry and a journey of four legs were exported in 4K, in the short, normal and long
+  length, and a train in 1080p at 30 frames per second. The files were read back and looked at every half second. Two independent reviews were made, one of
+  the data and the pages, one of the video, and their findings were fixed. `npm run check:routes` passes.
 
 ## Next, in order
 
-1. **On 29 December 2026:** check that Anglesey is back on the background map, as described at the top of the
+1. **The owner** checks phase 4, looks at it in Safari and Firefox (see "Not checked anywhere"), and merges it.
+2. **On 29 December 2026:** check that Anglesey is back on the background map, as described at the top of the
    [roadmap](roadmap.md).
-2. Decide on a backup of all of `data` (see "No backup" below). The saved journeys alone were copied on 28 December to
-   `~/Documents/voyage-eye-before-phase-4.sqlite`, before phase 4 changes how they are saved.
-3. Finish phase 4 from its [plan](phase-4.md), by pull requests into the branch `phase-4`:
-   - **Task 8** is [pull request 42](https://github.com/hugobouy/voyage-eye/pull/42). Its independent review was stopped before any result: do it again, then merge.
-   - **Task 9** is on the branch `feat/map-looks`, reviewed, without a pull request. Rebase it on task 8 (conflicts in `RouteEditor`, `RouteMap`,
-     `RouteView`, `route-map.ts`), put `MapLook` on the map with the video options of `JourneyTabs`, and use `withLook` in `VideoEditor`. Findings to fix:
-     the button covers "Loading the map…"; its grid needs `repeat(auto-fit, minmax(5.5rem, 1fr))`; `scripts/map-looks.mjs` needs its own
-     `cacheDir`; `design.md` on built-up areas (closer to the land, not paler) and rivers (contrast not covered); a browser test that changes the look.
-   - **Task 11** has not started, except `npm run check:routes`: all 13 routes passed on 28 December. Export one short and one long video too.
-   - **The owner decides:** a thin outline for the distance over cities; how to test Safari (its remote automation is off).
-   The owner merges the last pull request into `main`.
-4. Ask the owner in which browser the video page is very tall. Suspect: the map kept
-   out of sight (`src/scene/base-map.ts`), though Chrome and the engine of Safari ignore it. Firefox was not tested.
-5. Before the public release: written confirmation for the Italian data.
+3. Decide on a backup of all of `data` (see "No backup" below). The saved journeys alone were copied on 28 December to
+   the owner's documents, before phase 4 changed what is saved with them.
+4. Ask the owner in which browser the video page was very tall. The suspect, the map kept out of sight
+   (`src/scene/base-map.ts`), no longer counts in the height of the page.
+5. Plan phase 5 with the owner. Before the public release: written confirmation for the Italian data.
 
 The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Its weak points, none seen
 in practice: nothing tells the user when it fails (look at `data/snapshots/job.log`), a day is lost if the Mac is off or offline
@@ -54,7 +46,7 @@ at all its runs, and only the first bytes of a download are checked.
 
 - **Anglesey:** until OpenFreeMap serves its version of 27 December, the background map draws this island as sea
   ([details](data-sources.md)). The branch `test/anglesey-map` already uses that version, for the
-  video only: do not merge it. The owner's checkout left it for `phase-4` on 28 December.
+  video only: do not merge it. The owner's checkout was on it on 28 December.
 - **Holyhead – Dublin:** the straight line crosses the tip of Holy Island: a via point at sea avoids it.
 - **Trains without a route:** no rail data for Switzerland, Luxembourg, southern Germany and Portugal. On 27 December, no
   Eurostar train had such a stop, and 690 of 4,975 SNCF trains did. A station near a track can still have no connecting line.
@@ -86,6 +78,8 @@ at all its runs, and only the first bytes of a download are checked.
 - A new leg always opens on the train search, also where it has no trains (Great Britain).
 - After a ferry, the departure of the next train is not filled in, because trains do not stop at ports.
 - Bus stops are not listed: the user chooses the nearest railway station.
+- If the server takes more than 30 seconds to save a new journey, the page says it failed: saving again can then add it twice.
+- A journey saved before phase 4 gets its sketch and distance once its page has been opened.
 - `.npmrc` blocks install scripts, because Carbon's packages run a telemetry script. Do not allow it.
 
 ## Route and path finder
@@ -95,9 +89,10 @@ at all its runs, and only the first bytes of a download are checked.
 - **Passing near counts as stopping.** Arras – Lille Flandres – Dunkerque passes 448 m from Flandres instead of entering it.
 - Ulldecona – Tortosa – L'Aldea gets a detour of 370 km: the train reverses where no stop is listed.
 - The background map comes from OpenFreeMap, so it needs an internet connection. The route itself does not.
-- If the last save fails after leaving the route view, nothing tells the user.
+- If the last save fails after leaving the page of a journey, nothing tells the user.
 - After choosing a leg, only zooming out shows the whole journey again: a button would help. Names near the edge can be cut.
-- When a leg changes in another tab, the map does not move to its new route.
+- When a leg changes in another browser tab, the map does not move to its new route.
+- Going back to a version before phase 4 is safe to read journeys. Changing a leg there removes the choices for the video of that journey.
 - If the server takes seconds to answer after Cancel in the form of a leg, a via point added meanwhile can be lost. Only seen with
   an artificial delay.
 - If only port 8787 is taken by an older copy of the app, `npm run dev` says so, but its page opens and talks to the older copy.
@@ -107,13 +102,18 @@ at all its runs, and only the first bytes of a download are checked.
 
 - Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `MOVEMENT` in `timeline.ts`. Looks: `src/scene/looks.ts`.
 - If saving the choices of the video fails twice and the user leaves the page, they are lost without a message.
-- Two tabs on the video of one journey: the last one changed replaces the choices of the other.
-- Over a large city, the distance can be hard to read in Countryside, Night and Blueprint. A thin outline would fix it: the owner decides.
+- Two browser tabs on the video of one journey: the last one changed replaces the choices of the other.
+- The camera can cross fast between two legs that start far apart, faster still in the long length ([design](design.md)).
+- A hidden date is left out of the video, the credits and the name of the file. The credits still say when the timetable was saved.
+- A single word of about 58 letters as departure gets no name on the map.
+- Two copies of a Renfe timetable, ours and the archive's, have the same credit, which names the archive for both. To correct in the licence review.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
 - Names fade before the credit of the map, but the route and the dots of stops can still pass over it.
 - Where several stops are very close, one can have a dot without a name.
+- Between two legs, the icon can pass over the name of the station for a moment. The names of the two ends avoid it.
 
-**Not checked anywhere:** screen readers, touch, Safari, Firefox.
+**Not checked anywhere:** screen readers, touch, Safari, Firefox. Safari's remote automation is off, and Firefox does not start in the
+restricted shell of the agent. To look at in each: the tiles, both tabs, "Map look", playing the preview, one export.
 
 ## Local environment
 

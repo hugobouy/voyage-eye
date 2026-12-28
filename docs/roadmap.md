@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 4, being built on the branch `phase-4`. Phases 0 to 3 are done.
+**Status:** accepted. **Current phase:** 4, built and waiting for the owner. Phases 0 to 3 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -68,8 +68,7 @@ feed is available, and the Holyhead – Dublin ferry exports too. Checked on 202
 
 ## Phase 4: Look and user experience
 
-Layout in [design.md](design.md), logo and colours in [brand.md](brand.md). How to build each item, and what it needs, is in the
-[plan](phase-4.md).
+Layout in [design.md](design.md), logo and colours in [brand.md](brand.md).
 
 - [x] Brand: logo and its files, colours and type
 - [x] 1. Options of the video saved with the journey, and journeys sorted by date of travel or recently added. Also the very tall video
@@ -80,10 +79,11 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md). How 
 - [x] 5. New style and top bar. Settings: light or dark, date format, kilometres or miles
 - [x] 6. Sketch and distance of each journey, for the list
 - [x] 7. Journeys page, with the forms in a panel at the side
-- [ ] 8. One page for a journey, with the tabs Route and Video
-- [ ] 9. The five looks on the route map too, chosen on the map and used for the video
+- [x] 8. One page for a journey, with the tabs Route and Video
+- [x] 9. The five looks on the route map too, chosen on the map and used for the video
 - [x] 10. What is covered: countries, timetables and saved copies
-- [ ] 11. Final check: exports, two independent reviews, Safari and Firefox
+- [x] 11. Final check: exports and two independent reviews
+- [ ] Look at it in Safari and Firefox
 
 **Done when** the owner makes a video from a new journey in the new layout, and the journeys already saved still open.
 
