@@ -1,8 +1,9 @@
-import { Button, Form, InlineNotification, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
+import { Button, Form, InlineNotification, TextInput } from '@carbon/react';
 import { type FormEvent, useRef, useState } from 'react';
-import { MODES, type Mode } from '../core/journey.ts';
+import { MODES } from '../core/journey.ts';
 import { MAX_LEGS } from '../core/legs.ts';
 import { ApiFailure, type FailureCode, failureCode, type SaveTarget, saveByHand } from './api.ts';
+import { Choice } from './Choice.tsx';
 import {
   changeMode,
   emptyForm,
@@ -103,17 +104,15 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
 
   return (
     <Form noValidate onSubmit={submit} aria-label="Enter by hand">
-      <Stack gap={7}>
-        <RadioButtonGroup
-          legendText="Type of transport"
+      <div className="form-parts">
+        <Choice
+          kind="segments"
+          legend="Type of transport"
           name={`${id}-mode`}
-          valueSelected={form.mode}
-          onChange={(value) => change((current) => changeMode(current, value as Mode))}
-        >
-          {MODES.map((mode) => (
-            <RadioButton key={mode} id={`${id}-mode-${mode}`} value={mode} labelText={MODE_TEXTS[mode].label} />
-          ))}
-        </RadioButtonGroup>
+          value={form.mode}
+          options={MODES.map((mode) => ({ id: mode, content: MODE_TEXTS[mode].label }))}
+          onChange={(mode) => change((current) => changeMode(current, mode))}
+        />
         <TextInput
           id={dateFieldId(id)}
           type="date"
@@ -185,10 +184,10 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
             }}
           />
         )}
-        <Button id={`${id}-save`} type="submit" aria-disabled={isSaving}>
+        <Button id={`${id}-save`} className="wide-button" type="submit" aria-disabled={isSaving}>
           {isSaving ? 'Saving…' : isJourney ? 'Save journey' : 'Save leg'}
         </Button>
-      </Stack>
+      </div>
     </Form>
   );
 }

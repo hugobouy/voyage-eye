@@ -1,75 +1,50 @@
-import { Modal, RadioButton, RadioButtonGroup, Stack } from '@carbon/react';
-import { SETTING_LABELS, type Settings } from './settings.ts';
+import { Choice } from './Choice.tsx';
+import { SidePanel } from './SidePanel.tsx';
+import { SETTING_LABELS } from './settings.ts';
 import { changeSettings, useSettings } from './use-settings.ts';
 
 /** Each choice applies at once, so there is nothing to save. */
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+export function SettingsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { settings, isKept } = useSettings();
   const { theme, format } = settings;
   return (
-    <Modal
-      open
-      passiveModal
-      size="sm"
-      modalHeading="Settings"
-      // Otherwise "Close" has the focus, and the first Escape only hides its tooltip.
-      selectorPrimaryFocus="input:checked"
-      onRequestClose={onClose}
-    >
-      <Stack gap={6}>
+    <SidePanel title="Settings" isOpen={isOpen} focusOn="input:checked" onClose={onClose}>
+      <div className="form-parts">
         <Choice
-          name="theme"
-          title="Appearance"
-          labels={SETTING_LABELS.theme}
-          value={theme}
-          onChange={(value: Settings['theme']) => changeSettings({ theme: value })}
-        />
-        <Choice
-          name="date"
-          title="Dates"
-          labels={SETTING_LABELS.date}
+          kind="segments"
+          legend="Dates"
+          name="setting-date"
           value={format.date}
+          options={optionsOf(SETTING_LABELS.date)}
           help="In the app, in videos and in their credits. Fields where you enter a date follow the language of your browser, not this setting."
-          onChange={(date: Settings['format']['date']) => changeSettings({ format: { ...format, date } })}
+          onChange={(date) => changeSettings({ format: { ...format, date } })}
         />
         <Choice
-          name="distance"
-          title="Distances"
-          labels={SETTING_LABELS.distance}
+          kind="segments"
+          legend="Distances"
+          name="setting-distance"
           value={format.distance}
+          options={optionsOf(SETTING_LABELS.distance)}
           help="In the app, in videos and in their credits."
-          onChange={(distance: Settings['format']['distance']) => changeSettings({ format: { ...format, distance } })}
+          onChange={(distance) => changeSettings({ format: { ...format, distance } })}
+        />
+        <Choice
+          kind="segments"
+          legend="Appearance"
+          name="setting-theme"
+          value={theme}
+          options={optionsOf(SETTING_LABELS.theme)}
+          help="System is the appearance of your computer, also when it changes."
+          onChange={(value) => changeSettings({ theme: value })}
         />
         <p role="status" className="helper-text">
           {!isKept && 'This browser does not let the page save your settings. They will be lost when you close it.'}
         </p>
-      </Stack>
-    </Modal>
+      </div>
+    </SidePanel>
   );
 }
 
-interface ChoiceProps<Option extends string> {
-  name: string;
-  title: string;
-  labels: Record<Option, string>;
-  value: Option;
-  help?: string;
-  onChange: (value: Option) => void;
-}
-
-function Choice<Option extends string>({ name, title, labels, value, help, onChange }: ChoiceProps<Option>) {
-  return (
-    <RadioButtonGroup
-      legendText={title}
-      name={`setting-${name}`}
-      orientation="vertical"
-      valueSelected={value}
-      helperText={help}
-      onChange={(chosen) => onChange(chosen as Option)}
-    >
-      {Object.entries<string>(labels).map(([option, label]) => (
-        <RadioButton key={option} id={`setting-${name}-${option}`} value={option} labelText={label} />
-      ))}
-    </RadioButtonGroup>
-  );
+function optionsOf<Id extends string>(labels: Record<Id, string>) {
+  return (Object.keys(labels) as Id[]).map((id) => ({ id, content: labels[id] }));
 }

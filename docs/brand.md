@@ -74,7 +74,8 @@ Ink and poppy. The interface is almost black and white, so that the maps bring t
 | Use | Size and weight |
 |---|---|
 | Title of a page | 34 px, 600 |
-| Title of a journey, of a panel | 26 px, 600 |
+| Title of a journey, of a dialog | 26 px, 600 |
+| Title of a side panel | 24 px, 600 |
 | Name of a journey in the list | 18 px, 600 |
 | Section | 16 px, 600 |
 | Text, buttons, fields | 15 px, 400. Buttons 500 |

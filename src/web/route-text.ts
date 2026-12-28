@@ -38,22 +38,22 @@ export function describeDistance(
 export function describeLength(legRoutes: LegRoute[], format: TextFormat): string | undefined {
   const paths = legRoutes.flatMap(({ status, route }) => (status.kind === 'found' && route.path) || []);
   if (paths.length < legRoutes.length) return undefined;
-  const length = formatDistance(
-    paths.reduce((sum, { distance }) => sum + distance, 0),
-    format,
-  );
-  return paths.some(({ isIndicative }) => isIndicative) ? `about ${length}` : length;
+  return describeSum(paths, format);
 }
 
-/** Of the whole journey, from what is saved. A part of the distance must not pass for all of it. */
+/** "390 km" or "about 390 km", of the whole journey, from what is saved. A part of the distance must not pass for all of it. */
 export function describeTotalDistance({ legs }: SavedJourney, format: TextFormat): string {
   const sketches = legs.flatMap(({ sketch }) => sketch ?? []);
-  if (sketches.length < legs.length) return 'No distance yet: its route is not found';
-  const total = {
-    distance: sketches.reduce((sum, { distance }) => sum + distance, 0),
-    isIndicative: sketches.some(({ isIndicative }) => isIndicative),
-  };
-  return describeDistance(total, format);
+  if (sketches.length < legs.length) return 'route not found yet';
+  return describeSum(sketches, format);
+}
+
+function describeSum(parts: Pick<Path, 'distance' | 'isIndicative'>[], format: TextFormat): string {
+  const length = formatDistance(
+    parts.reduce((sum, { distance }) => sum + distance, 0),
+    format,
+  );
+  return parts.some(({ isIndicative }) => isIndicative) ? `about ${length}` : length;
 }
 
 /** "A, B and C" */

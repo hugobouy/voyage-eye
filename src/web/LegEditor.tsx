@@ -1,4 +1,4 @@
-import { Button, Stack } from '@carbon/react';
+import { Button } from '@carbon/react';
 import { useEffect, useRef } from 'react';
 import type { SavedJourney } from '../core/api.ts';
 import { formatDate, type TextFormat } from '../core/format.ts';
@@ -24,17 +24,17 @@ export function LegEditor({ target, onSaved, onCancel }: Props) {
 
   return (
     <section aria-labelledby={HEADING_ID} className="leg-editor">
-      <Stack gap={5}>
-        <div>
+      <div>
+        <div className="leg-editor__header">
           <h3 id={HEADING_ID} className="journey-heading" tabIndex={-1}>
             {target.kind === 'change' ? `Change ${target.leg.serviceName}` : 'Add a leg'}
           </h3>
-          <p className="journey-line">{describeTarget(target, format)}</p>
+          <Button kind="tertiary" size="sm" onClick={onCancel}>
+            Cancel
+          </Button>
         </div>
-        <Button kind="tertiary" size="md" onClick={onCancel}>
-          Cancel
-        </Button>
-      </Stack>
+        <p className="journey-line">{describeTarget(target, format)}</p>
+      </div>
       <LegForms
         id="leg"
         target={target}

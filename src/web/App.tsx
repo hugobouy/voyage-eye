@@ -1,4 +1,3 @@
-import { Column, Grid } from '@carbon/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AddJourney } from './AddJourney.tsx';
 import { COVERAGE_HEADING_ID, CoverageView } from './CoverageView.tsx';
@@ -91,12 +90,8 @@ export function App() {
             )}
           </div>
           {/* Hidden rather than removed, to be there at once when the user comes back, scrolled to the same place. */}
-          <div hidden={isCoverageOpen || openId !== null}>
-            <Grid>
-              <Column sm={4} md={8} lg={16} className="page-section">
-                <JourneyList state={state} onAdd={() => setIsAdding(true)} onRetry={reload} onDeleted={forget} />
-              </Column>
-            </Grid>
+          <div className="page-content" hidden={isCoverageOpen || openId !== null}>
+            <JourneyList state={state} onAdd={() => setIsAdding(true)} onRetry={reload} onDeleted={forget} />
           </div>
         </main>
       </div>

@@ -1,5 +1,5 @@
 import { TrashCan } from '@carbon/icons-react';
-import { Button, InlineNotification, RadioButton, RadioButtonGroup, SkeletonText, Stack } from '@carbon/react';
+import { Button, InlineNotification, Select, SelectItem, SkeletonText, Stack } from '@carbon/react';
 import { useState } from 'react';
 import type { JourneySort, SavedJourney } from '../core/api.ts';
 import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
@@ -47,21 +47,21 @@ export function JourneyList({ state, onAdd, onRetry, onDeleted }: Props) {
 
   return (
     <section aria-labelledby={HEADING_ID} aria-busy={state.status === 'loading'}>
-      <Stack gap={7}>
+      <Stack gap="1.75rem">
         <div className="journeys-header">
           <h2 id={HEADING_ID} className="page-title" tabIndex={-1}>
             Your journeys
           </h2>
           {journeys.length > 1 && (
-            <RadioButtonGroup
-              legendText="Sort by"
-              name="journey-sort"
-              valueSelected={sort}
-              onChange={(value) => setSort(value as JourneySort)}
+            <Select
+              id="journey-sort"
+              labelText="Sort by"
+              value={sort}
+              onChange={({ target }) => setSort(target.value as JourneySort)}
             >
-              <RadioButton id="journey-sort-date" value="date" labelText="Date of travel" />
-              <RadioButton id="journey-sort-added" value="added" labelText="Recently added" />
-            </RadioButtonGroup>
+              <SelectItem value="date" text="Date of travel" />
+              <SelectItem value="added" text="Recently added" />
+            </Select>
           )}
           <Button id={ADD_JOURNEY_ID} onClick={onAdd}>
             Add a journey
@@ -132,7 +132,7 @@ function JourneyTile({ journey, onDelete }: { journey: SavedJourney; onDelete: (
           <h3 className="journey-tile__name">{name}</h3>
           <p className="journey-line">{describeTransport(journey)}</p>
           <p className="journey-tile__facts">
-            <span>{dates}</span> <span>{describeTotalDistance(journey, format)}</span>
+            {dates}, {describeTotalDistance(journey, format)}
           </p>
         </div>
       </a>

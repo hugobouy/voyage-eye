@@ -72,7 +72,7 @@ on in the other tab and leaving asks first, also when the export ends before the
 come back after the page is loaded again, and two that the list gives the distance of a route that was found, also after leaving its page.
 One checks at three sizes that the page of a journey never scrolls, that only its column does, and that the map or the preview stays in sight.
 Four are about the first page: it comes back where it was scrolled to, the panel to add a journey keeps what was typed, its fields and lists stay in sight in a low window, and
-deleting journeys moves the focus to the next one.
+deleting journeys moves the focus to the next one, with a button that is seen when the pointer or the focus is on its tile.
 Three are about the settings: they come back too, a file being exported keeps its own, and the app works when the browser blocks
 storage. One chooses the size and speed of the file and saves a still image. One opens "What is covered" from the search and comes back to
 what was typed, and one finds a route behind that page. It does **not** cover:
