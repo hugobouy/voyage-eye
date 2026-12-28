@@ -16,54 +16,94 @@ export interface PlacedStop extends Stop {
   arrival: number;
 }
 
-/** All stops with a dot, in travel order. An arrival and the next departure at almost the same place are one stop. */
-export function stopsOf({ legs, from, to }: VideoProject, trip: Trip, finalView: View): PlacedStop[] {
-  const pixels = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) * scaleAt(finalView.zoom);
-  const isOnePlace = (a: Stop, b: Stop) =>
-    pixels(a.position, b.position) < (a.name === b.name ? SAME_STATION : TOUCHING);
+/** A stop, with the names it is known by: two stations can share it, and the title can name it differently. */
+interface Place extends PlacedStop {
+  names: string[];
+  isChange: boolean;
+}
 
-  const stops: PlacedStop[] = [];
-  legs.forEach(({ leg, path }, legIndex) => {
+/** All stops with a dot, in travel order. With several legs, each place is there once, however often it is visited. */
+export function stopsOf(project: VideoProject, trip: Trip, finalView: View): PlacedStop[] {
+  const visits = visitsOf(project, trip);
+  if (project.legs.length === 1) return visits.flat();
+
+  const pixels = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) * scaleAt(finalView.zoom);
+  const isTouching = (a: Place, b: Place) => pixels(a.position, b.position) < TOUCHING;
+  const isSameStation = (a: Place, b: Place) =>
+    pixels(a.position, b.position) < SAME_STATION && a.names.some((name) => b.names.includes(name));
+  // Seen from far, two towns can touch as well. Only the stations of one town become one stop, and never those where the
+  // traveller stayed on the train.
+  const isSameTown = (a: Place, b: Place) =>
+    isKeyStop(a) && isKeyStop(b) && isTouching(a, b) && a.names.some((x) => b.names.some((y) => sharedName(x, y)));
+
+  const departure = visits[0]?.[0] as Place;
+  const arrival = visits.at(-1)?.at(-1) as Place;
+  // There and back: both paths end on their own track, but one name is enough.
+  if (departure.name === arrival.name && isSameStation(departure, arrival)) arrival.position = departure.position;
+
+  // The ends come first, so that they win over the other visits. Each keeps its own title name.
+  const places = [departure, arrival];
+  let previous = departure;
+  visits.forEach((calls, legIndex) => {
+    calls.forEach((visit, call) => {
+      if (visit === departure || visit === arrival) return;
+      const isNextDeparture = legIndex > 0 && call === 0;
+      const place =
+        places.find((other) => isSameStation(other, visit)) ??
+        (isNextDeparture && isTouching(previous, visit) ? previous : undefined) ??
+        places.find((other) => isSameTown(other, visit));
+      if (place) join(place, visit);
+      else places.push(visit);
+      previous = place ?? visit;
+    });
+  });
+  for (const place of places) {
+    if (place.isChange) place.scale = 2 ** (viewAt(trip, place.arrival).zoom - finalView.zoom);
+  }
+  const [, , ...between] = places;
+  return [departure, ...between, arrival];
+}
+
+/** The calls of each leg. */
+function visitsOf({ legs, from, to }: VideoProject, trip: Trip): Place[][] {
+  return legs.map(({ leg, path }, legIndex) => {
     const route = trip.routes[legIndex] as Route;
     const indexes = callIndexes(leg, path);
     const lastCall = leg.calls.length - 1;
-    leg.calls.forEach(({ station }, call) => {
+    return leg.calls.map(({ station }, call) => {
       const isDeparture = legIndex === 0 && call === 0;
       const isArrival = legIndex === legs.length - 1 && call === lastCall;
-      const isEnd = isDeparture || isArrival;
       const metres = route.metres[indexes[call] as number] ?? 0;
       const arrival = arrivalAt(metres, route.distance, trip.spans[legIndex] as Span, legIndex === 0);
-      const stop: PlacedStop = {
-        name: isDeparture ? from : isArrival ? to : station.name,
+      const name = isDeparture ? from : isArrival ? to : station.name;
+      const isEnd = isDeparture || isArrival;
+      return {
+        name,
+        names: [name, station.name],
         position: route.points[indexes[call] as number] ?? toWorld(station.position),
         isEnd,
+        isChange: !isEnd && (call === 0 || call === lastCall),
         arrival,
       };
-      if (isEnd || (call !== 0 && call !== lastCall)) {
-        stops.push(stop);
-        return;
-      }
-      const previous = stops.at(-1);
-      if (call === 0 && previous && isOnePlace(previous, stop)) {
-        previous.name = sharedName(previous.name, stop.name);
-        return;
-      }
-      stops.push({ ...stop, isChange: true, scale: 2 ** (viewAt(trip, arrival).zoom - finalView.zoom) });
     });
   });
+}
 
-  // There and back: both paths end on their own track, but one name is enough.
-  const [first, last] = [stops[0], stops.at(-1)];
-  if (legs.length > 1 && first && last && first.name === last.name && isOnePlace(first, last)) {
-    last.position = first.position;
-  }
-  return stops;
+/** Where a leg starts or ends. */
+const isKeyStop = ({ isEnd, isChange }: Place): boolean => isEnd || isChange;
+
+/** Adds a later visit to a place. An end stays an end, and a stop on the way becomes a change if the visit is one. */
+function join(place: Place, visit: Place) {
+  place.names.push(...visit.names);
+  if (place.isEnd || !visit.isChange) return;
+  place.name = place.isChange ? sharedName(place.name, visit.name) || place.name : visit.name;
+  place.isChange = true;
 }
 
 /** Words that say nothing alone, and nothing at the end of a name: "Paris Gare" is not a place. */
 const INCOMPLETE = /^(gare|station|port|saint|santa|san|st|de|du|des|la|le|les|the|-|–)$/i;
 
-/** "Paris" for "Paris Gare du Nord" and "Paris Gare de Lyon". The first of the two names when they share nothing. */
+/** "Paris" for "Paris Gare du Nord" and "Paris Gare de Lyon". Empty when they share nothing. */
 function sharedName(a: string, b: string): string {
   if (a === b) return a;
   const others = b.split(' ');
@@ -73,5 +113,5 @@ function sharedName(a: string, b: string): string {
     shared.push(word);
   }
   while (INCOMPLETE.test(shared.at(-1) ?? '')) shared.pop();
-  return shared.join(' ') || a;
+  return shared.join(' ');
 }

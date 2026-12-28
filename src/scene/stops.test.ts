@@ -71,4 +71,56 @@ describe('stopsOf', () => {
     const list = stopsOf({ legs, from: 'Lille', to: 'Lille', look: 'atlas' }, trip, finalView(trip));
     expect(list.at(-1)?.position).toEqual(list[0]?.position);
   });
+
+  it('has each place once on the way there and back, with its first arrival', () => {
+    const lens: Call = ['Lens', [2.83, 50.43]];
+    const list = stops(ride(lille, lens, nord), ride(nord, marseille), ride(marseille, nord), ride(nord, lens, lille));
+    expect(summary(list)).toEqual([
+      'From (end)',
+      'Lens',
+      'Paris Gare du Nord (change)',
+      'Marseille (change)',
+      'To (end)',
+    ]);
+    const arrivals = list.map(({ arrival }) => arrival);
+    expect(arrivals).toEqual([...arrivals].sort((a, b) => a - b));
+  });
+
+  it('makes a change of a station that the traveller first passed', () => {
+    const list = stops(ride(lille, nord, marseille), ride(marseille, nord), ride(nord, ['Nantes', [-1.54, 47.22]]));
+    expect(summary(list)).toEqual(['From (end)', 'Paris Gare du Nord (change)', 'Marseille (change)', 'To (end)']);
+    expect(list[1]?.arrival).toBeLessThan(list[2]?.arrival as number);
+  });
+
+  it('does not repeat an end where the traveller changes again, whatever its name in the title', () => {
+    const list = stops(ride(lille, marseille), ride(marseille, lille), ride(lille, nord));
+    expect(summary(list)).toEqual(['From (end)', 'Marseille (change)', 'To (end)']);
+  });
+
+  it('knows both stations of a change when the traveller comes back', () => {
+    const list = stops(ride(lille, nord), ride(lyon, marseille), ride(marseille, lyon), ride(nord, lille));
+    expect(summary(list)).toEqual(['From (end)', 'Paris (change)', 'Marseille (change)', 'To (end)']);
+  });
+
+  it('keeps stations of different names that touch only because the view is far', () => {
+    const stDenis: Call = ['St-Denis', [2.346, 48.93]];
+    const gentilly: Call = ['Gentilly', [2.34, 48.82]];
+    expect(summary(stops(ride(lille, stDenis, nord), ride(nord, gentilly), ride(gentilly, marseille)))).toEqual([
+      'From (end)',
+      'St-Denis',
+      'Paris Gare du Nord (change)',
+      'Gentilly (change)',
+      'To (end)',
+    ]);
+  });
+
+  it('keeps every call of one leg, even one passed twice', () => {
+    expect(summary(stops(ride(lille, nord, lyon, nord, marseille)))).toEqual([
+      'From (end)',
+      'Paris Gare du Nord',
+      'Paris Gare de Lyon',
+      'Paris Gare du Nord',
+      'To (end)',
+    ]);
+  });
 });
