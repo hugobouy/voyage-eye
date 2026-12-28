@@ -1,6 +1,6 @@
-import type { Call, Journey, Provenance } from '../core/journey.ts';
+import type { Call, Leg, Provenance } from '../core/journey.ts';
 
-// How a saved journey is put into words.
+// How a leg is put into words.
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
@@ -16,14 +16,14 @@ export function localDate(now: Date): string {
   return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;
 }
 
-export function describeRoute(journey: Journey): string {
-  const first = journey.calls.at(0)?.station.name ?? '';
-  const last = journey.calls.at(-1)?.station.name ?? '';
+export function describeRoute({ calls }: Leg): string {
+  const first = calls.at(0)?.station.name ?? '';
+  const last = calls.at(-1)?.station.name ?? '';
   return `${first} to ${last}`;
 }
 
-export function describeStops(journey: Journey): string {
-  const count = Math.max(0, journey.calls.length - 2);
+export function describeStops({ calls }: Leg): string {
+  const count = Math.max(0, calls.length - 2);
   if (count === 0) return 'No stops in between';
   return count === 1 ? '1 stop in between' : `${count} stops in between`;
 }
@@ -32,7 +32,7 @@ export function describeStops(journey: Journey): string {
 const clockTime = (time: string): string => time.slice(11, 16);
 
 /** "10:52 – 12:14", as clocks at each station show it. Says so when they do not show the same time. */
-export function describeTimes({ calls }: Journey): string {
+export function describeTimes({ calls }: Leg): string {
   const [first, last] = [calls.at(0), calls.at(-1)];
   const departure = first?.departure ?? '';
   const arrival = last?.arrival ?? '';

@@ -65,7 +65,7 @@ export function TrainResults({ search, result, deletedIds, onSaved, onEnterByHan
                   <TrainRow
                     train={train}
                     search={search}
-                    warning={describeMissingRoute(train.journey.calls, withoutTrack)}
+                    warning={describeMissingRoute(train.leg.calls, withoutTrack)}
                     deletedIds={deletedIds}
                     onSaved={onSaved}
                   />
@@ -95,7 +95,7 @@ export function TrainResults({ search, result, deletedIds, onSaved, onEnterByHan
 const listNames = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 function countWithoutRoute(trains: FoundTrain[], withoutTrack: ReadonlySet<string>): string | undefined {
-  const count = trains.filter(({ journey }) => describeMissingRoute(journey.calls, withoutTrack)).length;
+  const count = trains.filter(({ leg }) => describeMissingRoute(leg.calls, withoutTrack)).length;
   return count > 0
     ? `Route not available for ${count} of ${countTrains(trains.length)}. Saving is still possible.`
     : undefined;
@@ -112,7 +112,7 @@ const messages: Partial<Record<SaveState, string>> = {
 type RowProps = Pick<Props, 'search' | 'deletedIds' | 'onSaved'> & { train: FoundTrain; warning: string | undefined };
 
 function TrainRow({ train, search, warning, deletedIds, onSaved }: RowProps) {
-  const { journey } = train;
+  const { leg } = train;
   const warningId = useId();
   const [state, setState] = useState<SaveState>('idle');
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
@@ -141,9 +141,9 @@ function TrainRow({ train, search, warning, deletedIds, onSaved }: RowProps) {
     <div className="train-row">
       <div>
         <h4 className="journey-heading">
-          {describeTimes(journey)}, {trainTexts(journey).join(', ')}
+          {describeTimes(leg)}, {trainTexts(leg).join(', ')}
         </h4>
-        <p className="journey-line">{describeStops(journey)}</p>
+        <p className="journey-line">{describeStops(leg)}</p>
         {warning && (
           <p id={warningId} className="train-row__warning">
             <WarningAlt aria-hidden />
@@ -168,7 +168,7 @@ function TrainRow({ train, search, warning, deletedIds, onSaved }: RowProps) {
         {savedId ? 'Show route' : state === 'saving' ? 'Saving…' : 'Save'}
         <span className="cds--visually-hidden">
           {' '}
-          {journey.serviceName}, {describeTimes(journey)}
+          {leg.serviceName}, {describeTimes(leg)}
         </span>
       </Button>
     </div>

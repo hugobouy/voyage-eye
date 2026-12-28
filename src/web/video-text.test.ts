@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Journey } from '../core/journey.ts';
+import type { Leg } from '../core/journey.ts';
 import { formatTime, nameError, progressText, videoFileName } from './video-text.ts';
 
-const journey: Journey = {
+const leg: Leg = {
   mode: 'rail',
   operator: 'Eurostar',
   serviceName: 'Eurostar 9025',
@@ -12,29 +12,35 @@ const journey: Journey = {
 };
 
 const look = 'night';
+const legs = [{ leg, path: { line: [], distance: 0, passes: [] } }];
 
 describe('file name', () => {
   it('gives the date, the operator, both names and the look', () => {
-    expect(videoFileName({ journey, from: 'Paris', to: 'London', look })).toBe(
+    expect(videoFileName({ legs, from: 'Paris', to: 'London', look })).toBe(
       '2026-12-17-eurostar-paris-london-night.mp4',
     );
   });
 
   it('uses the train when the operator is unknown', () => {
-    const { operator, ...withoutOperator } = journey;
-    expect(videoFileName({ journey: withoutOperator, from: 'Paris', to: 'London', look })).toBe(
-      '2026-12-17-eurostar-9025-paris-london-night.mp4',
-    );
+    const { operator, ...withoutOperator } = leg;
+    expect(
+      videoFileName({
+        legs: legs.map(({ path }) => ({ leg: withoutOperator, path })),
+        from: 'Paris',
+        to: 'London',
+        look,
+      }),
+    ).toBe('2026-12-17-eurostar-9025-paris-london-night.mp4');
   });
 
   it('keeps safe characters only', () => {
-    expect(videoFileName({ journey, from: 'Mâcon / Sacré-Cœur ', to: '../Saint-Étienne: “Châteaucreux”', look })).toBe(
+    expect(videoFileName({ legs, from: 'Mâcon / Sacré-Cœur ', to: '../Saint-Étienne: “Châteaucreux”', look })).toBe(
       '2026-12-17-eurostar-macon-sacre-coeur-saint-etienne-chateaucreux-night.mp4',
     );
   });
 
   it('leaves out a name without any safe character', () => {
-    expect(videoFileName({ journey, from: 'Москва', to: 'Paris', look })).toBe('2026-12-17-eurostar-paris-night.mp4');
+    expect(videoFileName({ legs, from: 'Москва', to: 'Paris', look })).toBe('2026-12-17-eurostar-paris-night.mp4');
   });
 });
 

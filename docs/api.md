@@ -8,18 +8,21 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `GET /api/stations?q=mars&mode=rail` | `{ "stations": Station[] }`: at most 20, best match first. Empty when `q` has fewer than 2 letters. With `mode=ferry`, ports come first, then stations. Without `mode`, as for a train |
 | `GET /api/trains?date=2026-12-17&from=<station id>&to=<station id>` | `TrainSearchResult`: direct trains by time of departure, and every timetable we know. One without `snapshotDate` does not cover the date |
 | `GET /api/trains/stops-without-track?date=…&from=…&to=…` | `{ "stationIds": string[] }`: the stops of the trains of the same search that have no railway in our data within 500 m. A train with one of them has no route |
-| `GET /api/journeys` | `{ "journeys": SavedJourney[] }`, latest service date first |
-| `POST /api/journeys` with `NewJourney` | `201` and the `SavedJourney` |
-| `POST /api/journeys/from-train` with `NewTrainJourney` | `201` and the `SavedJourney`. Repeats the search. `404` when it no longer finds the train |
+| `GET /api/journeys` | `{ "journeys": SavedJourney[] }`, latest date of the first leg first |
+| `POST /api/journeys` with `NewJourney` | `201` and the `SavedJourney`, with one leg |
+| `POST /api/journeys/from-train` with `NewTrainJourney` | `201` and the `SavedJourney`, with one leg. Repeats the search. `404` when it no longer finds the train |
 | `GET /api/journeys/:id` | The `SavedJourney` |
 | `DELETE /api/journeys/:id` | `204` |
-| `PUT /api/journeys/:id/via` with `NewViaPoints` | The `SavedJourney`. Replaces all its via points, without checking that a route exists |
-| `GET /api/journeys/:id/path` | The `Path`: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
+| `PUT /api/journeys/:id/legs/:legId/via` with `NewViaPoints` | The `SavedJourney`. Replaces all via points of the leg, without checking that a route exists |
+| `GET /api/journeys/:id/legs/:legId/path` | The `Path` of the leg: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
+
+A `SavedJourney` is an `id` and its `legs`, in travel order, never empty. Each leg has its own `id`, which never changes, its own
+stops, provenance and via points, and so its own path. For now, every journey is created with one leg.
 
 `mode` is `rail`, `ferry` or `bus`. A `NewJourney` without it is by train. Only a ferry can call at a port.
 
 A journey entered by hand has 2 to 100 stations, never the same twice in a row. `serviceName` and `operator` have at most 100
-characters. It has at most 50 via points, each between two of its calls (`afterCall`). They are kept in travel order.
+characters. A leg has at most 50 via points, each between two of its calls (`afterCall`). They are kept in travel order.
 
 Errors are `ApiError` with a `code`:
 
@@ -27,7 +30,7 @@ Errors are `ApiError` with a `code`:
 |---|---|---|
 | 400 | `invalid-request` | `field` names what to correct |
 | 403 | `forbidden` | Called by another name than `127.0.0.1` or `localhost`, or by another website |
-| 404 | `not-found` | No such journey, train or address |
+| 404 | `not-found` | No such journey, leg, train or address |
 | 422 | `path-not-found` | Trains only: no railway near a point, or no way between two points. `failure` says which |
 | 503 | `stations-unavailable` | The station list could not be downloaded. The next request tries again |
 | 503 | `rail-network-unavailable` | `data/rail/ways.opl` is missing, cannot be read or has no railway in it. The next request tries again |
@@ -40,6 +43,6 @@ about 5 seconds. Other requests are answered meanwhile. Searching trains never l
 the page then shows no warning, and saving works as usual. An empty list means that every stop has a railway nearby, not
 that a route exists: a line can still be missing in between.
 
-Paths are not stored: they are calculated from the journey and its via points each time.
+Paths are not stored: they are calculated from the stops and via points of the leg each time.
 A saved journey keeps its own copy of each station's name, position and time zone, so a later station list does not
 change it.

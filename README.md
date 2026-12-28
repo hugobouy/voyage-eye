@@ -22,7 +22,7 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 
 | Folder | Contents |
 |---|---|
-| `src/core` | The common model: journeys, stops, paths. No trains, feeds or interface |
+| `src/core` | The common model: journeys, legs, stops, paths. No trains, feeds or interface |
 | `src/modes` | What is specific to a kind of transport. `rail` finds the line a train follows, `indicative` joins the stops of a ferry or a bus |
 | `src/providers` | One folder per data source. `trainline` reads the list of stations, `gtfs` and `netex` the saved timetables, `ports` is our list of ferry ports |
 | `src/server` | The local API, and where journeys are saved |

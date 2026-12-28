@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SavedJourney } from '../core/api.ts';
-import type { Call, Journey } from '../core/journey.ts';
+import type { SavedLeg } from '../core/api.ts';
+import type { Call, Leg } from '../core/journey.ts';
 import { callIndexes, createRoute, positionAt, travelled } from './route.ts';
 
 const route = createRoute({
@@ -35,7 +35,7 @@ describe('route', () => {
 
 describe('callIndexes', () => {
   const call: Call = { station: { id: 'a', name: 'A', position: [0, 0], timeZone: 'Europe/Paris' } };
-  const journey: Journey = {
+  const leg: Leg = {
     mode: 'rail',
     serviceName: 'Train',
     serviceDate: '2026-12-17',
@@ -45,8 +45,8 @@ describe('callIndexes', () => {
   const line: [number, number][] = [[0, 0]];
 
   it('leaves out the via points', () => {
-    const saved: SavedJourney = {
-      ...journey,
+    const saved: SavedLeg = {
+      ...leg,
       id: '1',
       via: [
         { position: [0, 0], afterCall: 0 },
@@ -57,7 +57,7 @@ describe('callIndexes', () => {
     expect(callIndexes(saved, { line, distance: 0, passes: [0, 10, 20, 30, 40, 50] })).toEqual([0, 20, 50]);
   });
 
-  it('rejects the path of another journey', () => {
-    expect(() => callIndexes(journey, { line, distance: 0, passes: [0, 10] })).toThrow(RangeError);
+  it('rejects the path of another leg', () => {
+    expect(() => callIndexes(leg, { line, distance: 0, passes: [0, 10] })).toThrow(RangeError);
   });
 });

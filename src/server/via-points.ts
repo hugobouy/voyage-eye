@@ -5,7 +5,7 @@ import { InvalidRequestError, parseObject } from './new-journey.ts';
 
 const MAX_VIA_POINTS = 50;
 
-/** Checks a request body for a journey with this many calls, and returns its via points in travel order. */
+/** Checks a request body for a leg with this many calls, and returns its via points in travel order. */
 export function parseNewViaPoints(body: unknown, callCount: number): NewViaPoints {
   const { via } = parseObject(body);
   if (!Array.isArray(via) || via.length > MAX_VIA_POINTS) {

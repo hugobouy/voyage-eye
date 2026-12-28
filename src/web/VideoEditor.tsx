@@ -1,10 +1,8 @@
 import { Column, FormGroup, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
-import type { SavedJourney } from '../core/api.ts';
-import type { Path } from '../core/path.ts';
 import { credits } from '../scene/credits.ts';
 import { DEFAULT_LOOK, LOOKS, type LookId } from '../scene/looks.ts';
-import type { VideoProject } from '../scene/project.ts';
+import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import { CreditsPanel } from './CreditsPanel.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
 import { usePreview } from './use-preview.ts';
@@ -16,9 +14,9 @@ import { nameError } from './video-text.ts';
 const FROM_ID = 'video-from';
 const TO_ID = 'video-to';
 
-export function VideoEditor({ journey, path }: { journey: SavedJourney; path: Path }) {
-  const [from, setFrom] = useState(journey.calls.at(0)?.station.name ?? '');
-  const [to, setTo] = useState(journey.calls.at(-1)?.station.name ?? '');
+export function VideoEditor({ legs }: { legs: VideoLeg[] }) {
+  const [from, setFrom] = useState(legs.at(0)?.leg.calls.at(0)?.station.name ?? '');
+  const [to, setTo] = useState(legs.at(-1)?.leg.calls.at(-1)?.station.name ?? '');
   const [look, setLook] = useState<LookId>(DEFAULT_LOOK);
   const fromError = nameError(from);
   const toError = nameError(to);
@@ -26,8 +24,8 @@ export function VideoEditor({ journey, path }: { journey: SavedJourney; path: Pa
 
   const [fromName, toName] = [from.trim(), to.trim()];
   const project = useMemo<VideoProject>(
-    () => ({ journey, path, from: fromName, to: toName, look }),
-    [journey, path, fromName, toName, look],
+    () => ({ legs, from: fromName, to: toName, look }),
+    [legs, fromName, toName, look],
   );
   const previewProject = useSettled(project, isValid);
 

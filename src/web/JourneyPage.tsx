@@ -2,6 +2,7 @@ import { ArrowLeft } from '@carbon/icons-react';
 import { Button, Column, Grid, InlineNotification, SkeletonText, Stack } from '@carbon/react';
 import { type ReactNode, useEffect } from 'react';
 import type { SavedJourney } from '../core/api.ts';
+import { firstLeg } from '../core/journey.ts';
 import { describeProvenance, describeRoute, formatDate } from './journey-text.ts';
 import { failureMessage } from './route-text.ts';
 import { useJourney } from './use-journey.ts';
@@ -22,6 +23,7 @@ interface Props {
 export function JourneyPage({ id, title, backLabel, onBack, children }: Props) {
   const { state, retry } = useJourney(id);
   const journey = state.status === 'ready' ? state.journey : null;
+  const leg = journey && firstLeg(journey);
 
   // The button that opened this page is now gone or hidden, and has lost the focus.
   useEffect(() => document.getElementById(PAGE_HEADING_ID)?.focus(), []);
@@ -36,14 +38,14 @@ export function JourneyPage({ id, title, backLabel, onBack, children }: Props) {
             </Button>
             <div>
               <h2 id={PAGE_HEADING_ID} className="section-heading" tabIndex={-1}>
-                {journey ? `${title} of ${journey.serviceName}` : title}
+                {leg ? `${title} of ${leg.serviceName}` : title}
               </h2>
-              {journey && (
+              {leg && (
                 <>
                   <p className="journey-line">
-                    {formatDate(journey.serviceDate)}, {describeRoute(journey)}
+                    {formatDate(leg.serviceDate)}, {describeRoute(leg)}
                   </p>
-                  <p className="helper-text">{describeProvenance(journey.provenance)}</p>
+                  <p className="helper-text">{describeProvenance(leg.provenance)}</p>
                 </>
               )}
             </div>

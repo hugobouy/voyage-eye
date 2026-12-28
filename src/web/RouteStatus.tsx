@@ -1,6 +1,6 @@
 import { Button, InlineLoading, InlineNotification, Stack } from '@carbon/react';
 import { useEffect, useState } from 'react';
-import type { Journey } from '../core/journey.ts';
+import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
 import { describeDistance, failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
@@ -12,14 +12,14 @@ const STATUS_ID = 'route-status';
 
 interface Props {
   status: Status;
-  journey: Journey;
+  leg: Leg;
   path: Path | null;
   onRetry: () => void;
 }
 
-export function RouteStatus({ status, journey, path, onRetry }: Props) {
+export function RouteStatus({ status, leg, path, onRetry }: Props) {
   const focusAfterRender = useFocusAfterRender();
-  const isSlow = useIsSlow(status.kind === 'finding' && journey.mode === 'rail');
+  const isSlow = useIsSlow(status.kind === 'finding' && leg.mode === 'rail');
   const findingText = isSlow
     ? 'Finding the route… The first one takes several seconds, while the rail network is loaded.'
     : 'Finding the route…';
@@ -45,7 +45,7 @@ export function RouteStatus({ status, journey, path, onRetry }: Props) {
             kind="error"
             role="alert"
             title={failureTitle(status.failure)}
-            subtitle={failureMessage(status.failure, journey.calls)}
+            subtitle={failureMessage(status.failure, leg.calls)}
             lowContrast
             hideCloseButton
           />

@@ -22,7 +22,7 @@ export interface Call {
 
 export interface Provenance {
   kind: 'scheduled' | 'observed' | 'manual';
-  /** "manual" for journeys entered by hand. */
+  /** "manual" for legs entered by hand. */
   sourceId: string;
   /** YYYY-MM-DD, the day the timetable was saved. */
   snapshotDate?: string;
@@ -30,9 +30,10 @@ export interface Provenance {
   credit?: string;
 }
 
-export interface Journey {
+/** One ride, in one train, ferry or bus. */
+export interface Leg {
   mode: Mode;
-  /** Unknown for some journeys entered by hand. */
+  /** Unknown for some legs entered by hand. */
   operator?: string;
   /** For example "TGV INOUI 6607", or the name of a ship. */
   serviceName: string;
@@ -41,4 +42,19 @@ export interface Journey {
   /** In travel order. */
   calls: Call[];
   provenance: Provenance;
+}
+
+export interface Journey {
+  /** In travel order. Never empty. */
+  legs: Leg[];
+}
+
+/**
+ * For code that only knows journeys of one leg. Each call is a place to change for journeys of several legs
+ * (docs/phase-3.md): this function goes away with the last one.
+ */
+export function firstLeg<T>({ legs }: { legs: T[] }): T {
+  const [leg] = legs;
+  if (!leg) throw new RangeError('A journey has at least one leg');
+  return leg;
 }

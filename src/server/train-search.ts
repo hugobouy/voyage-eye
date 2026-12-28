@@ -59,7 +59,7 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
       if (!calls || departure === undefined || localDate(departure, from.timeZone) !== date) continue;
       found.push({
         id: train.id,
-        journey: {
+        leg: {
           mode: 'rail',
           ...(train.operator && { operator: train.operator }),
           serviceName: train.serviceName,
@@ -85,7 +85,7 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
           };
         }),
       );
-      const departure = ({ journey }: FoundTrain) => Date.parse(journey.calls[0]?.departure ?? '');
+      const departure = ({ leg }: FoundTrain) => Date.parse(leg.calls[0]?.departure ?? '');
       return {
         trains: withoutUnnumbered(withoutRepeats(results.flatMap(({ trains }) => trains))).sort(
           (a, b) => departure(a) - departure(b),
@@ -134,7 +134,7 @@ function cut(
  */
 function withoutRepeats(trains: FoundTrain[]): FoundTrain[] {
   const seen = new Set<string>();
-  return trains.filter(({ journey: { serviceName, calls } }) => {
+  return trains.filter(({ leg: { serviceName, calls } }) => {
     const stations = calls.map(({ station }) => station.id);
     const key = JSON.stringify([serviceName, calls[0]?.departure, calls.at(-1)?.arrival, stations]);
     if (seen.has(key)) return false;
@@ -149,14 +149,14 @@ function withoutRepeats(trains: FoundTrain[]): FoundTrain[] {
  * Stops in between are not compared: one of the timetables also lists stops where nobody gets on or off.
  */
 function withoutUnnumbered(trains: FoundTrain[]): FoundTrain[] {
-  const hasNumber = ({ journey }: FoundTrain) => /\d/.test(journey.serviceName);
-  const keyOf = ({ journey: { operator, calls } }: FoundTrain) => {
+  const hasNumber = ({ leg }: FoundTrain) => /\d/.test(leg.serviceName);
+  const keyOf = ({ leg: { operator, calls } }: FoundTrain) => {
     const [first, last] = [calls[0], calls.at(-1)];
     const minutes = [first?.departure, last?.arrival].map((time) => time?.slice(0, 'YYYY-MM-DDThh:mm'.length));
     return JSON.stringify([operator, first?.station.id, last?.station.id, ...minutes]);
   };
   const numbered = new Set(trains.filter(hasNumber).map(keyOf));
-  return trains.filter((train) => hasNumber(train) || !train.journey.operator || !numbered.has(keyOf(train)));
+  return trains.filter((train) => hasNumber(train) || !train.leg.operator || !numbered.has(keyOf(train)));
 }
 
 function toCall({ arrival, departure }: TimetableCall, station: StationRef): Call {

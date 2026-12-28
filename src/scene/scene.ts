@@ -1,3 +1,4 @@
+import { firstLeg } from '../core/journey.ts';
 import { createBaseMap } from './base-map.ts';
 import { finalView, viewAt } from './camera.ts';
 import { createMeasure, loadFonts } from './fonts.ts';
@@ -29,7 +30,7 @@ export async function createScene(canvas: HTMLCanvasElement, project: VideoProje
   if (!context) throw new Error('No 2D canvas');
 
   await loadFonts();
-  const route = createRoute(project.path);
+  const route = createRoute(firstLeg(project).path);
   // The names are chosen in the final view, so the map starts there.
   const lastView = finalView(route);
   const map = await createBaseMap(lastView, canvas.width, LOOKS[project.look]);

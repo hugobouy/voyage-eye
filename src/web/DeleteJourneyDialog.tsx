@@ -1,6 +1,7 @@
 import { InlineNotification, Modal, Stack } from '@carbon/react';
 import { useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
+import { firstLeg } from '../core/journey.ts';
 import { deleteJourney, failureCode } from './api.ts';
 import { describeRoute, formatDate } from './journey-text.ts';
 
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function DeleteJourneyDialog({ journey, onCancel, onDeleted }: Props) {
+  const leg = firstLeg(journey);
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -43,7 +45,7 @@ export function DeleteJourneyDialog({ journey, onCancel, onDeleted }: Props) {
     >
       <Stack gap={5}>
         <p>
-          {journey.serviceName}, {formatDate(journey.serviceDate)}, {describeRoute(journey)}. This cannot be undone.
+          {leg.serviceName}, {formatDate(leg.serviceDate)}, {describeRoute(leg)}. This cannot be undone.
         </p>
         {hasFailed && (
           <InlineNotification

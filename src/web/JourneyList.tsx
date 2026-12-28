@@ -2,6 +2,7 @@ import { TrashCan } from '@carbon/icons-react';
 import { Button, ContainedList, ContainedListItem, InlineNotification, SkeletonText, Stack } from '@carbon/react';
 import { useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
+import { firstLeg } from '../core/journey.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
 import { describeProvenance, describeRoute, describeStops, formatDate } from './journey-text.ts';
@@ -34,7 +35,7 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
     const neighbour = journeys[index + 1] ?? journeys[index - 1];
     setToDelete(null);
     onDeleted(journey.id);
-    setAnnouncement(`${journey.serviceName} deleted.`);
+    setAnnouncement(`${firstLeg(journey).serviceName} deleted.`);
     focusAfterRender(neighbour ? deleteButtonId(neighbour) : HEADING_ID);
   }
 
@@ -86,7 +87,7 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
                     kind="ghost"
                     hasIconOnly
                     renderIcon={TrashCan}
-                    iconDescription={`Delete ${journey.serviceName}, ${formatDate(journey.serviceDate)}`}
+                    iconDescription={`Delete ${nameAndDate(journey)}`}
                     tooltipAlignment="end"
                     onClick={() => setToDelete(journey)}
                   />
@@ -112,16 +113,23 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
   );
 }
 
+/** Tells the buttons of the list apart. */
+function nameAndDate(journey: SavedJourney): string {
+  const { serviceName, serviceDate } = firstLeg(journey);
+  return `${serviceName}, ${formatDate(serviceDate)}`;
+}
+
 function JourneySummary({ journey }: { journey: SavedJourney }) {
+  const leg = firstLeg(journey);
   return (
     <>
-      <h3 className="journey-heading">{trainTexts(journey).join(', ')}</h3>
+      <h3 className="journey-heading">{trainTexts(leg).join(', ')}</h3>
       <p className="journey-line">
-        {MODE_TEXTS[journey.mode].label}, {formatDate(journey.serviceDate)}
+        {MODE_TEXTS[leg.mode].label}, {formatDate(leg.serviceDate)}
       </p>
-      <p className="journey-line">{describeRoute(journey)}</p>
-      <p className="journey-line">{describeStops(journey)}</p>
-      <p className="helper-text">{describeProvenance(journey.provenance)}</p>
+      <p className="journey-line">{describeRoute(leg)}</p>
+      <p className="journey-line">{describeStops(leg)}</p>
+      <p className="helper-text">{describeProvenance(leg.provenance)}</p>
       <Button
         id={routeButtonId(journey.id)}
         className="show-route"
@@ -130,10 +138,7 @@ function JourneySummary({ journey }: { journey: SavedJourney }) {
         onClick={() => openJourney(journey.id)}
       >
         Show route
-        <span className="cds--visually-hidden">
-          {' '}
-          of {journey.serviceName}, {formatDate(journey.serviceDate)}
-        </span>
+        <span className="cds--visually-hidden"> of {nameAndDate(journey)}</span>
       </Button>
     </>
   );

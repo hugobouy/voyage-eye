@@ -1,4 +1,4 @@
-import type { Journey, Mode, StationRef } from './journey.ts';
+import type { Leg, Mode, StationRef } from './journey.ts';
 import type { PathFailure, ViaPoint } from './path.ts';
 
 // What server and web exchange over HTTP. Described in docs/api.md.
@@ -9,7 +9,7 @@ export interface Station extends StationRef {
   country: string;
 }
 
-/** A journey typed in by the user. */
+/** A journey of one leg, typed in by the user. */
 export interface NewJourney {
   /** "rail" when missing. */
   mode?: Mode;
@@ -44,7 +44,7 @@ export interface StopsWithoutTrack {
 export interface FoundTrain {
   id: string;
   /** Only the part between the two stations. */
-  journey: Journey;
+  leg: Leg;
 }
 
 export interface SearchedTimetable {
@@ -56,18 +56,25 @@ export interface SearchedTimetable {
   snapshotDate?: string;
 }
 
-/** A train chosen from a search. The search is repeated, so that the journey comes from the timetable itself. */
+/** A train chosen from a search. The search is repeated, so that the leg comes from the timetable itself. */
 export interface NewTrainJourney extends TrainQuery {
   trainId: string;
 }
 
-export interface SavedJourney extends Journey {
+export interface SavedLeg extends Leg {
+  /** Unique, and stays the same once saved. */
   id: string;
   /** Points added by the user to correct the route, in travel order. */
   via: ViaPoint[];
 }
 
-/** Replaces all via points of a journey. */
+export interface SavedJourney {
+  id: string;
+  /** In travel order. Never empty. */
+  legs: SavedLeg[];
+}
+
+/** Replaces all via points of a leg. */
 export interface NewViaPoints {
   via: ViaPoint[];
 }

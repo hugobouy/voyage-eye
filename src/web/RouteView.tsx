@@ -1,3 +1,4 @@
+import { firstLeg } from '../core/journey.ts';
 import { JourneyPage } from './JourneyPage.tsx';
 import { RouteEditor } from './RouteEditor.tsx';
 import { closeJourney } from './use-open-journey.ts';
@@ -11,7 +12,7 @@ interface Props {
 export function RouteView({ id, isBackFromVideo }: Props) {
   return (
     <JourneyPage id={id} title="Route" backLabel="Back to journeys" onBack={closeJourney}>
-      {(journey) => <RouteEditor journey={journey} isBackFromVideo={isBackFromVideo} />}
+      {(journey) => <RouteEditor journeyId={id} leg={firstLeg(journey)} isBackFromVideo={isBackFromVideo} />}
     </JourneyPage>
   );
 }

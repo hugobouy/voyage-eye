@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SavedJourney } from '../core/api.ts';
+import type { SavedLeg } from '../core/api.ts';
 import { ApiFailure, failureCode, findPath, saveViaPoints } from './api.ts';
 import type { RouteFailure } from './route-text.ts';
 import type { Route } from './via-points.ts';
 
 export type RouteStatus = { kind: 'finding' } | { kind: 'found' } | { kind: 'failed'; failure: RouteFailure };
 
-/** The route of a journey. A change shows at once, then is saved, then the new line is asked for. */
-export function useRoute({ id, via }: SavedJourney) {
+/** The route of a leg. A change shows at once, then is saved, then the new line is asked for. */
+export function useRoute(journeyId: string, { id: legId, via }: SavedLeg) {
   const [route, setRoute] = useState<Route>({ via, path: null });
   const [status, setStatus] = useState<RouteStatus>({ kind: 'finding' });
   const wanted = useRef(via);
@@ -20,7 +20,7 @@ export function useRoute({ id, via }: SavedJourney) {
     const controller = new AbortController();
     search.current = controller;
     try {
-      const path = await findPath(id, controller.signal);
+      const path = await findPath(journeyId, legId, controller.signal);
       if (controller.signal.aborted) return;
       setRoute((current) => ({ ...current, path }));
       setStatus({ kind: 'found' });
@@ -30,7 +30,7 @@ export function useRoute({ id, via }: SavedJourney) {
       if (failure.code === 'path-not-found') setRoute((current) => ({ ...current, path: null }));
       setStatus({ kind: 'failed', failure });
     }
-  }, [id]);
+  }, [journeyId, legId]);
 
   /** Saves what is not saved yet, then finds the line. Also used to try again. */
   const update = useCallback(async () => {
@@ -42,7 +42,7 @@ export function useRoute({ id, via }: SavedJourney) {
     while (saved.current !== wanted.current) {
       const sent = wanted.current;
       try {
-        await saveViaPoints(id, sent);
+        await saveViaPoints(journeyId, legId, sent);
         saved.current = sent;
       } catch (error) {
         if (sent !== wanted.current) continue;
@@ -53,7 +53,7 @@ export function useRoute({ id, via }: SavedJourney) {
     }
     isSaving.current = false;
     if (isOpen.current) await find();
-  }, [id, find]);
+  }, [journeyId, legId, find]);
 
   useEffect(() => {
     isOpen.current = true;
