@@ -694,7 +694,7 @@ describe('the options of the video', () => {
   test('are replaced as a whole, and come with the journey', async () => {
     const { app, send, create } = setUp();
     const journey = await create();
-    const saved = await send('PUT', videoOf(journey), { ...all, from: { ...from, name: ' Paris ', note: 'x' } });
+    const saved = await send('PUT', videoOf(journey), { ...all, from: { ...from, name: ' Paris ' } });
     expect(saved).toEqual({ status: 200, body: { ...journey, video: all } });
     expect(await (await app.request(`/api/journeys/${journey.id}`)).json()).toEqual(saved.body);
     expect((await send('PUT', videoOf(journey), { look: 'night' })).body.video).toEqual({ look: 'night' });
@@ -705,6 +705,7 @@ describe('the options of the video', () => {
     ['from', { ...from, name: 'x'.repeat(61) }],
     ['from', { name: 'Paris' }],
     ['from', { ...from, stationId: 'x'.repeat(201) }],
+    ['from', { ...from, note: 'x' }],
     ['to', 'Marseille'],
     ['to', null],
     ['look', 'x'.repeat(41)],

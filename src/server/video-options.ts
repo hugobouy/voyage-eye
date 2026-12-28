@@ -36,7 +36,8 @@ export function parseVideoOptions(body: unknown): VideoOptions {
 }
 
 function parseName(value: unknown, field: string): VideoName {
-  const { name, stationId } = (value ?? {}) as Record<string, unknown>;
+  const { name, stationId, ...others } = (value ?? {}) as Record<string, unknown>;
+  if (Object.keys(others).length > 0) throw new InvalidRequestError(`${field} has only a name and a stationId`, field);
   const text = typeof name === 'string' ? name.trim() : '';
   if (text === '' || text.length > MAX_VIDEO_NAME) {
     throw new InvalidRequestError(`${field} needs a name of 1 to ${MAX_VIDEO_NAME} characters`, field);

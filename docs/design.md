@@ -70,10 +70,11 @@ alone, and every line has an edge in the colour of the stops:
 |---|---|---|
 | Selected leg | The route | 5 px, larger stations and names |
 | Other legs | The soft text | 3 px, smaller stations and names |
-| Line being found again, or not found | That of its leg | Hollow: two thin lines, or hollow dashes |
+| Line being found again, or when the server failed | That of its leg | Hollow: two thin lines, or hollow dashes |
 | Via points | The route | A disc of 32 px with its number. Stations are small rings |
 | Railways | `rail`, neutral | 1 to 1.5 px, without an edge. The tiles have them from zoom 8 |
 
+- A leg whose route cannot be found has no line, only its stops and via points. The page says why.
 - The via points are those of the selected leg, and a click on the map always concerns it. The list of legs says which one it is, with a
   bar and a pressed button.
 - **Built-up areas are closer to the land than in the video:** from close, a city fills the map, and lines and names could not be read
