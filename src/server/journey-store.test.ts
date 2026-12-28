@@ -204,4 +204,22 @@ describe('a file from before journeys had legs', () => {
     expect(readFileSync(copy(), 'utf8')).toBe('');
     expect(readFileSync(file).equals(before)).toBe(true);
   });
+
+  test('can still be written by an old app after it was converted, so the next start converts what is left', () => {
+    const store = openJourneyStore(file);
+    const converted = store.add(journey('2026-05-02', 'converted'));
+    store.close();
+    const db = new DatabaseSync(file);
+    const insert = db.prepare('INSERT INTO journeys VALUES (?, ?, ?)');
+    insert.run(...row('late', { ...leg('2026-05-01', 'late'), via }));
+    db.close();
+
+    const again = openJourneyStore(file);
+    const journeys = again.list();
+    expect(journeys).toEqual([converted, { id: 'late', legs: [{ ...leg('2026-05-01', 'late'), id: newId, via }] }]);
+    again.close();
+    const third = openJourneyStore(file);
+    expect(third.list()).toEqual(journeys);
+    third.close();
+  });
 });

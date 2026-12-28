@@ -96,6 +96,13 @@ function prepareFile(db: DatabaseSync, file: string) {
       throw new Error(`${failed}. The file has not changed. ${reasonOf(cause)}`, { cause });
     }
   }
+  if (version === VERSION) {
+    try {
+      convertToLegs(db);
+    } catch (cause) {
+      throw new Error(`Some journeys in ${file} could not be converted. ${reasonOf(cause)}`, { cause });
+    }
+  }
   if (version === 0) {
     db.exec(`
       CREATE TABLE IF NOT EXISTS journeys (
@@ -161,13 +168,17 @@ function reasonOf(cause: unknown): string {
   return `The reason: ${cause instanceof Error ? cause.message : cause}`;
 }
 
-/** From version 1, where a journey was what a leg is now. All journeys are converted, or none. */
+/**
+ * From version 1, where a journey was what a leg is now. All journeys are converted, or none. A file of version 2 can
+ * have some too: an old app that had it open during the conversion goes on writing them.
+ */
 function convertToLegs(db: DatabaseSync) {
   inTransaction(db, () => {
     // Changed in place: the order of the rows says which journey was added last.
     const update = db.prepare('UPDATE journeys SET journey = ? WHERE id = ?');
     for (const row of db.prepare('SELECT id, journey FROM journeys').all()) {
-      const old = JSON.parse(String(row.journey)) as Leg & { via?: ViaPoint[] };
+      const old = JSON.parse(String(row.journey)) as Leg & { via?: ViaPoint[]; legs?: SavedLeg[] };
+      if (old.legs) continue;
       // The first journeys were saved before via points existed.
       const leg: SavedLeg = { ...old, id: randomUUID(), via: old.via ?? [] };
       update.run(JSON.stringify({ legs: [leg] }), String(row.id));

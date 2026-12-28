@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { serve } from '@hono/node-server';
+import { getRequestListener } from '@hono/node-server';
 import { indicativePathFinder } from '../modes/indicative/path-finder.ts';
 import { loadRailPathFinder } from '../modes/rail/load.ts';
 import { createGtfsSources } from '../providers/gtfs/source.ts';
@@ -20,7 +21,6 @@ const port = Number(process.env.VOYAGE_EYE_API_PORT || 8787);
 mkdirSync(data, { recursive: true });
 
 const stations = createStationDirectory(() => loadTrainlineStations(join(data, 'stations')), ports);
-const journeys = openJourneyStore(join(data, 'voyage-eye.sqlite'));
 const paths = {
   rail: createLazyPathFinder(() => loadRailPathFinder(join(data, 'rail', 'ways.opl'))),
   ferry: indicativePathFinder,
@@ -30,10 +30,20 @@ const paths = {
 const copies = [join(data, 'snapshots'), join(data, 'archive')];
 const timetables = [...createGtfsSources(copies), ...createNetexSources(copies)];
 const trains = createTrainSearch(timetables, stations);
-const app = createApp({ stations, journeys, paths, trains });
 
+const server = createServer();
+server.once('error', (error: NodeJS.ErrnoException) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  console.error(`Port ${port} is used. Another copy of Voyage Eye is probably running: stop it first.`);
+  process.exit(1);
+});
 // Local only: the server must not be reachable from the network.
-serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, (address) => {
-  console.log(`API on http://${address.address}:${address.port}`);
+server.listen(port, '127.0.0.1', () => {
+  // Only once the port is ours: opening may convert the journeys, which another copy still running could not read. A
+  // request made meanwhile waits, because opening does not give way to anything else.
+  const journeys = openJourneyStore(join(data, 'voyage-eye.sqlite'));
+  const app = createApp({ stations, journeys, paths, trains });
+  server.on('request', getRequestListener(app.fetch));
+  console.log(`API on http://127.0.0.1:${port}`);
   stations.preload();
 });
