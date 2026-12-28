@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { ApiError, SavedJourney, SavedLeg, Station, TrainQuery, TrainSearchResult } from '../core/api.ts';
 import { firstLeg, type LngLat } from '../core/journey.ts';
 import { type Path, PathNotFoundError, type ViaPoint } from '../core/path.ts';
@@ -60,6 +60,14 @@ function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPath
       headers: { 'content-type': contentType },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     });
+  const send = async (method: string, address: string, body?: unknown) => {
+    const response = await app.request(address, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+    return { status: response.status, body: (await response.json()) as SavedJourney & ApiError };
+  };
   const putVia = (journey: SavedJourney, body: unknown) =>
     app.request(`${legAddress(journey)}/via`, {
       method: 'PUT',
@@ -67,7 +75,7 @@ function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPath
       body: JSON.stringify(body),
     });
   const create = async () => (await (await post(valid)).json()) as SavedJourney;
-  return { app, journeys, post, putVia, create, search };
+  return { app, journeys, post, send, putVia, create, search };
 }
 
 /** Of its only leg. */
@@ -434,4 +442,176 @@ test('searches trains without waiting for the rail network, and without needing 
   const response = await app.request(`/api/trains/stops-without-track?${trainQuery}`);
   expect(response.status).toBe(503);
   expect(await response.json()).toMatchObject({ error: { code: 'rail-network-unavailable' } });
+});
+
+describe('the legs of a journey', () => {
+  const bus = { mode: 'bus', serviceDate: '2026-05-02', serviceName: 'Bus', stationIds: ['t:2', 't:1'] };
+  const train = { date: '2026-05-01', from: 't:1', to: 't:2', trainId: 'feed/1' };
+  const legsOf = ({ id }: SavedJourney) => `/api/journeys/${id}/legs`;
+  const idsOf = ({ legs }: SavedJourney) => legs.map(({ id }) => id);
+
+  test('adds legs at the end, by hand and from a timetable', async () => {
+    const { journeys, send, create } = setUp();
+    const journey = await create();
+    const byHand = await send('POST', legsOf(journey), bus);
+    expect(byHand.status).toBe(201);
+    expect(byHand.body).toMatchObject({
+      id: journey.id,
+      legs: [firstLeg(journey), { mode: 'bus', provenance: { kind: 'manual' }, via: [] }],
+    });
+    const fromTrain = await send('POST', `${legsOf(journey)}/from-train`, train);
+    expect(fromTrain.status).toBe(201);
+    expect(fromTrain.body.legs).toEqual([
+      ...byHand.body.legs,
+      { ...found.trains[0]?.leg, id: expect.any(String), via: [] },
+    ]);
+    expect(new Set(idsOf(fromTrain.body)).size).toBe(3);
+    expect(journeys.get(journey.id)).toEqual(fromTrain.body);
+  });
+
+  test('refuses to add a wrong leg, an unknown train, and more than 20 legs', async () => {
+    const { journeys, send, create } = setUp();
+    const journey = await create();
+    expect(await send('POST', legsOf(journey), { ...bus, serviceName: '' })).toMatchObject({
+      status: 400,
+      body: { error: { field: 'serviceName' } },
+    });
+    expect(await send('POST', `${legsOf(journey)}/from-train`, { ...train, trainId: 'feed/2' })).toMatchObject({
+      status: 404,
+      body: { error: { code: 'not-found', field: 'trainId' } },
+    });
+    expect(journeys.get(journey.id)).toEqual(journey);
+
+    for (let count = 1; count < 20; count += 1) await send('POST', legsOf(journey), bus);
+    for (const [address, body] of [
+      [legsOf(journey), bus],
+      [`${legsOf(journey)}/from-train`, train],
+    ] as const) {
+      expect(await send('POST', address, body)).toMatchObject({ status: 409, body: { error: { code: 'conflict' } } });
+    }
+    expect(journeys.get(journey.id)?.legs).toHaveLength(20);
+  });
+
+  test('changes a leg, which keeps its id, and its via points as long as it goes the same way', async () => {
+    const { send, putVia, create } = setUp();
+    const journey = await create();
+    const { id } = firstLeg(journey);
+    await putVia(journey, { via: [point] });
+
+    const renamed = await send('PUT', `${legsOf(journey)}/${id}`, { ...valid, serviceName: 'TER 1' });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.legs).toMatchObject([{ id, serviceName: 'TER 1', via: [point] }]);
+
+    const byBus = await send('PUT', `${legsOf(journey)}/${id}`, { ...valid, mode: 'bus' });
+    expect(byBus.body.legs).toMatchObject([{ id, mode: 'bus', via: [] }]);
+
+    await putVia(journey, { via: [point] });
+    const longer = await send('PUT', `${legsOf(journey)}/${id}`, {
+      ...valid,
+      mode: 'bus',
+      stationIds: ['t:1', 't:2', 't:1'],
+    });
+    expect(longer.body.legs).toMatchObject([{ id, via: [] }]);
+  });
+
+  test('a leg is from a timetable or by hand, never a mix of both', async () => {
+    const { send, create } = setUp();
+    const journey = await create();
+    const address = `${legsOf(journey)}/${firstLeg(journey).id}`;
+    const fromTrain = await send('PUT', `${address}/from-train`, train);
+    expect(fromTrain.status).toBe(200);
+    expect(fromTrain.body).toEqual(withLeg(journey, { ...found.trains[0]?.leg }));
+
+    const provenance = { kind: 'scheduled', sourceId: 'feed' };
+    const byHand = await send('PUT', address, { ...valid, provenance });
+    expect(firstLeg(byHand.body).provenance).toEqual({ kind: 'manual', sourceId: 'manual' });
+
+    expect(await send('PUT', `${address}/from-train`, { ...train, trainId: 'feed/2' })).toMatchObject({
+      status: 404,
+      body: { error: { field: 'trainId' } },
+    });
+  });
+
+  test('accepts the stations of the journey that a newer list no longer has', async () => {
+    const { journeys, send } = setUp();
+    const gone = { id: 't:9', name: 'Gone', position: [2, 48] as LngLat, timeZone: 'Europe/Paris' };
+    const { country: _, ...port } = dublinPort;
+    const { country: __, ...parisRef } = paris;
+    const journey = journeys.add({
+      legs: [
+        {
+          mode: 'ferry',
+          serviceName: 'Ulysses',
+          serviceDate: '2026-05-01',
+          calls: [{ station: gone }, { station: port }],
+          provenance: { kind: 'manual', sourceId: 'manual' },
+        },
+      ],
+    });
+    const address = `${legsOf(journey)}/${firstLeg(journey).id}`;
+    const changed = await send('PUT', address, { ...valid, mode: 'ferry', stationIds: ['t:9', 't:1'] });
+    expect(firstLeg(changed.body).calls).toEqual([{ station: gone }, { station: parisRef }]);
+
+    // A port is still no stop for a bus, and a station of another journey is not known.
+    journeys.setVia(journey.id, firstLeg(journey).id, []);
+    for (const stationIds of [
+      ['t:9', 'port:2'],
+      ['t:9', 't:8'],
+    ]) {
+      const refused = await send('PUT', address, { ...valid, mode: 'bus', stationIds });
+      expect(refused).toMatchObject({ status: 400, body: { error: { field: 'stationIds' } } });
+    }
+  });
+
+  test('puts the legs in another order', async () => {
+    const { send, create, journeys } = setUp();
+    const journey = await create();
+    const { body: two } = await send('POST', legsOf(journey), bus);
+    const [a, b] = idsOf(two);
+    const address = `${legsOf(journey)}/order`;
+    const ordered = await send('PUT', address, { legIds: [b, a] });
+    expect(ordered.status).toBe(200);
+    expect(ordered.body.legs).toEqual(two.legs.toReversed());
+
+    for (const legIds of [undefined, 'a', [a, 1], [a, a]]) {
+      expect(await send('PUT', address, { legIds })).toMatchObject({
+        status: 400,
+        body: { error: { field: 'legIds' } },
+      });
+    }
+    for (const legIds of [[a], [a, 'unknown'], [a, b, 'unknown'], []]) {
+      expect(await send('PUT', address, { legIds })).toMatchObject({ status: 409 });
+    }
+    expect(journeys.get(journey.id)).toEqual(ordered.body);
+  });
+
+  test('removes a leg, but not the only one', async () => {
+    const { send, create, journeys } = setUp();
+    const journey = await create();
+    const { body: two } = await send('POST', legsOf(journey), bus);
+    const [a, b] = idsOf(two);
+    const removed = await send('DELETE', `${legsOf(journey)}/${a}`);
+    expect(removed.status).toBe(200);
+    expect(idsOf(removed.body)).toEqual([b]);
+    expect(await send('DELETE', `${legsOf(journey)}/${a}`)).toMatchObject({ status: 404 });
+    expect(await send('DELETE', `${legsOf(journey)}/${b}`)).toMatchObject({ status: 409 });
+    expect(journeys.get(journey.id)).toEqual(removed.body);
+  });
+
+  test('says when there is no such journey or leg', async () => {
+    const { send, create, journeys } = setUp();
+    const [journey, other] = [await create(), await create()];
+    const legOfAnother = `${legsOf(journey)}/${firstLeg(other).id}`;
+    for (const [method, address, body] of [
+      ['POST', '/api/journeys/none/legs', bus],
+      ['POST', '/api/journeys/none/legs/from-train', train],
+      ['PUT', '/api/journeys/none/legs/order', { legIds: idsOf(journey) }],
+      ['PUT', legOfAnother, bus],
+      ['PUT', `${legOfAnother}/from-train`, train],
+      ['DELETE', legOfAnother, undefined],
+    ] as const) {
+      expect(await send(method, address, body)).toMatchObject({ status: 404, body: { error: { code: 'not-found' } } });
+    }
+    expect(journeys.list()).toEqual([other, journey]);
+  });
 });

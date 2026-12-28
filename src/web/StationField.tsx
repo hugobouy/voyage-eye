@@ -1,8 +1,7 @@
 import { Button, ComboBox, InlineLoading } from '@carbon/react';
-import { type ComponentProps, type KeyboardEvent, useEffect, useRef } from 'react';
-import type { Station } from '../core/api.ts';
+import { type ComponentProps, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Mode } from '../core/journey.ts';
-import { countryName, type StationEntry, stationForText, stationText } from './journey-form.ts';
+import { countryName, type KnownStation, type StationEntry, stationForText, stationText } from './journey-form.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 import { type SearchStatus, useStationSearch } from './use-station-search.ts';
 
@@ -15,7 +14,7 @@ const messages: Record<Exclude<SearchStatus, 'found' | 'no-match'>, string> = {
   unreachable: 'Cannot reach the local server. Check that Voyage Eye is still running.',
 };
 
-type DownshiftActions = NonNullable<ComponentProps<typeof ComboBox<Station | string>>['downshiftActions']>;
+type DownshiftActions = NonNullable<ComponentProps<typeof ComboBox<KnownStation | string>>['downshiftActions']>;
 
 interface Props {
   mode?: Mode;
@@ -28,6 +27,7 @@ interface Props {
 export function StationField({ mode = 'rail', entry, label, error, onChange }: Props) {
   const { text, station } = entry;
   const { status, stations, retry } = useStationSearch(station ? null : text, mode);
+  const [initialStation] = useState(station ?? undefined);
   const input = useRef<HTMLInputElement>(null);
   const actions: DownshiftActions = useRef(undefined);
 
@@ -41,14 +41,16 @@ export function StationField({ mode = 'rail', entry, label, error, onChange }: P
   const isSearching = status === 'searching' || status === 'slow';
   const hasFailed = status === 'unavailable' || status === 'unreachable';
   // Never offer a list found for an earlier text: leaving the field could choose a station from it.
-  const items = station || status === 'found' ? stations : [];
+  const found: KnownStation[] = station || status === 'found' ? stations : [];
+  // A station filled in from a saved leg was not searched, but the list must have it for Carbon to know it as chosen.
+  const items = station && !found.some(({ id }) => id === station.id) ? [station] : found;
   const message = station ? '' : describeStatus(status, mode);
 
   return (
     // Enter chooses a station here. It must not also send the form.
     // biome-ignore lint/a11y/noStaticElementInteractions: only stops an event of the field inside
     <div onKeyDown={keepEnterInField}>
-      <ComboBox<Station | string>
+      <ComboBox<KnownStation | string>
         id={entry.key}
         ref={input}
         downshiftActions={actions}
@@ -58,6 +60,7 @@ export function StationField({ mode = 'rail', entry, label, error, onChange }: P
         // Without this, Carbon erases what was typed when no station is chosen. The form reports it instead.
         allowCustomValue
         items={items}
+        initialSelectedItem={initialStation}
         itemToString={(item) => (item && typeof item !== 'string' ? stationText(item) : (item ?? ''))}
         itemToElement={(item) => <StationOption station={item} />}
         onInputChange={(newText) => onChange({ text: newText, station: stationForText(newText, station, stations) })}
@@ -90,11 +93,13 @@ export function StationField({ mode = 'rail', entry, label, error, onChange }: P
   );
 }
 
-function StationOption({ station }: { station: Station | string }) {
+function StationOption({ station }: { station: KnownStation | string }) {
   if (typeof station === 'string') return station;
+  const { name, country } = station;
+  if (!country) return name;
   return (
     <>
-      {station.name}, <span className="secondary-text">{countryName(station)}</span>
+      {name}, <span className="secondary-text">{countryName(country)}</span>
     </>
   );
 }

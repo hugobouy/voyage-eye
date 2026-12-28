@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import type { Journey, Leg } from '../core/journey.ts';
 import type { ViaPoint } from '../core/path.ts';
+import { changeLeg, newLeg } from './legs.ts';
 
 export interface JourneyStore {
   /** Gives an id to the journey and to each of its legs. */
@@ -12,6 +13,11 @@ export interface JourneyStore {
   /** Latest date of the first leg first, and among those the last one added. */
   list(): SavedJourney[];
   get(id: string): SavedJourney | undefined;
+  /**
+   * Replaces the legs by what `change` makes of them, without anything else being saved in between. Undefined when there
+   * is no such journey. Nothing is saved when `change` gives undefined or throws.
+   */
+  change(id: string, change: (legs: SavedLeg[]) => SavedLeg[] | undefined): SavedJourney | undefined;
   /** Replaces all via points of a leg. Undefined when there is no such journey or leg. */
   setVia(id: string, legId: string, via: ViaPoint[]): SavedJourney | undefined;
   /** False when there is no such journey. */
@@ -51,22 +57,26 @@ export function openJourneyStore(file: string): JourneyStore {
     return first.serviceDate;
   };
 
+  const change: JourneyStore['change'] = (id, changeLegs) =>
+    inTransaction(db, () => {
+      const journey = get(id);
+      const legs = journey && changeLegs(journey.legs);
+      if (!legs) return undefined;
+      update.run(dateOf(legs), JSON.stringify({ legs }), id);
+      return { id, legs };
+    });
+
   return {
     add(journey) {
       const id = randomUUID();
-      const legs = journey.legs.map((leg) => ({ ...leg, id: randomUUID(), via: [] }));
+      const legs = journey.legs.map(newLeg);
       insert.run(id, dateOf(legs), JSON.stringify({ legs }));
       return { id, legs };
     },
     list: () => selectAll.all().map(read),
     get,
-    setVia(id, legId, via) {
-      const journey = get(id);
-      if (!journey?.legs.some((leg) => leg.id === legId)) return undefined;
-      const legs = journey.legs.map((leg) => (leg.id === legId ? { ...leg, via } : leg));
-      update.run(dateOf(legs), JSON.stringify({ legs }), id);
-      return { id, legs };
-    },
+    change,
+    setVia: (id, legId, via) => change(id, (legs) => changeLeg(legs, legId, (leg) => ({ ...leg, via }))),
     remove: (id) => deleteOne.run(id).changes > 0,
     close: () => db.close(),
   };
@@ -119,8 +129,7 @@ function saveCopy(db: DatabaseSync, file: string): string {
 
 /** From version 1, where a journey was what a leg is now. All journeys are converted, or none. */
 function convertToLegs(db: DatabaseSync) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  inTransaction(db, () => {
     // Changed in place: the order of the rows says which journey was added last.
     const update = db.prepare('UPDATE journeys SET journey = ? WHERE id = ?');
     for (const row of db.prepare('SELECT id, journey FROM journeys').all()) {
@@ -129,7 +138,17 @@ function convertToLegs(db: DatabaseSync) {
       const leg: SavedLeg = { ...old, id: randomUUID(), via: old.via ?? [] };
       update.run(JSON.stringify({ legs: [leg] }), String(row.id));
     }
-    db.exec('PRAGMA user_version = 2; COMMIT');
+    db.exec('PRAGMA user_version = 2');
+  });
+}
+
+/** Everything that `work` changes is saved, or nothing when it throws. */
+function inTransaction<T>(db: DatabaseSync, work: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
   } catch (error) {
     // Some errors, such as a full disk, have already ended the transaction.
     if (db.isTransaction) db.exec('ROLLBACK');

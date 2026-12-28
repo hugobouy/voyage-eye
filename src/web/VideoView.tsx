@@ -4,6 +4,7 @@ import type { SavedLeg } from '../core/api.ts';
 import { firstLeg } from '../core/journey.ts';
 import type { VideoLeg } from '../scene/project.ts';
 import { JourneyPage } from './JourneyPage.tsx';
+import { NO_VIDEO_YET } from './RouteEditor.tsx';
 import { RouteStatus } from './RouteStatus.tsx';
 import { openJourney } from './use-open-journey.ts';
 import { useRoute } from './use-route.ts';
@@ -12,7 +13,15 @@ import { VideoEditor } from './VideoEditor.tsx';
 export function VideoView({ id }: { id: string }) {
   return (
     <JourneyPage id={id} title="Video" backLabel="Back to route" onBack={() => openJourney(id)}>
-      {(journey) => <VideoContent journeyId={id} leg={firstLeg(journey)} />}
+      {(journey) =>
+        journey.legs.length === 1 ? (
+          <VideoContent journeyId={id} leg={firstLeg(journey)} />
+        ) : (
+          <Column sm={4} md={8} lg={16} className="page-section">
+            <p>{NO_VIDEO_YET}</p>
+          </Column>
+        )
+      }
     </JourneyPage>
   );
 }

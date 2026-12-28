@@ -29,7 +29,9 @@ export function App() {
           <h1 className="page-heading">Voyage Eye</h1>
         </Column>
       </Grid>
-      {open?.view === 'route' && <RouteView key={open.id} id={open.id} isBackFromVideo={videoId === open.id} />}
+      {open?.view === 'route' && (
+        <RouteView key={open.id} id={open.id} isBackFromVideo={videoId === open.id} onChanged={reload} />
+      )}
       {open?.view === 'video' && <VideoView key={open.id} id={open.id} />}
       {/* Hidden rather than removed, to keep what was typed in the forms. */}
       <div hidden={openId !== null}>

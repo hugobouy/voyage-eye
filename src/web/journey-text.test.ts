@@ -1,11 +1,16 @@
 import { expect, it } from 'vitest';
 import type { Leg } from '../core/journey.ts';
 import {
+  describeDates,
+  describeLegs,
   describeProvenance,
   describeRoute,
+  describeSource,
   describeStops,
   describeTimes,
+  endDate,
   formatDate,
+  journeyName,
   localDate,
 } from './journey-text.ts';
 
@@ -79,3 +84,27 @@ function run(timeZone: string, departure: string, arrival: string): Leg {
     ],
   };
 }
+
+it('names a journey by its train, or by its two ends when it has several legs', () => {
+  const train = legThrough('Paris', 'Dijon', 'Lyon');
+  const bus: Leg = { ...legThrough('Lyon', 'Grenoble'), mode: 'bus', serviceDate: '2025-11-04' };
+  expect(journeyName({ legs: [train] })).toBe('TGV INOUI 6607');
+  expect(describeDates({ legs: [train] })).toBe('3 November 2025');
+  expect(journeyName({ legs: [train, bus] })).toBe('Paris to Grenoble');
+  expect(describeLegs({ legs: [train, bus] })).toBe('2 legs: train, bus');
+  expect(describeDates({ legs: [train, train] })).toBe('3 November 2025');
+  // Also when the legs are in the wrong order.
+  expect(describeDates({ legs: [train, bus] })).toMatch(/^3\s*–\s*4 November 2025$/);
+  expect(describeDates({ legs: [bus, train] })).toMatch(/^3\s*–\s*4 November 2025$/);
+});
+
+it('takes the end of a leg from its arrival, or else from its date', () => {
+  expect(endDate(run('Europe/Paris', '2026-12-17T21:52:00+01:00', '2026-12-18T07:05:00+01:00'))).toBe('2026-12-18');
+  expect(endDate(legThrough('Paris', 'Lyon'))).toBe('2025-11-03');
+});
+
+it('names the timetable of a leg without saying that the train ran', () => {
+  expect(describeSource({ kind: 'scheduled', sourceId: 'sncf', snapshotDate: '2025-11-01' })).toBe(
+    'From the timetable of 1 November 2025',
+  );
+});

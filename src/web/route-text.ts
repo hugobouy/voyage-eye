@@ -61,7 +61,7 @@ function causeOf(code: FailureCode): string {
     case 'unreachable':
       return 'Cannot reach the local server. Check that Voyage Eye is still running.';
     case 'not-found':
-      return 'This journey no longer exists. It may have been deleted in another tab.';
+      return 'This journey, or this leg of it, no longer exists. It may have been deleted in another tab.';
     case 'forbidden':
       return 'Open this page at 127.0.0.1, with the same port, and try again.';
     default:

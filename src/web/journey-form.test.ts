@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { Station } from '../core/api.ts';
+import type { Leg } from '../core/journey.ts';
 import {
   addStop,
   changeMode,
   emptyForm,
   errorsFromServer,
   firstWrongField,
+  formAfter,
+  formOf,
   type JourneyForm,
   moveStop,
   removeStop,
   stationForText,
   stationLabel,
   stationText,
-  toNewJourney,
+  toNewLeg,
+  trainFormAfter,
+  trainFormOf,
   updateStation,
   validate,
 } from './journey-form.ts';
@@ -117,7 +122,7 @@ describe('validation', () => {
 describe('type of transport', () => {
   it('is a train at first, and is sent with the journey', () => {
     expect(emptyForm().mode).toBe('rail');
-    expect(toNewJourney(changeMode(formThrough('Paris', 'Lyon'), 'bus')).mode).toBe('bus');
+    expect(toNewLeg(changeMode(formThrough('Paris', 'Lyon'), 'bus')).mode).toBe('bus');
   });
 
   it('empties the ports when the journey is no longer by ferry', () => {
@@ -142,13 +147,13 @@ describe('type of transport', () => {
 describe('request', () => {
   it('sends the stations in travel order, and no empty operator', () => {
     const form = { ...formThrough('Paris', 'Dijon', 'Lyon'), serviceName: ' TGV INOUI 6607 ', operator: ' ' };
-    expect(toNewJourney(form)).toEqual({
+    expect(toNewLeg(form)).toEqual({
       mode: 'rail',
       serviceDate: '2025-11-03',
       serviceName: 'TGV INOUI 6607',
       stationIds: ['Paris', 'Dijon', 'Lyon'],
     });
-    expect(toNewJourney({ ...form, operator: ' SNCF ' }).operator).toBe('SNCF');
+    expect(toNewLeg({ ...form, operator: ' SNCF ' }).operator).toBe('SNCF');
   });
 
   it('puts the field refused by the server on the form', () => {
@@ -158,5 +163,70 @@ describe('request', () => {
     expect(Object.keys(errorsFromServer(form, 'stationIds[2]'))).toEqual([keyAt(form, 2)]);
     expect(errorsFromServer(form, 'somethingElse')).toEqual({});
     expect(errorsFromServer(form, undefined)).toEqual({});
+  });
+});
+
+describe('forms filled in from a saved leg', () => {
+  /** Saved stations have no country. */
+  const saved = (id: string, name: string) => ({
+    id,
+    name,
+    position: [2, 48] as [number, number],
+    timeZone: 'Europe/Paris',
+  });
+  const leg: Leg = {
+    mode: 'rail',
+    operator: 'SNCF',
+    serviceName: 'TGV INOUI 6607',
+    serviceDate: '2025-11-03',
+    calls: [
+      { station: saved('a', 'Paris') },
+      { station: saved('b', 'Dijon') },
+      { station: saved('c', 'Lyon'), arrival: '2025-11-04T00:12:00+01:00' },
+    ],
+    provenance: { kind: 'manual', sourceId: 'manual' },
+  };
+  const ferry: Leg = {
+    ...leg,
+    mode: 'ferry',
+    calls: [{ station: saved('a', 'Paris') }, { station: saved('port:1', 'Port') }],
+  };
+
+  it('has everything of the leg to change, ready to be saved again', () => {
+    const form = formOf(leg);
+    expect(names(form)).toEqual(['Paris', 'Dijon', 'Lyon']);
+    expect(validate(form, TODAY)).toEqual({});
+    expect(toNewLeg(form)).toEqual({
+      mode: 'rail',
+      operator: 'SNCF',
+      serviceName: 'TGV INOUI 6607',
+      serviceDate: '2025-11-03',
+      stationIds: ['a', 'b', 'c'],
+    });
+    expect(names(formOf(ferry))).toEqual(['Paris', 'Port']);
+  });
+
+  it('keeps a saved station chosen until its text is changed', () => {
+    const [entry] = formOf(leg).stations;
+    if (!entry) throw new Error('No station');
+    expect(stationForText('Paris', entry.station, [])).toBe(entry.station);
+    expect(stationForText('Pari', entry.station, [])).toBeNull();
+  });
+
+  it('starts the next leg where and when this one ends', () => {
+    expect(formAfter(leg)).toMatchObject({ mode: 'rail', serviceName: '', operator: '', serviceDate: '2025-11-04' });
+    expect(names(formAfter(leg))).toEqual(['Lyon', '']);
+    expect(trainFormAfter(leg).stations.map(({ station }) => station?.id)).toEqual(['c', undefined]);
+    // Without times, the day it left is all we know.
+    expect(formAfter(ferry).serviceDate).toBe('2025-11-03');
+  });
+
+  it('searches between the ends of the leg, and never from a port', () => {
+    expect(trainFormOf(leg)).toMatchObject({
+      serviceDate: '2025-11-03',
+      stations: [{ text: 'Paris' }, { text: 'Lyon' }],
+    });
+    expect(trainFormOf(ferry).stations.map(({ text }) => text)).toEqual(['Paris', '']);
+    expect(names(formAfter(ferry))).toEqual(['', '']);
   });
 });

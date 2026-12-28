@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest';
+import type { Leg, LngLat } from '../core/journey.ts';
+import type { LegCourse } from '../core/legs.ts';
+import { describeLostVia, legWarnings } from './leg-text.ts';
+
+const places = {
+  'Paris Nord': [2.355, 48.881],
+  'Paris Gare de Lyon': [2.373, 48.845],
+  Holyhead: [-4.631, 53.308],
+  'Holyhead Port': [-4.62, 53.314],
+  Caen: [-0.348, 49.176],
+  Ouistreham: [-0.25, 49.284],
+  Lyon: [4.86, 45.76],
+} satisfies Record<string, LngLat>;
+type Place = keyof typeof places;
+
+function leg(from: Place, to: Place, serviceDate = '2026-12-17', arrival?: string): Leg {
+  const station = (name: Place) => ({ id: name, name, position: places[name] as LngLat, timeZone: 'Europe/Paris' });
+  return {
+    mode: 'rail',
+    serviceName: 'Train',
+    serviceDate,
+    calls: [{ station: station(from) }, { station: station(to), ...(arrival && { arrival }) }],
+    provenance: { kind: 'manual', sourceId: 'manual' },
+  };
+}
+
+it('finds nothing wrong with legs that meet in the same city', () => {
+  expect(legWarnings(undefined, leg('Paris Nord', 'Lyon'))).toEqual([]);
+  expect(legWarnings(leg('Lyon', 'Paris Gare de Lyon'), leg('Paris Nord', 'Caen'))).toEqual([]);
+  expect(legWarnings(leg('Lyon', 'Holyhead'), leg('Holyhead Port', 'Caen'))).toEqual([]);
+  expect(legWarnings(leg('Lyon', 'Caen'), leg('Ouistreham', 'Lyon'))).toEqual([]);
+});
+
+it('warns when a leg starts far from the end of the one before', () => {
+  expect(legWarnings(leg('Caen', 'Paris Nord'), leg('Lyon', 'Paris Nord'))).toEqual([
+    expect.stringMatching(/^Starts at Lyon, about 39\d km from Paris Nord, where the leg before ends\./),
+  ]);
+});
+
+it('warns when a leg is dated before the end of the one before', () => {
+  const night = leg('Lyon', 'Paris Nord', '2026-12-17', '2026-12-18T07:00:00+01:00');
+  expect(legWarnings(night, leg('Paris Nord', 'Caen', '2026-12-18'))).toEqual([]);
+  expect(legWarnings(night, leg('Paris Nord', 'Caen', '2026-12-17'))).toEqual([
+    'Dated before the end of the leg before, on 18 December 2026. Check the dates and the order.',
+  ]);
+});
+
+it('says before saving that via points go, and only then', () => {
+  const before = leg('Paris Nord', 'Lyon');
+  const same: LegCourse = { mode: 'rail', stationIds: ['Paris Nord', 'Lyon'] };
+  expect(describeLostVia(before, 2, same)).toBeUndefined();
+  expect(describeLostVia(before, 0, { ...same, mode: 'bus' })).toBeUndefined();
+  expect(describeLostVia(before, 1, { ...same, mode: 'bus' })).toContain('removes the via point of this leg');
+  expect(describeLostVia(before, 2, { ...same, stationIds: ['Lyon', 'Paris Nord'] })).toContain('the 2 via points');
+  expect(describeLostVia(before, 2, { ...same, stationIds: ['Paris Nord', 'Caen', 'Lyon'] })).toBeDefined();
+});
