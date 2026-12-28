@@ -8,6 +8,7 @@ import {
   routeColourFor,
   routeColoursOf,
   routeMapLookOf,
+  withLook,
 } from './looks.ts';
 
 /** From 1 to 21, as WCAG defines it. */
@@ -79,6 +80,15 @@ it('uses the colour of the look for one that is unknown, or made for the other l
   expect(routeColourFor('night', 'mint')).toBe('mint');
   for (const id of [undefined, 'gone', 'constructor', 'mint']) expect(routeColourFor('atlas', id)).toBeUndefined();
   expect(lookOf({ look: 'atlas', routeColour: 'mint' })).toEqual(LOOKS.atlas);
+});
+
+it('keeps the colour of the route in another look only if it is made for it', () => {
+  expect(withLook({ look: 'atlas', routeColour: 'blue' }, 'paper')).toEqual({ look: 'paper', routeColour: 'blue' });
+  // The key stays, so that the saved colour is replaced.
+  expect(withLook({ look: 'atlas', routeColour: 'blue' }, 'night')).toStrictEqual({
+    look: 'night',
+    routeColour: undefined,
+  });
 });
 
 it('uses the default look for a journey without one, or with one that no longer exists', () => {

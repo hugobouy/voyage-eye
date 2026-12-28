@@ -192,6 +192,12 @@ export interface LookChoice {
   routeColour?: RouteColourId;
 }
 
+/** What is chosen after a change of look: the other colours are made for light looks or for dark ones, and stay within these. */
+export const withLook = ({ routeColour }: LookChoice, look: LookId): LookChoice => ({
+  look,
+  routeColour: routeColourFor(look, routeColour),
+});
+
 /** The colours of a video: those of its look, with the chosen one for the route. */
 export function lookOf({ look, routeColour }: LookChoice): Look {
   const colours: Look = LOOKS[look];

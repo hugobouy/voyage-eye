@@ -351,6 +351,86 @@ $beside: 60rem;
   pointer-events: none;
 }
 
+// Fills nothing itself: its parts are placed on the map.
+.map-look__backdrop {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+}
+
+.map-look__button.cds--btn {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+}
+
+.map-look__panel {
+  position: absolute;
+  z-index: 4;
+  // Below the button.
+  inset-block-start: 3.5rem;
+  inset-inline-start: 10px;
+  overflow: auto;
+  box-sizing: border-box;
+  max-block-size: calc(100% - 4rem);
+  max-inline-size: calc(100% - 20px);
+  padding: $spacing-04;
+  border: 1px solid theme.$border-strong-01;
+  border-radius: brand.$corner;
+  background-color: theme.$background;
+
+  .cds--radio-button-group {
+    display: grid;
+    gap: $spacing-03;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 7.5rem));
+    inline-size: 41rem;
+    max-inline-size: 100%;
+  }
+
+  .cds--radio-button-wrapper:not(:last-of-type) {
+    margin-inline-end: 0;
+  }
+
+  // The picture above, then the circle and the name.
+  .cds--radio-button__label {
+    display: grid;
+    align-items: center;
+    gap: $spacing-03;
+    grid-template-columns: auto 1fr;
+    inline-size: 100%;
+
+    > :not(.cds--radio-button__appearance) {
+      display: contents;
+    }
+  }
+
+  .cds--radio-button__appearance {
+    margin: 0;
+    grid-row: 2;
+  }
+
+  img {
+    display: block;
+    block-size: auto;
+    border: 1px solid theme.$border-strong-01;
+    border-radius: brand.$corner;
+    grid-column: 1 / -1;
+    inline-size: 100%;
+  }
+
+  .cds--radio-button:checked + .cds--radio-button__label img {
+    outline: 2px solid theme.$text-primary;
+    outline-offset: 1px;
+  }
+}
+
+.map-look__credit {
+  @include type.type-style("helper-text-01");
+
+  margin-block-start: $spacing-04;
+}
+
 .video-preview {
   position: relative;
   aspect-ratio: 16 / 9;

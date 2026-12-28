@@ -334,12 +334,21 @@ $corner-large: 10px;
   // Via points, with their number.
   --cds-interactive: var(--map-route);
   --cds-text-on-color: var(--map-ground);
+  // The choice of the look.
+  --cds-background-hover: color-mix(in srgb, var(--map-text) 10%, var(--map-ground));
+  --cds-background-active: color-mix(in srgb, var(--map-text) 20%, var(--map-ground));
+  --cds-border-strong-01: var(--map-soft-text);
+  --cds-link-primary: var(--map-text);
+  --cds-link-primary-hover: var(--map-text);
 }
 
 // Not on the map itself: its own outline is on the page.
+.map-look,
 .route-map__canvas {
   --cds-focus: var(--map-text);
+}
 
+.route-map__canvas {
   // MapLibre's buttons are white and 29 px, and its credit is half transparent.
   .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
     border: 1px solid var(--map-soft-text);
