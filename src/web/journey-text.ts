@@ -1,5 +1,6 @@
 import { formatDate, formatDates, type TextFormat } from '../core/format.ts';
 import type { Call, Journey, Leg, Provenance } from '../core/journey.ts';
+import { trainTexts } from '../scene/texts.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 
 // How a leg and a journey are put into words.
@@ -24,9 +25,13 @@ export function endDate({ calls, serviceDate }: Leg): string {
 /** The train of a journey with one leg, or "Paris to Dublin" for several. */
 export function journeyName({ legs }: Journey): string {
   const [first, ...others] = legs;
-  if (first && others.length === 0) return first.serviceName;
-  const start = first?.calls.at(0)?.station.name ?? '';
-  const end = others.at(-1)?.calls.at(-1)?.station.name ?? '';
+  return first && others.length === 0 ? first.serviceName : routeName({ legs });
+}
+
+/** "Paris to Dublin", from the first station to the last, whatever the number of legs. */
+export function routeName({ legs }: Journey): string {
+  const start = legs.at(0)?.calls.at(0)?.station.name ?? '';
+  const end = legs.at(-1)?.calls.at(-1)?.station.name ?? '';
   return `${start} to ${end}`;
 }
 
@@ -39,6 +44,16 @@ export function describeDates({ legs }: Journey, format: TextFormat): string {
 /** "3 legs: train, bus, train" */
 export function describeLegs({ legs }: Journey): string {
   return `${legs.length} legs: ${legs.map(({ mode }) => MODE_TEXTS[mode].label.toLowerCase()).join(', ')}`;
+}
+
+/** "TGV INOUI 6607", "Ferry Ulysses, Irish Ferries" or "3 legs: train, bus, train" */
+export function describeTransport(journey: Journey): string {
+  const [first, ...others] = journey.legs;
+  if (!first || others.length > 0) return describeLegs(journey);
+  const text = trainTexts(first).join(', ');
+  const { label } = MODE_TEXTS[first.mode];
+  // The name of a ship or of a bus line does not say what it is. The one of a train does.
+  return first.mode === 'rail' || text.toLowerCase().includes(label.toLowerCase()) ? text : `${label} ${text}`;
 }
 
 export function describeStops({ calls }: Leg): string {

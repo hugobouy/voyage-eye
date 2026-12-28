@@ -9,9 +9,11 @@ import {
   describeSource,
   describeStops,
   describeTimes,
+  describeTransport,
   endDate,
   journeyName,
   localDate,
+  routeName,
 } from './journey-text.ts';
 
 function legThrough(...names: string[]): Leg {
@@ -104,4 +106,18 @@ it('names the timetable of a leg without saying that the train ran', () => {
   expect(describeSource({ kind: 'scheduled', sourceId: 'sncf', snapshotDate: '2025-11-01' }, DEFAULT_FORMAT)).toBe(
     'From the timetable of 1 November 2025',
   );
+});
+
+it('says what the traveller took, with the type when the name does not tell', () => {
+  const train: Leg = { ...legThrough('Paris', 'Lyon'), operator: 'SNCF Voyageurs' };
+  const ferry: Leg = { ...train, mode: 'ferry', serviceName: 'Ulysses', operator: 'Irish Lines' };
+  expect(describeTransport({ legs: [train] })).toBe('TGV INOUI 6607, SNCF Voyageurs');
+  expect(describeTransport({ legs: [ferry] })).toBe('Ferry Ulysses, Irish Lines');
+  expect(describeTransport({ legs: [{ ...ferry, serviceName: 'Night ferry' }] })).toBe('Night ferry, Irish Lines');
+  expect(describeTransport({ legs: [train, ferry] })).toBe('2 legs: train, ferry');
+});
+
+it('names a journey after its ends, with one leg or several', () => {
+  expect(routeName({ legs: [legThrough('Paris', 'Dijon', 'Lyon')] })).toBe('Paris to Lyon');
+  expect(routeName({ legs: [legThrough('Paris', 'Lyon'), legThrough('Lyon', 'Nice')] })).toBe('Paris to Nice');
 });

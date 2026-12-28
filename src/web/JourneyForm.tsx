@@ -1,7 +1,5 @@
 import { Button, Form, InlineNotification, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
 import { type FormEvent, useRef, useState } from 'react';
-import type { SavedJourney } from '../core/api.ts';
-import type { TextFormat } from '../core/format.ts';
 import { MODES, type Mode } from '../core/journey.ts';
 import { MAX_LEGS } from '../core/legs.ts';
 import { ApiFailure, type FailureCode, failureCode, type SaveTarget, saveByHand } from './api.ts';
@@ -18,13 +16,12 @@ import {
   toNewLeg,
   validate,
 } from './journey-form.ts';
-import { describeDates, journeyName, localDate } from './journey-text.ts';
+import { localDate } from './journey-text.ts';
 import type { LegFormProps } from './LegForms.tsx';
 import { describeLostVia } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 import { StationList } from './StationList.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
-import { useFormat } from './use-settings.ts';
 
 /** Saving a journey does not look for its route, so it never gives the two errors about routes. */
 type SaveFailureCode = Exclude<FailureCode, 'path-not-found' | 'rail-network-unavailable'>;
@@ -41,8 +38,6 @@ const failureMessages: Record<SaveFailureCode, string> = {
 
 const LEG_GONE = 'This journey, or this leg of it, no longer exists. It may have been deleted in another tab.';
 
-type Outcome = { kind: 'saved'; journey: SavedJourney } | { kind: 'failed'; message: string } | null;
-
 export const dateFieldId = (id: string): string => `${id}-serviceDate`;
 
 /** A new journey, one more leg, or the change of a leg, entered by hand. */
@@ -53,9 +48,8 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
   // Locks at once, unlike the state above: a second submit before the next render would save the journey twice.
   const ownLock = useRef(false);
   const saveLock = sharedLock ?? ownLock;
-  const [outcome, setOutcome] = useState<Outcome>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const focusAfterRender = useFocusAfterRender();
-  const format = useFormat();
   const texts = MODE_TEXTS[form.mode];
   const isJourney = target.kind === 'new-journey';
   const changed = target.kind === 'change' ? target.leg : undefined;
@@ -78,7 +72,7 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (saveLock.current) return;
-    setOutcome(null);
+    setFailure(null);
 
     const found = validate(form, localDate(new Date()));
     showErrors(found);
@@ -92,7 +86,6 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
         const nextForm = emptyForm();
         // Keep what was typed while the journey was being saved.
         setForm((current) => (current === form ? nextForm : current));
-        setOutcome({ kind: 'saved', journey: saved });
       }
       onSaved(saved);
     } catch (error) {
@@ -100,7 +93,7 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
       showErrors(refused);
       if (Object.keys(refused).length === 0) {
         const code = failureCode(error) as SaveFailureCode;
-        setOutcome({ kind: 'failed', message: code === 'not-found' && !isJourney ? LEG_GONE : failureMessages[code] });
+        setFailure(code === 'not-found' && !isJourney ? LEG_GONE : failureMessages[code]);
       }
     } finally {
       saveLock.current = false;
@@ -178,16 +171,16 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
             If you save this form, the leg will say “Entered by hand”: its planned times and its timetable are not kept.
           </p>
         )}
-        {outcome && (
+        {failure && (
           <InlineNotification
             className="notification"
-            kind={outcome.kind === 'saved' ? 'success' : 'error'}
-            role={outcome.kind === 'saved' ? 'status' : 'alert'}
-            title={outcome.kind === 'saved' ? 'Journey saved' : `${isJourney ? 'Journey' : 'Leg'} not saved`}
-            subtitle={outcome.kind === 'saved' ? describeSaved(outcome.journey, format) : outcome.message}
+            kind="error"
+            role="alert"
+            title={`${isJourney ? 'Journey' : 'Leg'} not saved`}
+            subtitle={failure}
             lowContrast
             onCloseButtonClick={() => {
-              setOutcome(null);
+              setFailure(null);
               focusAfterRender(`${id}-save`);
             }}
           />
@@ -209,10 +202,6 @@ function startForm(target: SaveTarget): FormContent {
     case 'change':
       return formOf(target.leg);
   }
-}
-
-function describeSaved(journey: SavedJourney, format: TextFormat): string {
-  return `${journeyName(journey)}, ${describeDates(journey, format)}.`;
 }
 
 function withoutCorrected(errors: FormErrors, before: FormContent, after: FormContent): FormErrors {

@@ -69,6 +69,12 @@ export async function searchTrains({ date, from, to }: TrainQuery, signal: Abort
   return (await response.json()) as TrainSearchResult;
 }
 
+/**
+ * A form waits for the end of a save, so one without an answer must end too. Saving a train can take 10 seconds, when it is
+ * the first to read the timetables.
+ */
+const SAVE_TIMEOUT_MS = 30_000;
+
 /** Where the content of a form goes. */
 export type SaveTarget =
   | { kind: 'new-journey' }
@@ -78,12 +84,14 @@ export type SaveTarget =
   | { kind: 'change'; journeyId: string; leg: SavedLeg };
 
 export function saveTrain(train: NewTrainLeg, target: SaveTarget): Promise<SavedJourney> {
-  return sendJson(methodOf(target), `${urlOf(target)}/from-train`, train);
+  return sendJson(methodOf(target), `${urlOf(target)}/from-train`, train, inTime());
 }
 
 export function saveByHand(leg: NewLeg, target: SaveTarget): Promise<SavedJourney> {
-  return sendJson(methodOf(target), urlOf(target), leg);
+  return sendJson(methodOf(target), urlOf(target), leg, inTime());
 }
+
+const inTime = (): RequestInit => ({ signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
 
 function methodOf({ kind }: SaveTarget): 'POST' | 'PUT' {
   return kind === 'change' ? 'PUT' : 'POST';

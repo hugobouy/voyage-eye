@@ -38,6 +38,13 @@ export function StationField({ mode = 'rail', entry, label, error, onChange }: P
     if (isOpen) actions.current?.setHighlightedIndex(stations.length === 1 ? 0 : -1);
   }, [stations]);
 
+  const [isListOpen, setIsListOpen] = useState(false);
+  // The list can open below the window, or grow beyond it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: other stations make another list
+  useEffect(() => {
+    if (isListOpen) document.getElementById(listId(input.current))?.scrollIntoView({ block: 'nearest' });
+  }, [isListOpen, stations]);
+
   const isSearching = status === 'searching' || status === 'slow';
   const hasFailed = status === 'unavailable' || status === 'unreachable';
   // Never offer a list found for an earlier text: leaving the field could choose a station from it.
@@ -54,6 +61,7 @@ export function StationField({ mode = 'rail', entry, label, error, onChange }: P
         id={entry.key}
         ref={input}
         downshiftActions={actions}
+        downshiftProps={{ onIsOpenChange: ({ isOpen }) => setIsListOpen(isOpen) }}
         titleText={label}
         placeholder={`Type the name of a ${MODE_TEXTS[mode].searched}`}
         autoComplete="off"
@@ -92,6 +100,8 @@ export function StationField({ mode = 'rail', entry, label, error, onChange }: P
     </div>
   );
 }
+
+const listId = (input: HTMLInputElement | null): string => input?.getAttribute('aria-controls') ?? '';
 
 function StationOption({ station }: { station: KnownStation | string }) {
   if (typeof station === 'string') return station;

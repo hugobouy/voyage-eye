@@ -48,6 +48,9 @@ The options of the video are saved with the journey (`web/use-video-options.ts`)
 time, and at once when the user leaves the page. The server keeps them when the legs change, and forgets a name of the title when that end
 of the journey gets another station. It does not know the looks and colours, which belong to `scene`.
 
+The forms for a new journey are in a panel (`web/SidePanel.tsx`), because Carbon has no stable one. It is the browser's own `<dialog>`, which keeps
+the focus inside and gives it back. It stays on the page when closed, on every page, so that nothing typed is lost.
+
 The page warns, without refusing, when a leg starts more than 20 km from the end of the one before, or is dated before it
 (`web/leg-text.ts`). Changing trains across a city or walking to a port is less than that: Caen station is 14 km from its port.
 
@@ -223,7 +226,7 @@ added last. Each change is read and written in one transaction. The file says wh
 | 1 | Journeys without legs |
 | 2 | Journeys with legs. Since phase 4 they can also have options for the video, and legs a sketch. A version from before opens the file, but loses the options of a journey when it changes its legs |
 
-**Sketches.** The list of journeys needs a line and a distance, but calculating a route loads the rail network. So the server saves a sketch of
+**Sketches.** The list of journeys (`web/journey-sketch.ts`) needs a line and a distance, but calculating a route loads the rail network. So the server saves a sketch of
 each route it finds (`src/server/sketch.ts`): 60 points at most, and the distance. A sketch says which stations and via points it was made for. One that
 no longer matches its leg is not saved, and is left out when the journey is read or changed, also when the route arrived late or an older version
 of the app moved a via point.

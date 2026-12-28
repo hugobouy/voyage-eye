@@ -66,6 +66,8 @@ It uses the real page and server on free ports, with hand-written stations, one 
 percent of the export, then cancels: once for a train, once for a train and its replacement bus. A short case enters a ferry and
 looks at its route. Two others check that via points and a cancelled form never change a leg without a word. One checks that the names, the look and the sorting
 come back after the page is loaded again, and two that the list gives the distance of a route that was found, also after leaving its page.
+Three are about the first page: the panel to add a journey keeps what was typed, its fields and lists stay in sight in a low window, and
+deleting journeys moves the focus to the next one.
 Three are about the settings: they come back too, a file being exported keeps its own, and the app works when the browser blocks
 storage. One chooses the size and speed of the file and saves a still image. It does **not** cover:
 
