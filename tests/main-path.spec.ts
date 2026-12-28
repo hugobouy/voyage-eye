@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { SavedJourney } from '../src/core/api.ts';
 import { startApp } from './app.ts';
 import { replaceInternet } from './internet.ts';
 
@@ -160,6 +161,93 @@ test('enter a train and its replacement bus, export them as one video', async ({
 
   checkPage();
 });
+
+test('via points stay with the leg they were placed on', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 1', 'Bus 2');
+  await page.goto(`${app.url}#journey/${journey.id}`);
+  const map = page.getByRole('region', { name: 'Map of the route' });
+  const viaCounts = async () =>
+    (await readJourney(page, journey.id)).legs.map((leg) => [leg.serviceName, leg.via.length]);
+
+  await test.step('after the leg was moved, without having been chosen', async () => {
+    await expect(page.getByRole('heading', { name: 'Route of leg 1 (Bus 1)' })).toBeVisible();
+    await page.getByRole('button', { name: 'Move leg 1 (Bus 1) down' }).click();
+    await expect(page.getByRole('heading', { name: 'Route of leg 2 (Bus 1)' })).toBeVisible();
+    await map.click({ position: { x: 100, y: 100 } });
+    await expect.poll(viaCounts).toEqual([
+      ['Bus 2', 0],
+      ['Bus 1', 1],
+    ]);
+  });
+
+  await test.step('and the form counts those not saved yet', async () => {
+    await page.route('**/via', (route) => route.fulfill({ status: 500, body: '' }));
+    await map.click({ position: { x: 200, y: 200 } });
+    await expect(page.getByText('Via points not saved', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Change leg 2 (Bus 1)' }).click();
+    const form = page.getByRole('form', { name: 'Enter by hand' });
+    await form.getByText('Train', { exact: true }).click();
+    await expect(form.getByText(/^Saving removes the 2 via points of this leg/)).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.unroute('**/via');
+  });
+
+  await test.step('but not when it was changed in another tab, which the page then shows', async () => {
+    const bus = (await readJourney(page, journey.id)).legs[1];
+    const changed = await page.request.put(`${app.url}api/journeys/${journey.id}/legs/${bus?.id}`, {
+      data: { ...busFrom('trainline:2', 'trainline:4'), serviceName: 'Bus 3' },
+    });
+    expect(changed.ok()).toBe(true);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(
+      page.getByText('The journey was changed in another tab. It is now shown as it is saved.'),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: '2. Bus 3' })).toBeVisible();
+    expect(await viaCounts()).toEqual([
+      ['Bus 2', 0],
+      ['Bus 3', 0],
+    ]);
+  });
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('says so when a leg is added although "Cancel" was pressed', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 1');
+  await page.goto(`${app.url}#journey/${journey.id}`);
+  const answer = Promise.withResolvers<void>();
+  await page.route('**/legs', async (route) => {
+    await answer.promise;
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Add a leg' }).click();
+  const form = await openForm(page);
+  await form.getByText('Bus', { exact: true }).click();
+  await form.getByRole('textbox', { name: 'Bus line' }).fill('Bus 2');
+  await enterStation(form, 'Arrival stop', 'Arras, France');
+  await form.getByRole('button', { name: 'Save leg' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  answer.resolve();
+  await expect(page.getByRole('heading', { name: '2. Bus 2' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Bus 2 was already being saved' })).toBeVisible();
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+/** By bus from Lille to Lens, once for each name. */
+async function createJourney(page: Page, ...names: string[]): Promise<SavedJourney> {
+  const [first, ...others] = names.map((serviceName) => ({ ...busFrom('trainline:1', 'trainline:2'), serviceName }));
+  const created = await page.request.post(`${app.url}api/journeys`, { data: first });
+  const journey = (await created.json()) as SavedJourney;
+  for (const data of others) await page.request.post(`${app.url}api/journeys/${journey.id}/legs`, { data });
+  return journey;
+}
+
+const busFrom = (...stationIds: string[]) => ({ mode: 'bus', serviceDate: '2026-12-17', stationIds });
+
+async function readJourney(page: Page, id: string): Promise<SavedJourney> {
+  return (await (await page.request.get(`${app.url}api/journeys/${id}`)).json()) as SavedJourney;
+}
 
 /** Opens the app without the internet. Call the function it returns at the end: it checks that nothing went wrong. */
 async function openApp(page: Page) {

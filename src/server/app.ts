@@ -5,7 +5,7 @@ import type { Leg, Mode } from '../core/journey.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
 import { type LazyRailPathFinder, RailNetworkUnavailableError } from './lazy-path-finder.ts';
-import { addLeg, ConflictError, orderLegs, removeLeg, replaceLeg } from './legs.ts';
+import { addLeg, ConflictError, orderLegs, removeLeg, replaceLeg, setVia } from './legs.ts';
 import {
   InvalidRequestError,
   parseMode,
@@ -110,16 +110,6 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
 
   const findLeg = (id: string, legId: string) => journeys.get(id)?.legs.find((leg) => leg.id === legId);
 
-  app.put('/api/journeys/:id/legs/:legId/via', limit, async (c) => {
-    const { id, legId } = c.req.param();
-    const leg = findLeg(id, legId);
-    if (!leg) return noSuchLeg(c);
-    const { via } = parseNewViaPoints(await readJson(c), leg.calls.length);
-    // The journey may have been deleted while the body was read.
-    const saved = journeys.setVia(id, legId, via);
-    return saved ? c.json(saved) : noSuchLeg(c);
-  });
-
   app.get('/api/journeys/:id/legs/:legId/path', async (c) => {
     const { id, legId } = c.req.param();
     const leg = findLeg(id, legId);
@@ -168,6 +158,13 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     if (!findLeg(id, legId)) return noSuchLeg(c);
     const leg = await readTrain(c);
     return change(c, id, (legs) => replaceLeg(legs, legId, leg));
+  });
+
+  app.put('/api/journeys/:id/legs/:legId/via', limit, async (c) => {
+    const { id, legId } = c.req.param();
+    if (!findLeg(id, legId)) return noSuchLeg(c);
+    const points = parseNewViaPoints(await readJson(c));
+    return change(c, id, (legs) => setVia(legs, legId, points));
   });
 
   app.delete('/api/journeys/:id/legs/:legId', (c) => {

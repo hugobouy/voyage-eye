@@ -9,13 +9,15 @@ import { createLegRoutes, type LegRoute, routeToFind } from './leg-routes.ts';
 export function useLegRoutes(
   { id, legs }: SavedJourney,
   onViaSaved: (legId: string, via: ViaPoint[]) => void = () => {},
+  onOutdated: () => void = () => {},
 ) {
   // The page of another journey is another component, so the id never changes.
   const [store] = useState(() =>
     createLegRoutes({
       findPath: (legId, signal) => findPath(id, legId, signal),
-      saveVia: (legId, via) => saveViaPoints(id, legId, via),
+      saveVia: (leg, via) => saveViaPoints(id, leg, via),
       onViaSaved,
+      onOutdated,
     }),
   );
   const known = useSyncExternalStore(store.subscribe, store.current);

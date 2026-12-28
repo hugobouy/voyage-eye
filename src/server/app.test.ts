@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { ApiError, SavedJourney, SavedLeg, Station, TrainQuery, TrainSearchResult } from '../core/api.ts';
 import type { LngLat } from '../core/journey.ts';
+import { courseOf } from '../core/legs.ts';
 import { type Path, PathNotFoundError, type ViaPoint } from '../core/path.ts';
 import type { ListedStation } from '../core/station-list.ts';
 import { indicativePathFinder } from '../modes/indicative/path-finder.ts';
@@ -68,11 +69,12 @@ function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPath
     });
     return { status: response.status, body: (await response.json()) as SavedJourney & ApiError };
   };
-  const putVia = (journey: SavedJourney, body: unknown) =>
+  /** As a page that shows the journey like this does. */
+  const putVia = (journey: SavedJourney, body: object) =>
     app.request(`${legAddress(journey)}/via`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ course: courseOf(firstLeg(journey)), ...body }),
     });
   const create = async () => (await (await post(valid)).json()) as SavedJourney;
   return { app, journeys, post, send, putVia, create, search };
@@ -291,6 +293,33 @@ test.each([
   expect(journeys.get(journey.id)).toEqual(journey);
 });
 
+test.each([
+  ['no course', undefined],
+  ['an unknown type of transport', { mode: 'plane', stationIds: ['t:1', 't:2'] }],
+  ['no stations', { mode: 'rail' }],
+])('refuses via points with %s', async (_, course) => {
+  const { journeys, putVia, create } = setUp();
+  const journey = await create();
+  const response = await putVia(journey, { via: [point], course });
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: { code: 'invalid-request', field: 'course' } });
+  expect(journeys.get(journey.id)).toEqual(journey);
+});
+
+test.each([
+  ['stations', { stationIds: ['t:2', 't:1'] }],
+  ['fewer stations', { stationIds: ['t:1', 't:2', 't:1'] }],
+  ['type of transport', { mode: 'bus' }],
+])('refuses via points placed for other %s than the leg has now', async (_, placedFor) => {
+  const { journeys, putVia, create } = setUp();
+  const journey = await create();
+  const course = { ...courseOf(firstLeg(journey)), ...placedFor };
+  const response = await putVia(journey, { via: [{ ...point, afterCall: course.stationIds.length - 2 }], course });
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({ error: { code: 'conflict' } });
+  expect(journeys.get(journey.id)).toEqual(journey);
+});
+
 test('gives the path through the calls and via points of a leg', async () => {
   const find = vi.fn(finder.find);
   const { app, putVia, create } = setUp(undefined, async () => ({ ...finder, find }));
@@ -506,7 +535,7 @@ describe('the legs of a journey', () => {
     const byBus = await send('PUT', `${legsOf(journey)}/${id}`, { ...valid, mode: 'bus' });
     expect(byBus.body.legs).toMatchObject([{ id, mode: 'bus', via: [] }]);
 
-    await putVia(journey, { via: [point] });
+    await putVia(byBus.body, { via: [point] });
     const longer = await send('PUT', `${legsOf(journey)}/${id}`, {
       ...valid,
       mode: 'bus',
@@ -554,7 +583,6 @@ describe('the legs of a journey', () => {
     expect(firstLeg(changed.body).calls).toEqual([{ station: gone }, { station: parisRef }]);
 
     // A port is still no stop for a bus, and a station of another journey is not known.
-    journeys.setVia(journey.id, firstLeg(journey).id, []);
     for (const stationIds of [
       ['t:9', 'port:2'],
       ['t:9', 't:8'],

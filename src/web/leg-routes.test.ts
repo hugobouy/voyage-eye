@@ -29,18 +29,20 @@ function setUp() {
   const searches: { legId: string; signal: AbortSignal; answer: PromiseWithResolvers<Path> }[] = [];
   const saves: { legId: string; via: ViaPoint[]; answer: PromiseWithResolvers<void> }[] = [];
   const onViaSaved = vi.fn();
+  const onOutdated = vi.fn();
   const routes = createLegRoutes({
     findPath(legId, signal) {
       const answer = Promise.withResolvers<Path>();
       searches.push({ legId, signal, answer });
       return answer.promise;
     },
-    saveVia(legId, via) {
+    saveVia({ id: legId }, via) {
       const answer = Promise.withResolvers<void>();
       saves.push({ legId, via, answer });
       return answer.promise;
     },
     onViaSaved,
+    onOutdated,
   });
   const change = (legId: string, via: ViaPoint[]) => routes.change(legId, { via, path: null });
   const settled = () => new Promise((resolve) => setTimeout(resolve));
@@ -49,6 +51,7 @@ function setUp() {
     searches,
     saves,
     onViaSaved,
+    onOutdated,
     change,
     async found(index: number, distance: number) {
       searches[index]?.answer.resolve(pathOf(distance));
@@ -170,6 +173,28 @@ it('does not save via points for the stations a leg had before', async () => {
   expect(saves).toHaveLength(1);
   expect(onViaSaved).not.toHaveBeenCalled();
   expect(routes.current().get('a')?.route.via).toEqual([]);
+});
+
+it('says that the journey is out of date when the leg was changed or removed in another tab', async () => {
+  const { routes, change, saved, onOutdated, kindOf } = setUp();
+  routes.setLegs([leg('a'), leg('b')]);
+  change('a', viaAt(1));
+  await saved(0, noServer);
+  expect(onOutdated).not.toHaveBeenCalled();
+  change('a', viaAt(2));
+  await saved(1, new ApiFailure('conflict', 'Other stations'));
+  expect(onOutdated).toHaveBeenCalledTimes(1);
+  // Until the journey was read again.
+  expect(kindOf('a')).toBe('failed');
+  change('b', viaAt(1));
+  await saved(2, new ApiFailure('not-found', 'No such leg'));
+  expect(onOutdated).toHaveBeenCalledTimes(2);
+
+  // The page already knows.
+  change('a', viaAt(3));
+  routes.setLegs([leg('a', ['Lille', 'Arras'])]);
+  await saved(3, new ApiFailure('conflict', 'Other stations'));
+  expect(onOutdated).toHaveBeenCalledTimes(2);
 });
 
 it('saves the last via points after the page is closed, but finds no line', async () => {

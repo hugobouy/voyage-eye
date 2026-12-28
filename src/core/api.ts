@@ -1,4 +1,5 @@
 import type { Leg, Mode, StationRef } from './journey.ts';
+import type { LegCourse } from './legs.ts';
 import type { PathFailure, ViaPoint } from './path.ts';
 
 // What server and web exchange over HTTP. Described in docs/api.md.
@@ -82,6 +83,8 @@ export interface NewLegOrder {
 /** Replaces all via points of a leg. */
 export interface NewViaPoints {
   via: ViaPoint[];
+  /** What the points were placed for. Refused when the leg has changed since, for example in another tab. */
+  course: LegCourse;
 }
 
 export type ApiErrorCode =

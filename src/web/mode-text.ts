@@ -21,8 +21,8 @@ export const MODE_TEXTS: Record<Mode, ModeText> = {
   rail: {
     label: 'Train',
     serviceLabel: 'Train',
-    serviceHelp: 'Type and number, for example TGV INOUI 6607',
-    serviceMissing: 'Enter the train, for example “TGV INOUI 6607”.',
+    serviceHelp: 'Type and number, for example TGV INOUI 6607. If you do not know them, write Train.',
+    serviceMissing: 'Enter the train, for example “TGV INOUI 6607”, or just “Train”.',
     operatorHelp: 'The company that ran the train, for example SNCF Voyageurs',
     places: 'Stations',
     place: 'station',

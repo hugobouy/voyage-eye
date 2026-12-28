@@ -16,8 +16,10 @@ export interface LegRoute {
 
 export interface LegRoutesOptions {
   findPath: (legId: string, signal: AbortSignal) => Promise<Path>;
-  saveVia: (legId: string, via: ViaPoint[]) => Promise<void>;
+  saveVia: (leg: SavedLeg, via: ViaPoint[]) => Promise<void>;
   onViaSaved: (legId: string, via: ViaPoint[]) => void;
+  /** Via points were refused, because their leg was changed or removed in another tab. */
+  onOutdated: () => void;
 }
 
 interface Entry {
@@ -34,7 +36,7 @@ interface Entry {
  * The routes of all legs of a journey, without React. Each is found once, then again only when that leg changes. A change
  * of via points shows at once, then is saved, then the new line is asked for.
  */
-export function createLegRoutes({ findPath, saveVia, onViaSaved }: LegRoutesOptions) {
+export function createLegRoutes({ findPath, saveVia, onViaSaved, onOutdated }: LegRoutesOptions) {
   const entries = new Map<string, Entry>();
   const listeners = new Set<() => void>();
   let snapshot: ReadonlyMap<string, LegRoute> = new Map();
@@ -81,15 +83,17 @@ export function createLegRoutes({ findPath, saveVia, onViaSaved }: LegRoutesOpti
     entry.isSaving = true;
     while (entry.saved !== entry.current.route.via && !entry.isDropped) {
       const sent = entry.current.route.via;
-      const { id } = entry.current.leg;
+      const { leg } = entry.current;
       try {
-        await saveVia(id, sent);
+        await saveVia(leg, sent);
         entry.saved = sent;
-        if (!entry.isDropped) onViaSaved(id, sent);
+        if (!entry.isDropped) onViaSaved(leg.id, sent);
       } catch (error) {
         if (sent !== entry.current.route.via) continue;
         entry.isSaving = false;
-        set(entry, { status: { kind: 'failed', failure: toFailure('save', error) } });
+        const failure = toFailure('save', error);
+        set(entry, { status: { kind: 'failed', failure } });
+        if (isKept(entry) && (failure.code === 'conflict' || failure.code === 'not-found')) onOutdated();
         return;
       }
     }

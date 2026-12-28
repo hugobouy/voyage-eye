@@ -199,9 +199,16 @@ transaction. The file says which version wrote it (`user_version`):
 | 1 | Journeys without legs |
 | 2 | Journeys with legs |
 
+The server opens the file only once it has its port. If the port is used, by another copy of the app for example, it stops
+with a message and changes nothing.
+
 A file of version 1 is converted when the server starts. It first saves a copy next to the file,
 `voyage-eye-before-legs.sqlite`, then converts all journeys in one transaction, or none. Without a new copy it does not
-convert, and the server does not start: if there is already a copy, move it elsewhere. A file of a newer version is refused.
+convert, and the server does not start: if there is already a copy, move it elsewhere. When copying or converting fails,
+the copy just made is removed, so that the next start can try again. A file of a newer version is refused.
+
+An old app on another port may have the file open during the conversion, and go on writing journeys without legs. They are
+converted at the next start.
 
 ## Development environment
 

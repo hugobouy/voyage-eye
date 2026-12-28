@@ -10,7 +10,7 @@ import { describeProvenance, describeRoute, formatDate } from './journey-text.ts
 import type { LegRoute, RouteStatus } from './leg-routes.ts';
 import { legLabel, legWarnings } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
-import { failureMessage, failureTitle } from './route-text.ts';
+import { failureMessage, failureTitle, NOW_AS_SAVED } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
 export const LEGS_HEADING_ID = 'legs';
@@ -41,6 +41,9 @@ export function LegList(props: Props) {
   const [announcement, setAnnouncement] = useState('');
   const isMoving = useRef(false);
   const focusAfterRender = useFocusAfterRender();
+
+  // Those on the page: the last ones may not be saved yet.
+  const viaCountOf = (leg: SavedLeg) => legRoutes.find((each) => each.leg.id === leg.id)?.route.via.length ?? 0;
 
   // Two trains of one company can have the same name.
   const nameOf = (leg: SavedLeg, index: number) => (legs.length > 1 ? legLabel(leg, index) : leg.serviceName);
@@ -218,7 +221,7 @@ export function LegList(props: Props) {
           }}
         >
           {toRemove.serviceName}, {formatDate(toRemove.serviceDate)}, {describeRoute(toRemove)}
-          {toRemove.via.length > 0 && ', with its via points'}. This cannot be undone.
+          {viaCountOf(toRemove) > 0 && ', with its via points'}. This cannot be undone.
         </ConfirmDialog>
       )}
     </section>
@@ -257,7 +260,7 @@ function LegSummary({ leg, previous, number, routeStatus }: SummaryProps) {
 
 function describeFailure(code: FailureCode): string {
   if (code === 'conflict' || code === 'not-found') {
-    return 'The journey was changed in another tab. It is now shown as it is saved.';
+    return NOW_AS_SAVED;
   }
   return failureMessage({ step: 'find', code }, []);
 }

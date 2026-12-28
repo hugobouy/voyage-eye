@@ -7,6 +7,7 @@ import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import type { Journey, Leg } from '../core/journey.ts';
 import type { ViaPoint } from '../core/path.ts';
 import { openJourneyStore } from './journey-store.ts';
+import { changeLeg } from './legs.ts';
 
 const leg = (serviceDate: string, serviceName = 'TGV 6607'): Leg => ({
   mode: 'rail',
@@ -59,16 +60,18 @@ test('lists the latest service date first, then the last one added', () => {
 
 test('replaces the via points of one leg, and its journey keeps its place in the list', () => {
   const store = openJourneyStore(':memory:');
+  const setVia = (id: string, legId: string, via: ViaPoint[]) =>
+    store.change(id, (legs) => changeLeg(legs, legId, (leg) => ({ ...leg, via })));
   const first = store.add({ legs: [leg('2026-05-01', 'train'), leg('2026-05-01', 'bus')] });
   const second = store.add(journey('2026-05-01', 'second'));
   const [train, bus] = first.legs;
   if (!train || !bus) throw new Error('No legs');
-  store.setVia(first.id, bus.id, [...via, ...via]);
+  setVia(first.id, bus.id, [...via, ...via]);
   const changed = { ...first, legs: [train, { ...bus, via }] };
-  expect(store.setVia(first.id, bus.id, via)).toEqual(changed);
+  expect(setVia(first.id, bus.id, via)).toEqual(changed);
   expect(store.list()).toEqual([second, changed]);
-  expect(store.setVia('none', bus.id, via)).toBeUndefined();
-  expect(store.setVia(second.id, bus.id, via)).toBeUndefined();
+  expect(setVia('none', bus.id, via)).toBeUndefined();
+  expect(setVia(second.id, bus.id, via)).toBeUndefined();
   expect(store.list()).toEqual([second, changed]);
 });
 
@@ -167,16 +170,35 @@ describe('a file from before journeys had legs', () => {
     expect(again.list()).toEqual(converted);
     const [, , last] = converted;
     if (!last) throw new Error('No journey');
-    expect(again.setVia('z', firstLeg(last).id, via)?.legs).toEqual([{ ...firstLeg(last), via }]);
+    expect(again.change('z', (legs) => legs.map((each) => ({ ...each, via })))?.legs).toEqual([
+      { ...firstLeg(last), via },
+    ]);
     again.close();
   });
 
-  test('does not change when one journey cannot be converted', () => {
+  test('does not change when one journey cannot be converted, and leaves no copy that blocks the next start', () => {
     writeOldFile(row('a', leg('2026-05-01')), ['b', '2026-05-02', '{"mode":'], row('c', leg('2026-05-03')));
     const before = readFileSync(file);
-    expect(() => openJourneyStore(file)).toThrow('could not be converted');
-    expect(readFileSync(file).equals(before)).toBe(true);
-    expect(readRows(copy())).toEqual(readRows(file));
+    for (const _ of ['first start', 'second start']) {
+      // The end is what JSON.parse says.
+      expect(() => openJourneyStore(file)).toThrow(/could not be converted.* has not changed.*JSON/);
+      expect(readFileSync(file).equals(before)).toBe(true);
+      expect(existsSync(copy())).toBe(false);
+    }
+  });
+
+  test('is not converted when it cannot be copied, and the unfinished copy is removed', () => {
+    const large = { ...leg('2026-05-01'), operator: 'x'.repeat(20_000) };
+    writeOldFile(row('a', large), row('b', large));
+    // The first page has the version, and stays readable.
+    const damaged = readFileSync(file);
+    damaged.fill(0xff, 4096);
+    writeFileSync(file, damaged);
+    for (const _ of ['first start', 'second start']) {
+      expect(() => openJourneyStore(file)).toThrow(/could not be copied.*malformed/);
+      expect(readFileSync(file).equals(damaged)).toBe(true);
+      expect(existsSync(copy())).toBe(false);
+    }
   });
 
   test('is not converted when there is a copy already, which is kept', () => {
@@ -186,5 +208,23 @@ describe('a file from before journeys had legs', () => {
     expect(() => openJourneyStore(file)).toThrow('already a copy');
     expect(readFileSync(copy(), 'utf8')).toBe('');
     expect(readFileSync(file).equals(before)).toBe(true);
+  });
+
+  test('can still be written by an old app after it was converted, so the next start converts what is left', () => {
+    const store = openJourneyStore(file);
+    const converted = store.add(journey('2026-05-02', 'converted'));
+    store.close();
+    const db = new DatabaseSync(file);
+    const insert = db.prepare('INSERT INTO journeys VALUES (?, ?, ?)');
+    insert.run(...row('late', { ...leg('2026-05-01', 'late'), via }));
+    db.close();
+
+    const again = openJourneyStore(file);
+    const journeys = again.list();
+    expect(journeys).toEqual([converted, { id: 'late', legs: [{ ...leg('2026-05-01', 'late'), id: newId, via }] }]);
+    again.close();
+    const third = openJourneyStore(file);
+    expect(third.list()).toEqual(journeys);
+    third.close();
   });
 });
