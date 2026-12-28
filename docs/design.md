@@ -36,11 +36,11 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
 - **Settings:** light, dark or the same as the system, the way to write dates, kilometres or miles. Each applies at once, in the whole app,
   in the video and in its credits. They are kept in the browser.
 - **Journeys** is the first page: a tile for each, two or more in a row while each has 340 px. It has a sketch of the route in the colours of
-  its look, then the two ends, the train or the types of transport, the date and the distance. A leg whose route was not found yet is a pale
+  its video, then the two ends, the train or the types of transport, the date and the distance. A leg whose route was not found yet is a pale
   line through its stops. The whole tile is a link to the journey, and the button to delete is beside its name. Where the data comes from
   is said on the page of the journey. Sorted by date of travel or recently added.
 - **"Add a journey"** opens the forms in a panel at the side, as wide as the window on a phone. A saved journey opens at once. Closing the panel
-  keeps what was typed.
+  keeps what was typed. It cannot be closed while a journey is being saved, so that a failure is always seen.
 - **One page for a journey:** a column on the left, the map or the preview on the right. Two tabs, Route and Video.
 - **Map look:** a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
 - **Video:** choices in the column. Position, export and credits below the preview.
@@ -75,7 +75,7 @@ This is what viewers see, so it deserves real design work rather than a UI kit.
 
 ### Looks
 
-The user picks one next to the title names. Only the colours and what the map shows change: camera, texts and layout are the
+The user picks one on the video page. Only the colours and what the map shows change: camera, texts and layout are the
 same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from renders of a real route.
 
 | Look | Map | Route |
@@ -87,7 +87,45 @@ same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from
 | Blueprint | Deep blue, light blue cities | Yellow |
 
 - Woods, farmland and grass fade out as the camera pulls back, because the map has almost none of them below zoom 7.
-- Every text must have a contrast of at least 3 with land and water. A test checks it.
+- Every text must have a contrast of at least 3 with land and water. A test checks it, with each colour of the route.
+- **Limit:** this rule does not cover built-up areas. Where the distance is written over a city, its contrast can fall below 3 in
+  Countryside, Night and Blueprint. The lowest is coral on Blueprint, with 1.8.
+
+### Colour of the route
+
+That of the look, or one of four others. The distance and the moving dot have it too.
+
+| Looks | Colours |
+|---|---|
+| Light: Atlas, Countryside, Paper | Blue `#1f4fa8`, green `#1c6b45`, purple `#6b3fa0`, black `#222222` |
+| Dark: Night, Blueprint | White `#ffffff`, coral `#ff9a82`, sky blue `#8fe3f0`, mint `#a5ecb8` |
+
+- **Coral is paler on Blueprint,** `#ffaa96`: the usual one gives the icon a contrast of 4.07, and it needs 4.5.
+- **The line ahead** is halfway between the colour of the route and that of the land. It is then at least as visible as in the looks
+  themselves, which keep their own.
+- From a light look to a dark one, or back, the colour returns to that of the look.
+- All 25 combinations were looked at on 2026-12-28, at 3840 pixels and at the size of a phone.
+
+### Length
+
+| | One leg | Each other leg | At most |
+|---|---|---|---|
+| Short | 6 s | 1.5 s | 12 s |
+| Normal | 8 s | 2 s | 16 s |
+| Long | 12 s | 3 s | 24 s |
+
+- **Only the ride takes more or less time.** Texts fade in as fast and the end stays still for as long, because the eye
+  needs the same time in every video. The shortest leg and the crossings between legs also keep their time, as long as they fit.
+  With many legs they get a share of the movement instead, and are then shorter in a short video.
+- **A short video starts from less close,** so the map passes about as fast as in a normal one. A test follows the camera on several
+  routes in the three lengths.
+
+### Texts
+
+- Date, train, distance and "Made with Voyage Eye" can each be hidden. The texts below move up. The title and the credit of the map
+  always stay.
+- "Made with Voyage Eye, free on GitHub" is a line of text just above the credit of the map, of the same size, and without the logo.
+  Like the credit, it is too small to read on a phone held upright.
 
 ### Type of transport
 
@@ -116,14 +154,14 @@ Timings are at the top of `src/scene/timeline.ts`.
   other stops. Stations with different names stay apart, even when they touch because the view is far, unless the traveller
   changes at both and they share the name of a town.
 - A journey that crosses the map many times, or whose legs are far apart, starts from less close, so that the camera never rushes.
-- **Limit:** with about 20 legs in 16 seconds, the texts of a middle leg stay about 0.3 seconds, too short to read. The line,
-  the names and the total distance still tell the journey.
+- **Limit:** with about 20 legs in 16 seconds, the texts of a middle leg stay about 0.3 seconds, too short to read, and less in a
+  short video. The line, the names and the total distance still tell the journey.
 
 ### In every look
 
 - IBM Plex Sans.
-- 8 seconds for one leg, 2 more for each other leg, 16 at most. The camera starts close on the departure, follows the
-  traveller while pulling back, and ends on the whole route.
+- The camera starts close on the departure, follows the traveller while pulling back, and ends on the whole route.
 - Texts on the left third, the route on the right.
-- No name passes over the credit of the map, which its licence requires: names fade out before they reach it.
+- No name passes over the credit of the map, which its licence requires, or over the line above it: names fade out before
+  they reach them.
 - Few town names, chosen once for the final view, so that none appears or disappears by itself.

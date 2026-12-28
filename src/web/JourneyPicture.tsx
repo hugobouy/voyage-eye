@@ -1,10 +1,11 @@
 import type { SavedJourney } from '../core/api.ts';
-import { LOOKS, lookFor } from '../scene/looks.ts';
+import { lookFor, lookOf, routeColourFor } from '../scene/looks.ts';
 import { PICTURE, sketchLegs } from './journey-sketch.ts';
 
 /** The route of a journey in the colours of its video. Hidden from screen readers: the text next to it says as much. */
 export function JourneyPicture({ journey }: { journey: SavedJourney }) {
-  const look = LOOKS[lookFor(journey.video?.look)];
+  const id = lookFor(journey.video?.look);
+  const look = lookOf({ look: id, routeColour: routeColourFor(id, journey.video?.routeColour) });
   return (
     <svg
       className="journey-tile__picture"

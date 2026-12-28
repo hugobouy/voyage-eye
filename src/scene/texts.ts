@@ -3,6 +3,7 @@ import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
 
 export const CREDIT = 'OpenFreeMap © OpenMapTiles  Data from OpenStreetMap';
+export const MADE_WITH = 'Made with Voyage Eye, free on GitHub';
 
 /** The distance shown in the video, at the end or on the way. */
 export const counterText = (

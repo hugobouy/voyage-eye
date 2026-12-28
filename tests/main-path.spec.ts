@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { SavedJourney } from '../src/core/api.ts';
 import { startApp } from './app.ts';
@@ -158,6 +159,63 @@ test('enter a train and its replacement bus, export them as one video', async ({
   checkPage();
 });
 
+test('choose the size and speed of the file, save a still image', async ({ page }) => {
+  await allowSoftwareEncoding(page, { largestWidth: 2560 });
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 6');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  await expect(page.getByText('Preview ready.')).toBeAttached();
+  const exportButton = page.getByRole('button', { name: 'Export video' });
+
+  await test.step('a smaller size is proposed when the browser cannot encode it, and never chosen for the user', async () => {
+    await expect(page.getByText(/It can do 2560 × 1440 at 60 frames per second: choose that above/)).toBeVisible();
+    await expect(exportButton).toBeDisabled();
+    await expect(page.getByRole('radio', { name: '3840 × 2160' })).toBeChecked();
+    await page.getByText('2560 × 1440', { exact: true }).click();
+    await expect(exportButton).toBeEnabled();
+  });
+
+  await test.step('the choices come back after loading the page again', async () => {
+    await page.getByText('1920 × 1080', { exact: true }).click();
+    await page.getByText('30', { exact: true }).click();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: '1920 × 1080' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: '30', exact: true })).toBeChecked();
+    await expect(page.getByText(/^MP4, 1920 × 1080 at 30 frames per second\./)).toBeVisible();
+  });
+
+  await test.step('the still image has the chosen size', async () => {
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save still image' }).click(),
+    ]);
+    expect(file.suggestedFilename()).toBe('2026-12-17-bus-6-lille-flandres-lens-atlas.png');
+    const png = await readFile(await file.path());
+    // A PNG file starts with its width and height, after 16 bytes.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1920, 1080]);
+    await expect(page.getByText('Image saved', { exact: true })).toBeVisible();
+  });
+  checkPage();
+});
+
+test('export pressed before the browser says it cannot encode', async ({ page }) => {
+  await allowSoftwareEncoding(page, { largestWidth: 2560, isSlow: true });
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 7');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+
+  await page.getByRole('button', { name: 'Export video' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.evaluate(() => window.dispatchEvent(new Event('encoder-answers')));
+
+  const warning = page.getByText('This browser cannot export the video as chosen');
+  await expect(warning).toBeVisible();
+  await expect(page.locator(':focus')).toContainText('It can do 2560 × 1440 at 60 frames per second');
+  await expect(page.getByRole('button', { name: 'Export video' })).toBeDisabled();
+  await expect(page.getByText('Video not exported')).toBeHidden();
+  checkPage();
+});
+
 test('via points stay with the leg they were placed on', async ({ page }) => {
   const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 1', 'Bus 2');
@@ -312,23 +370,57 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
     await page.getByRole('button', { name: 'Back to journeys' }).click();
   });
 
-  await test.step('and a journey saved after it was closed does not open by itself', async () => {
+  await test.step('but it stays open while a journey is being saved', async () => {
     await add.click();
     await form.getByLabel('Date of departure').fill('2026-12-17');
     const arrival = form.getByRole('combobox', { name: 'Arrival station' });
     await arrival.fill('');
-    await enterStation(form, 'Arrival station', 'Arras, France');
+    await enterStation(form, 'Arrival station', 'Lens, France');
     const answer = Promise.withResolvers<void>();
     await page.route('**/api/journeys', async (route) => {
       await answer.promise;
       await route.continue();
     });
     await form.getByRole('button', { name: 'Save journey' }).click();
+    await expect(form.getByRole('button', { name: 'Saving…' })).toBeVisible();
     await panel.getByRole('button', { name: 'Close' }).click();
+    // The browser lets a page refuse to close its dialog only once in a row.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeVisible();
     answer.resolve();
-    await expect(page.getByRole('status').filter({ hasText: 'Lille Flandres to Arras saved.' })).toBeAttached();
-    await expect(page.getByRole('link', { name: /TER 4321/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Route of TER 4321' })).toBeFocused();
+    await expect(panel).toBeHidden();
   });
+  checkPage();
+});
+
+test('what is being entered stays in sight in a low window', async ({ page }) => {
+  const checkPage = await openApp(page);
+  await page.setViewportSize({ width: 1440, height: 600 });
+  const form = await openNewForm(page);
+  const panel = page.getByRole('dialog', { name: 'Add a journey' });
+  const arrival = form.getByRole('combobox', { name: 'Arrival station' });
+  await arrival.pressSequentially('len');
+  await expect(page.getByRole('option')).toHaveCount(2);
+  await arrival.press('Escape');
+  await panel.evaluate((element) => element.scrollTo(0, 0));
+  await expect(arrival).not.toBeInViewport({ ratio: 1 });
+  await arrival.press('ArrowDown');
+  await expect(page.getByRole('listbox')).toBeInViewport({ ratio: 1 });
+  await arrival.press('Escape');
+
+  // Going back up, nothing must stop behind the title of the panel, which stays at the top.
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await form.getByRole('button', { name: 'Save journey' }).focus();
+  const title = await page.getByRole('heading', { name: 'Add a journey' }).boundingBox();
+  const date = form.getByLabel('Date of departure');
+  while (!(await date.evaluate((field) => field === document.activeElement))) {
+    await page.keyboard.press('Shift+Tab');
+    const top = await page.evaluate(() => document.activeElement?.getBoundingClientRect().top);
+    expect(top).toBeGreaterThan((title?.y ?? 0) + (title?.height ?? 0));
+  }
   checkPage();
 });
 
@@ -381,6 +473,54 @@ test('says so when a leg is added although "Cancel" was pressed', async ({ page 
   await expect(page.getByRole('heading', { name: '2. Bus 2' })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Bus 2 was already being saved' })).toBeVisible();
   expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('length, colour of the route and texts change the video, and come back', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 6');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  const choice = (name: string) => page.getByRole('radio', { name, exact: true });
+  const video = async () => (await readJourney(page, journey.id)).video;
+  await expect(page.getByText('0:08 of 0:08')).toBeVisible();
+
+  await test.step('the preview stays at its end when the length changes', async () => {
+    await page.getByText('Long, 12 seconds', { exact: true }).click();
+    await expect(page.getByText('0:12 of 0:12')).toBeVisible();
+    await page.getByText('Short, 6 seconds', { exact: true }).click();
+    await expect(page.getByText('0:06 of 0:06')).toBeVisible();
+  });
+
+  await test.step('the colour stays between light looks, and not from a light one to a dark one', async () => {
+    await expect(choice('Deep red, as in Atlas')).toBeChecked();
+    await page.getByText('Blue', { exact: true }).click();
+    await page.getByText('Paper', { exact: true }).click();
+    await expect(choice('Blue')).toBeChecked();
+    await expect.poll(video).toEqual({ length: 'short', look: 'paper', routeColour: 'blue' });
+    await page.getByText('Night', { exact: true }).click();
+    await expect(choice('Yellow, as in Night')).toBeChecked();
+    await expect.poll(video).toEqual({ length: 'short', look: 'night' });
+    await page.getByText('Mint', { exact: true }).click();
+  });
+
+  await test.step('all come back', async () => {
+    await page.getByText('Distance', { exact: true }).click();
+    await page.getByText('Date', { exact: true }).click();
+    await page.reload();
+    await expect(choice('Short, 6 seconds')).toBeChecked();
+    await expect(choice('Mint')).toBeChecked();
+    for (const [name, isShown] of [
+      ['Date', false],
+      ['Train, ferry or bus', true],
+      ['Distance', false],
+      ['“Made with Voyage Eye”', true],
+    ] as const) {
+      await expect(page.getByRole('checkbox', { name })).toBeChecked({ checked: isShown });
+    }
+    expect((await video())?.hiddenTexts).toEqual(['date', 'distance']);
+    await expect(page.getByText('Preview ready.')).toBeAttached();
+  });
+
+  checkPage();
 });
 
 test('settings change the whole app at once, and stay after a reload', async ({ page }) => {
@@ -478,7 +618,7 @@ test('names, look and sorting come back, also when the page is left at once', as
   await page.request.post(`${app.url}api/journeys`, { data: older });
   await page.goto(`${app.url}#journey/${journey.id}/video`);
   const from = page.getByRole('textbox', { name: 'From' });
-  const night = page.getByRole('radio', { name: 'Night' });
+  const night = page.getByRole('radio', { name: 'Night', exact: true });
   const names = page.getByRole('link', { name: /Bus [45]/ }).getByRole('heading');
 
   await test.step('after loading the page again, right after a change', async () => {
@@ -624,21 +764,31 @@ function watchProblems(page: Page): string[] {
 
 /**
  * The app asks for a hardware encoder, which a test machine may not have. Chromium's own encoder does the same work,
- * only more slowly, so the test lets it.
+ * only more slowly, so the test lets it. With `largestWidth` it also plays a browser that cannot encode
+ * larger videos, and with `isSlow` one that only answers at the event "encoder-answers".
  */
-async function allowSoftwareEncoding(page: Page) {
-  await page.addInitScript(() => {
-    const { isConfigSupported } = VideoEncoder;
-    const { configure } = VideoEncoder.prototype;
-    const inSoftware = (config: VideoEncoderConfig) => ({
-      ...config,
-      hardwareAcceleration: 'prefer-software' as const,
-    });
-    VideoEncoder.isConfigSupported = (config) => isConfigSupported.call(VideoEncoder, inSoftware(config));
-    VideoEncoder.prototype.configure = function (config) {
-      configure.call(this, inSoftware(config));
-    };
-  });
+async function allowSoftwareEncoding(page: Page, { largestWidth = 3840, isSlow = false } = {}) {
+  await page.addInitScript(
+    ({ largestWidth, isSlow }) => {
+      const { isConfigSupported } = VideoEncoder;
+      const { configure } = VideoEncoder.prototype;
+      const inSoftware = (config: VideoEncoderConfig) => ({
+        ...config,
+        hardwareAcceleration: 'prefer-software' as const,
+      });
+      const canAnswer = isSlow && new Promise((resolve) => window.addEventListener('encoder-answers', resolve));
+      VideoEncoder.isConfigSupported = async (config) => {
+        await canAnswer;
+        return config.width > largestWidth
+          ? { supported: false, config }
+          : isConfigSupported.call(VideoEncoder, inSoftware(config));
+      };
+      VideoEncoder.prototype.configure = function (config) {
+        configure.call(this, inSoftware(config));
+      };
+    },
+    { largestWidth, isSlow },
+  );
 }
 
 /** Waits inside the page: drawing in 4K without a graphics card keeps it too busy to be asked again and again. */

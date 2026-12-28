@@ -197,11 +197,20 @@ points, placed anywhere.
 
 ## Export
 
-1. Fix the project: legs with their paths, names, look, way to write dates and distances, duration, size.
-2. For each frame, compute the scene from the frame number alone.
-3. Draw the map at 3840×2160 and wait until all its tiles are loaded, then draw the route and all texts over it. The map
+1. Fix the project: legs with their paths, names, look, colour of the route, length, texts shown, way to write dates and
+   distances. Then the file: 3840×2160, 2560×1440 or 1920×1080, at 60 or 30 frames per second.
+2. For each frame, compute the scene from the frame number alone. The scene always counts 60 frames per second: a file at 30 has every
+   second one, so the movement and the length are the same.
+3. Draw the map at the chosen size and wait until all its tiles are loaded, then draw the route and all texts over it. The map
    itself has no text: MapLibre's labels depend on earlier frames, and would run into the title.
-4. Encode as H.264 MP4, BT.709, 60 fps, 60 Mbps at most. A quiet map needs less: about 27 Mbps.
+4. Encode as H.264 MP4, BT.709. At most 60 Mbps in 4K at 60 frames per second, and as much for each pixel at the other sizes. At 30 it is
+   two thirds rather than half, because neighbouring frames differ more. A quiet map needs less: about 25 Mbps in 4K at 60 (2026-12-28).
+
+The page asks the browser whether it can encode the choice. If not, it proposes the closest smaller size, or 30 frames per second when no size
+works at 60. It never changes the choice by itself.
+
+A still image is a PNG of the frame in the preview, at the chosen size. It is drawn on a canvas of its own, because reading the one of the
+video would slow the export and change its colours. The page makes one file at a time, to spare memory.
 
 Preview and export share the same scene code, so what is previewed is what is exported.
 The [4K export test](../experiments/export-4k/README.md) proved these steps and lists the traps.

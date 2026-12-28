@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { SavedJourney } from '../core/api.ts';
-import { routeName } from './journey-text.ts';
 import { LegForms } from './LegForms.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { openJourney } from './use-open-journey.ts';
@@ -16,34 +15,24 @@ interface Props {
 
 /** The two ways to add a journey, which starts with one leg. Opens the journey once it is saved. */
 export function AddJourney({ isOpen, onClose, deletedIds, onSaved }: Props) {
-  const [announcement, setAnnouncement] = useState('');
-  // A form keeps the function it was given when saving started, and the panel may be closed since.
-  const isStillOpen = useRef(isOpen);
-  useEffect(() => {
-    isStillOpen.current = isOpen;
-  }, [isOpen]);
+  const saveLock = useRef(false);
 
   function finish(journey: SavedJourney) {
     onSaved();
-    if (isStillOpen.current) openJourney(journey.id);
-    // The user is doing something else.
-    else setAnnouncement(`${routeName(journey)} saved.`);
+    openJourney(journey.id);
   }
 
   return (
-    <>
-      <SidePanel title="Add a journey" isOpen={isOpen} onClose={onClose}>
-        <LegForms
-          id="journey"
-          target={NEW_JOURNEY}
-          deletedIds={deletedIds}
-          label="Ways to add a journey"
-          onSaved={finish}
-        />
-      </SidePanel>
-      <p role="status" className="cds--visually-hidden">
-        {announcement}
-      </p>
-    </>
+    // The panel stays open while saving: the user then sees a failure, and is never taken away later from something else.
+    <SidePanel title="Add a journey" isOpen={isOpen} closeLock={saveLock} onClose={onClose}>
+      <LegForms
+        id="journey"
+        target={NEW_JOURNEY}
+        saveLock={saveLock}
+        deletedIds={deletedIds}
+        label="Ways to add a journey"
+        onSaved={finish}
+      />
+    </SidePanel>
   );
 }

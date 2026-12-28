@@ -1,10 +1,12 @@
 import { Close } from '@carbon/icons-react';
 import { Button } from '@carbon/react';
-import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useId, useLayoutEffect, useRef } from 'react';
 
 interface Props {
   title: string;
   isOpen: boolean;
+  /** While true, the user cannot close the panel. */
+  closeLock: RefObject<boolean>;
   onClose: () => void;
   /** Stays on the page while the panel is closed, to keep what was typed. */
   children: ReactNode;
@@ -14,7 +16,7 @@ interface Props {
  * A panel over the right side of the page. Carbon has none that is stable. This is the browser's own dialog: while it is
  * open nothing behind it can be reached, Escape closes it, and the focus then goes back to where it was.
  */
-export function SidePanel({ title, isOpen, onClose, children }: Props) {
+export function SidePanel({ title, isOpen, closeLock, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
@@ -27,11 +29,22 @@ export function SidePanel({ title, isOpen, onClose, children }: Props) {
     heading.current?.focus();
   }, [isOpen]);
 
+  function handleEscape(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    // With a list of stations open, Escape only closes the list.
+    const hasOpenList = event.target instanceof Element && event.target.getAttribute('aria-expanded') === 'true';
+    if (hasOpenList || closeLock.current) event.preventDefault();
+    // Otherwise the field would lose its text.
+    if (!hasOpenList) event.stopPropagation();
+  }
+
   return (
     <dialog
       ref={dialog}
       className="side-panel"
       aria-labelledby={headingId}
+      // Escape again, when nothing inside has the focus.
+      onCancel={(event) => closeLock.current && event.preventDefault()}
       onClose={onClose}
       onKeyDownCapture={handleEscape}
     >
@@ -39,19 +52,11 @@ export function SidePanel({ title, isOpen, onClose, children }: Props) {
         <h2 id={headingId} ref={heading} className="section-heading" tabIndex={-1}>
           {title}
         </h2>
-        <Button kind="ghost" size="md" renderIcon={Close} onClick={onClose}>
+        <Button kind="ghost" size="md" renderIcon={Close} onClick={() => closeLock.current || onClose()}>
           Close
         </Button>
       </div>
       {children}
     </dialog>
   );
-}
-
-/** With a list of stations open, Escape only closes the list. Otherwise it closes the panel, and the field keeps its text. */
-function handleEscape(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return;
-  const hasOpenList = event.target instanceof Element && event.target.getAttribute('aria-expanded') === 'true';
-  if (hasOpenList) event.preventDefault();
-  else event.stopPropagation();
 }

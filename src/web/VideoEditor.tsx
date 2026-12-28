@@ -1,24 +1,25 @@
-import {
-  Button,
-  Column,
-  FormGroup,
-  InlineNotification,
-  RadioButton,
-  RadioButtonGroup,
-  Stack,
-  TextInput,
-} from '@carbon/react';
+import { Button, Column, FormGroup, InlineNotification, Stack, TextInput } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
-import { LOOKS, lookFor } from '../scene/looks.ts';
+import type { VideoText } from '../core/video.ts';
+import { LOOKS, type LookId, lookFor, routeColourFor } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import type { FailureCode } from './api.ts';
 import { CreditsPanel } from './CreditsPanel.tsx';
+import { ExportChoices } from './ExportChoices.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
+import { exportChoiceOf } from './export-choice.ts';
+import { LengthChoice } from './LengthChoice.tsx';
+import { LookChoice } from './LookChoice.tsx';
+import { RouteColourChoice } from './RouteColourChoice.tsx';
 import { failureMessage, failureTitle } from './route-text.ts';
+import { StillImagePanel } from './StillImagePanel.tsx';
+import { TextsChoice } from './TextsChoice.tsx';
+import { useExportSupport } from './use-export-support.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { usePreview } from './use-preview.ts';
 import { useFormat } from './use-settings.ts';
 import { useSettled } from './use-settled.ts';
+import { useStillImage } from './use-still-image.ts';
 import { useVideoExport } from './use-video-export.ts';
 import { useVideoFormat } from './use-video-format.ts';
 import type { VideoOptionsState } from './use-video-options.ts';
@@ -28,6 +29,8 @@ import { changedName, nameError } from './video-text.ts';
 const FROM_ID = 'video-from';
 const TO_ID = 'video-to';
 const CHOICES_ID = 'video-choices';
+/** Always the same list: a new one would load the preview again. */
+const NOTHING_HIDDEN: VideoText[] = [];
 
 interface Props {
   legs: VideoLeg[];
@@ -42,6 +45,8 @@ export function VideoEditor({ legs, videoOptions }: Props) {
   const [from, setFrom] = useState(options.from?.name ?? start?.name ?? '');
   const [to, setTo] = useState(options.to?.name ?? end?.name ?? '');
   const look = lookFor(options.look);
+  const routeColour = routeColourFor(look, options.routeColour);
+  const { length = 'normal', hiddenTexts = NOTHING_HIDDEN } = options;
   const { state, start: startExport, cancel } = useVideoExport();
   const format = useVideoFormat(state.status);
   const fromError = nameError(from);
@@ -50,13 +55,16 @@ export function VideoEditor({ legs, videoOptions }: Props) {
 
   const [fromName, toName] = [from.trim(), to.trim()];
   const project = useMemo<VideoProject>(
-    () => ({ legs, from: fromName, to: toName, look, format }),
-    [legs, fromName, toName, look, format],
+    () => ({ legs, from: fromName, to: toName, look, routeColour, length, hiddenTexts, format }),
+    [legs, fromName, toName, look, routeColour, length, hiddenTexts, format],
   );
   const previewProject = useSettled(project, isValid);
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const preview = usePreview(canvas, previewProject);
+  const exportChoice = exportChoiceOf(options);
+  const exportSupport = useExportSupport(exportChoice);
+  const stillImage = useStillImage();
   const focusAfterRender = useFocusAfterRender();
   const isExporting = state.status === 'working';
 
@@ -70,16 +78,31 @@ export function VideoEditor({ legs, videoOptions }: Props) {
     change({ to: changedName(text, end, options.to) });
   }
 
+  function changeLook(next: LookId) {
+    // The other colours are made for light looks or for dark ones.
+    const isSameTone = LOOKS[next].tone === LOOKS[look].tone;
+    change({ look: next, routeColour: isSameTone ? routeColour : undefined });
+  }
+
   function saveAgain() {
     retry();
     // The button is gone until the answer.
     focusAfterRender(CHOICES_ID);
   }
 
+  const focusWrongName = () => document.getElementById(fromError ? FROM_ID : TO_ID)?.focus();
+
   function exportVideo() {
-    if (!isValid) return document.getElementById(fromError ? FROM_ID : TO_ID)?.focus();
+    if (!isValid) return focusWrongName();
     preview.pause();
-    startExport(project);
+    startExport(project, exportChoice);
+  }
+
+  function saveStillImage() {
+    if (!isValid) return focusWrongName();
+    preview.pause();
+    // What the preview shows, also when a choice was made a moment ago.
+    stillImage.save(previewProject, preview.frame, exportChoice.size);
   }
 
   return (
@@ -123,19 +146,36 @@ export function VideoEditor({ legs, videoOptions }: Props) {
               />
             </Stack>
           </FormGroup>
-          <RadioButtonGroup
-            legendText="Look"
-            name="video-look"
-            orientation="vertical"
-            valueSelected={look}
-            onChange={(value) => change({ look: String(value) })}
+          <LookChoice look={look} onChange={changeLook} disabled={isExporting} />
+          <RouteColourChoice
+            look={look}
+            colour={routeColour}
+            onChange={(next) => change({ routeColour: next })}
             disabled={isExporting}
-          >
-            {Object.entries(LOOKS).map(([id, { label }]) => (
-              <RadioButton key={id} id={`video-look-${id}`} value={id} labelText={label} />
-            ))}
-          </RadioButtonGroup>
-          <ExportPanel state={state} onExport={exportVideo} onCancel={cancel} />
+          />
+          <LengthChoice
+            length={length}
+            legCount={legs.length}
+            onChange={(next) => change({ length: next })}
+            disabled={isExporting}
+          />
+          <TextsChoice hidden={hiddenTexts} onChange={(next) => change({ hiddenTexts: next })} disabled={isExporting} />
+          <ExportChoices choice={exportChoice} onChange={change} disabled={isExporting} />
+          <ExportPanel
+            state={state}
+            choice={exportChoice}
+            support={exportSupport}
+            isBlocked={stillImage.state.status === 'working'}
+            onExport={exportVideo}
+            onCancel={cancel}
+          />
+          <StillImagePanel
+            state={stillImage.state}
+            size={exportChoice.size}
+            isExporting={isExporting}
+            hasPreview={preview.status === 'ready'}
+            onSave={saveStillImage}
+          />
           <CreditsPanel project={project} />
         </Stack>
         <p role="status" className="cds--visually-hidden">
