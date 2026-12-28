@@ -92,17 +92,17 @@ export async function getJourney(id: string): Promise<SavedJourney> {
   return (await response.json()) as SavedJourney;
 }
 
-/** Replaces all via points of the journey. */
-export async function saveViaPoints(id: string, via: ViaPoint[]): Promise<void> {
-  await request(`${journeyUrl(id)}/via`, {
+/** Replaces all via points of the leg. */
+export async function saveViaPoints(id: string, legId: string, via: ViaPoint[]): Promise<void> {
+  await request(`${legUrl(id, legId)}/via`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ via } satisfies NewViaPoints),
   });
 }
 
-export async function findPath(id: string, signal: AbortSignal): Promise<Path> {
-  const response = await request(`${journeyUrl(id)}/path`, { signal });
+export async function findPath(id: string, legId: string, signal: AbortSignal): Promise<Path> {
+  const response = await request(`${legUrl(id, legId)}/path`, { signal });
   return (await response.json()) as Path;
 }
 
@@ -112,6 +112,10 @@ export async function deleteJourney(id: string): Promise<void> {
 
 function journeyUrl(id: string): string {
   return `/api/journeys/${encodeURIComponent(id)}`;
+}
+
+function legUrl(id: string, legId: string): string {
+  return `${journeyUrl(id)}/legs/${encodeURIComponent(legId)}`;
 }
 
 export function failureCode(error: unknown): FailureCode {

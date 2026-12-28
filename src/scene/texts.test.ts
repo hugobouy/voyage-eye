@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import type { Journey } from '../core/journey.ts';
+import type { Leg } from '../core/journey.ts';
 import { credits } from './credits.ts';
 import { counterText, distanceText, trainTexts } from './texts.ts';
 import { metresAt, stopOpacity, textOpacities } from './timeline.ts';
 
-const journey: Journey = {
+const leg: Leg = {
   mode: 'rail',
   serviceName: 'TGV INOUI 6607',
   operator: 'SNCF',
@@ -14,8 +14,8 @@ const journey: Journey = {
 };
 
 it('names the operator only when the name of the train does not', () => {
-  expect(trainTexts(journey)).toEqual(['TGV INOUI 6607', 'SNCF']);
-  expect(trainTexts({ ...journey, serviceName: 'Eurostar 9018', operator: 'EUROSTAR' })).toEqual(['Eurostar 9018']);
+  expect(trainTexts(leg)).toEqual(['TGV INOUI 6607', 'SNCF']);
+  expect(trainTexts({ ...leg, serviceName: 'Eurostar 9018', operator: 'EUROSTAR' })).toEqual(['Eurostar 9018']);
 });
 
 it('does not give the length of an indicative line as exact', () => {
@@ -45,8 +45,7 @@ it('shows the texts first, and a stop once the train is there', () => {
 
 it('credits every source, and does not claim that the train ran there', () => {
   const text = credits({
-    journey,
-    path: { line: [], distance: 749_917, passes: [] },
+    legs: [{ leg, path: { line: [], distance: 749_917, passes: [] } }],
     from: 'Paris',
     to: 'Marseille',
     look: 'atlas',

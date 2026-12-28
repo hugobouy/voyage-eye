@@ -1,5 +1,5 @@
 import type { NewJourney, NewTrainJourney, Station, TrainQuery } from '../core/api.ts';
-import { type Journey, MODES, type Mode } from '../core/journey.ts';
+import { type Leg, MODES, type Mode } from '../core/journey.ts';
 import type { StationDirectory } from './station-directory.ts';
 
 const MAX_TEXT = 100;
@@ -77,8 +77,8 @@ export function parseNewTrainJourney(body: unknown): NewTrainJourney {
   return { ...query, trainId: fields.trainId };
 }
 
-/** Replaces station ids by a copy of each station, so that a later station list does not change the journey. */
-export async function toJourney(request: NewJourney & { mode: Mode }, stations: StationDirectory): Promise<Journey> {
+/** Replaces station ids by a copy of each station, so that a later station list does not change the leg. */
+export async function toLeg(request: NewJourney & { mode: Mode }, stations: StationDirectory): Promise<Leg> {
   const { stationIds, ...service } = request;
   const found = await Promise.all(stationIds.map((id) => stations.find(id, request.mode)));
   return {

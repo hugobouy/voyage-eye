@@ -75,7 +75,7 @@ test('gives the part of a train between two stations, with local times and its s
     trains: [
       {
         id: '9013',
-        journey: {
+        leg: {
           mode: 'rail',
           serviceName: '9013',
           operator: 'Op',
@@ -148,7 +148,7 @@ test('keeps a stop that is not in the station list', async () => {
     ),
   );
   const [found] = (await search('paris', 'lille')).trains;
-  expect(found?.journey.calls[1]?.station).toEqual({
+  expect(found?.leg.calls[1]?.station).toEqual({
     id: 'stop:4',
     name: 'Halt',
     position: [2.5, 49.5],
@@ -193,7 +193,7 @@ test('gives an unknown stop the same time zone whatever was searched before', as
   const search = createTrainSearch([source], stations);
   await search.search({ date: '2026-12-17', from: 'london', to: 'paris' });
   const [found] = (await search.search({ date: '2026-12-17', from: 'paris', to: 'lille' })).trains;
-  expect(found?.journey.calls[1]?.arrival).toBe('2026-12-17T09:30:00+01:00');
+  expect(found?.leg.calls[1]?.arrival).toBe('2026-12-17T09:30:00+01:00');
 });
 
 test('shows a train once when a timetable lists a part of its run as well', async () => {
@@ -249,10 +249,10 @@ test('gives each station its own time, and the date at the departure, across mid
     train('back', call(porto, '2026-12-17T23:30Z'), call(vigo, '2026-12-18T01:00Z')),
   );
   const times = async (from: string, to: string, date: string) =>
-    (await search(from, to, date)).trains.map(({ id, journey }) => [
+    (await search(from, to, date)).trains.map(({ id, leg }) => [
       id,
-      journey.calls[0]?.departure,
-      journey.calls.at(-1)?.arrival,
+      leg.calls[0]?.departure,
+      leg.calls.at(-1)?.arrival,
     ]);
   expect(await times('vigo', 'porto', '2026-12-17')).toEqual([
     ['late', '2026-12-17T23:50:00+01:00', '2026-12-18T01:10:00+00:00'],
@@ -268,6 +268,6 @@ test('gives each station its own time, and the date at the departure, across mid
 test('follows the clocks that change during the night', async () => {
   const search = searchIn(train('night', call(paris, '2026-10-24T20:00Z'), call(london, '2026-10-25T05:00Z')));
   const [found] = (await search('paris', 'london', '2026-10-24')).trains;
-  expect(found?.journey.calls[0]?.departure).toBe('2026-10-24T22:00:00+02:00');
-  expect(found?.journey.calls[1]?.arrival).toBe('2026-10-25T05:00:00+00:00');
+  expect(found?.leg.calls[0]?.departure).toBe('2026-10-24T22:00:00+02:00');
+  expect(found?.leg.calls[1]?.arrival).toBe('2026-10-25T05:00:00+00:00');
 });

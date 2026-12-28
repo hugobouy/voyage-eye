@@ -1,6 +1,6 @@
 import { Column, Stack } from '@carbon/react';
 import { useState } from 'react';
-import type { SavedJourney } from '../core/api.ts';
+import type { SavedLeg } from '../core/api.ts';
 import type { LngLat } from '../core/journey.ts';
 import { CreateVideoButton } from './CreateVideoButton.tsx';
 import { RouteMap } from './RouteMap.tsx';
@@ -11,14 +11,15 @@ import { ViaPointList } from './ViaPointList.tsx';
 import { addViaPoint, moveViaPoint, removeViaPoint } from './via-points.ts';
 
 interface Props {
-  journey: SavedJourney;
+  journeyId: string;
+  leg: SavedLeg;
   isBackFromVideo: boolean;
 }
 
-/** The map of a journey, with the via points that correct its route. */
-export function RouteEditor({ journey, isBackFromVideo }: Props) {
-  const { calls } = journey;
-  const { route, status, change, retry } = useRoute(journey);
+/** The map of a leg, with the via points that correct its route. */
+export function RouteEditor({ journeyId, leg, isBackFromVideo }: Props) {
+  const { calls } = leg;
+  const { route, status, change, retry } = useRoute(journeyId, leg);
   const [announcement, setAnnouncement] = useState('');
 
   function add(position: LngLat) {
@@ -43,7 +44,7 @@ export function RouteEditor({ journey, isBackFromVideo }: Props) {
     <>
       <Column sm={4} md={8} lg={11} className="page-section">
         <RouteMap
-          mode={journey.mode}
+          mode={leg.mode}
           calls={calls}
           route={route}
           isOutdated={status.kind !== 'found'}
@@ -53,9 +54,9 @@ export function RouteEditor({ journey, isBackFromVideo }: Props) {
       </Column>
       <Column sm={4} md={8} lg={5} className="page-section">
         <Stack gap={7}>
-          <RouteStatus status={status} journey={journey} path={route.path} onRetry={retry} />
+          <RouteStatus status={status} leg={leg} path={route.path} onRetry={retry} />
           <CreateVideoButton
-            journeyId={journey.id}
+            journeyId={journeyId}
             isReady={status.kind === 'found'}
             isBackFromVideo={isBackFromVideo}
           />

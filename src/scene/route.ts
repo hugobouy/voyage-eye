@@ -1,5 +1,5 @@
-import type { SavedJourney } from '../core/api.ts';
-import type { Journey } from '../core/journey.ts';
+import type { SavedLeg } from '../core/api.ts';
+import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
 import { lerp } from './easing.ts';
 import { type Point, toWorld } from './mercator.ts';
@@ -68,12 +68,12 @@ function positionBefore(points: Point[], metres: number[], next: number, distanc
 }
 
 /** Where the train calls, as an index in `path.line` for each call. `passes` also has the via points between them. */
-export function callIndexes(journey: Journey | SavedJourney, path: Path): number[] {
-  const via = 'via' in journey ? journey.via : [];
-  if (path.passes.length !== journey.calls.length + via.length) {
-    throw new RangeError('The path does not have the same calls and via points as the journey');
+export function callIndexes(leg: Leg | SavedLeg, path: Path): number[] {
+  const via = 'via' in leg ? leg.via : [];
+  if (path.passes.length !== leg.calls.length + via.length) {
+    throw new RangeError('The path does not have the same calls and via points as the leg');
   }
-  return journey.calls.map((_, call) => {
+  return leg.calls.map((_, call) => {
     const viaBefore = via.filter(({ afterCall }) => afterCall < call).length;
     return path.passes[call + viaBefore] as number;
   });

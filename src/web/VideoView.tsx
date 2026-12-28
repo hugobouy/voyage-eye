@@ -1,5 +1,8 @@
 import { Column } from '@carbon/react';
-import type { SavedJourney } from '../core/api.ts';
+import { useMemo } from 'react';
+import type { SavedLeg } from '../core/api.ts';
+import { firstLeg } from '../core/journey.ts';
+import type { VideoLeg } from '../scene/project.ts';
 import { JourneyPage } from './JourneyPage.tsx';
 import { RouteStatus } from './RouteStatus.tsx';
 import { openJourney } from './use-open-journey.ts';
@@ -9,19 +12,22 @@ import { VideoEditor } from './VideoEditor.tsx';
 export function VideoView({ id }: { id: string }) {
   return (
     <JourneyPage id={id} title="Video" backLabel="Back to route" onBack={() => openJourney(id)}>
-      {(journey) => <VideoContent journey={journey} />}
+      {(journey) => <VideoContent journeyId={id} leg={firstLeg(journey)} />}
     </JourneyPage>
   );
 }
 
-function VideoContent({ journey }: { journey: SavedJourney }) {
-  const { route, status, retry } = useRoute(journey);
+function VideoContent({ journeyId, leg }: { journeyId: string; leg: SavedLeg }) {
+  const { route, status, retry } = useRoute(journeyId, leg);
+  const { path } = route;
+  // The same list as long as nothing in it changes: a new one would load the preview again.
+  const legs = useMemo<VideoLeg[] | null>(() => path && [{ leg, path }], [leg, path]);
   return (
     <>
       <Column sm={4} md={8} lg={16} className="page-section">
-        <RouteStatus status={status} journey={journey} path={route.path} onRetry={retry} />
+        <RouteStatus status={status} leg={leg} path={path} onRetry={retry} />
       </Column>
-      {route.path && <VideoEditor journey={journey} path={route.path} />}
+      {legs && <VideoEditor legs={legs} />}
     </>
   );
 }

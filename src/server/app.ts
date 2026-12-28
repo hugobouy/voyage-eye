@@ -11,7 +11,7 @@ import {
   parseNewJourney,
   parseNewTrainJourney,
   parseTrainQuery,
-  toJourney,
+  toLeg,
 } from './new-journey.ts';
 import { type StationDirectory, StationsUnavailableError } from './station-directory.ts';
 import type { TrainSearch } from './train-search.ts';
@@ -35,7 +35,7 @@ const OWN_REQUESTS = new Set([undefined, 'same-origin', 'none']);
 interface Services {
   stations: StationDirectory;
   journeys: JourneyStore;
-  /** How to find the line of a journey, for each type of transport. */
+  /** How to find the line of a leg, for each type of transport. */
   paths: Record<Mode, PathFinder> & { rail: LazyRailPathFinder };
   trains: TrainSearch;
 }
@@ -65,7 +65,7 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   // Apart from the search, which must not wait for the rail network.
   app.get('/api/trains/stops-without-track', async (c) => {
     const { trains: found } = await trains.search(parseTrainQuery(c.req.query()));
-    const stops = new Map(found.flatMap(({ journey }) => journey.calls.map(({ station }) => [station.id, station])));
+    const stops = new Map(found.flatMap(({ leg }) => leg.calls.map(({ station }) => [station.id, station])));
     const stationIds: string[] = [];
     for (const { id, position } of stops.values()) {
       if (!(await paths.rail.hasTrackNear(position))) stationIds.push(id);
@@ -81,13 +81,13 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   });
   app.post('/api/journeys', limit, async (c) => {
     const request = parseNewJourney(await readJson(c));
-    return c.json(journeys.add(await toJourney(request, stations)), 201);
+    return c.json(journeys.add({ legs: [await toLeg(request, stations)] }), 201);
   });
 
   app.post('/api/journeys/from-train', limit, async (c) => {
     const { trainId, ...query } = parseNewTrainJourney(await readJson(c));
     const found = (await trains.search(query)).trains.find(({ id }) => id === trainId);
-    return found ? c.json(journeys.add(found.journey), 201) : fail(c, 'not-found', 'No such train');
+    return found ? c.json(journeys.add({ legs: [found.leg] }), 201) : fail(c, 'not-found', 'No such train');
   });
 
   app.get('/api/journeys/:id', (c) => {
@@ -95,19 +95,23 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     return journey ? c.json(journey) : noSuchJourney(c);
   });
 
-  app.put('/api/journeys/:id/via', limit, async (c) => {
-    const journey = journeys.get(c.req.param('id'));
-    if (!journey) return noSuchJourney(c);
-    const { via } = parseNewViaPoints(await readJson(c), journey.calls.length);
+  const findLeg = (id: string, legId: string) => journeys.get(id)?.legs.find((leg) => leg.id === legId);
+
+  app.put('/api/journeys/:id/legs/:legId/via', limit, async (c) => {
+    const { id, legId } = c.req.param();
+    const leg = findLeg(id, legId);
+    if (!leg) return noSuchLeg(c);
+    const { via } = parseNewViaPoints(await readJson(c), leg.calls.length);
     // The journey may have been deleted while the body was read.
-    const saved = journeys.setVia(journey.id, via);
-    return saved ? c.json(saved) : noSuchJourney(c);
+    const saved = journeys.setVia(id, legId, via);
+    return saved ? c.json(saved) : noSuchLeg(c);
   });
 
-  app.get('/api/journeys/:id/path', async (c) => {
-    const journey = journeys.get(c.req.param('id'));
-    if (!journey) return noSuchJourney(c);
-    return c.json(await paths[journey.mode].find(journey.calls, { via: journey.via }));
+  app.get('/api/journeys/:id/legs/:legId/path', async (c) => {
+    const { id, legId } = c.req.param();
+    const leg = findLeg(id, legId);
+    if (!leg) return noSuchLeg(c);
+    return c.json(await paths[leg.mode].find(leg.calls, { via: leg.via }));
   });
 
   app.delete('/api/journeys/:id', (c) => (journeys.remove(c.req.param('id')) ? c.body(null, 204) : noSuchJourney(c)));
@@ -138,6 +142,10 @@ function fail(c: Context, code: ApiErrorCode, message: string, details: ErrorDet
 
 function noSuchJourney(c: Context) {
   return fail(c, 'not-found', 'No such journey');
+}
+
+function noSuchLeg(c: Context) {
+  return fail(c, 'not-found', 'No such journey, or no such leg in it');
 }
 
 async function readJson(c: Context): Promise<unknown> {

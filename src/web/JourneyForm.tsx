@@ -1,7 +1,7 @@
 import { Button, Form, InlineNotification, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
 import { type FormEvent, useRef, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
-import { MODES, type Mode } from '../core/journey.ts';
+import { firstLeg, MODES, type Mode } from '../core/journey.ts';
 import { ApiFailure, type FailureCode, failureCode, saveJourney } from './api.ts';
 import {
   changeMode,
@@ -162,7 +162,8 @@ export function JourneyForm({ onSaved }: { onSaved: () => void }) {
 }
 
 function describeSaved(journey: SavedJourney): string {
-  return `${journey.serviceName}, ${formatDate(journey.serviceDate)}.`;
+  const { serviceName, serviceDate } = firstLeg(journey);
+  return `${serviceName}, ${formatDate(serviceDate)}.`;
 }
 
 function withoutCorrected(errors: FormErrors, before: FormContent, after: FormContent): FormErrors {

@@ -17,7 +17,7 @@ boundaries between `core`, `providers`, `modes`, `server` and `web`: extend it w
 
 | Module | Responsibility | Must not know about |
 |---|---|---|
-| `core` | Journey, Stop, Path, Provenance; interfaces | Trains, feeds, UI |
+| `core` | Journey, Leg, Stop, Path, Provenance; interfaces | Trains, feeds, UI |
 | `providers/*` | One per source or format: fetch, normalise. `gtfs` and `netex` read several feeds each; what is particular to each feed is in their `feeds.ts`. What they share, choosing a saved copy, is in `providers/copies.ts`. `ports` is a list written by hand | Other providers, UI |
 | `modes/rail` | Path finding on rails, train categories | Feeds, video |
 | `modes/indicative` | A smooth curve through the stops and via points, for ferries and buses | Feeds, video |
@@ -36,13 +36,17 @@ with its path finder in `server/main.ts`: its own `modes/*` module, or `modes/in
 missing: its icon (`scene/icons.ts`) and its words (`web/mode-text.ts`). Neither should require changes to `export`. The `scene` takes the
 icon from the mode, but dashes a line only because its path says `isIndicative`.
 
-Today a journey has one mode. Journeys with several legs are planned (roadmap, phase 3): the mode and the path will then
-belong to a leg.
+A journey is a list of legs, each with its own mode, stops, provenance, via points and path. For now the app only creates and
+shows journeys of one leg ([plan](phase-3.md)): the code that relies on it calls `firstLeg` (`core/journey.ts`).
 
 ## Common model
 
 ```ts
 interface Journey {
+  legs: Leg[];                     // in travel order, never empty
+}
+
+interface Leg {
   mode: 'rail' | 'ferry' | 'bus';
   operator?: string;               // may be unknown when entered by hand
   serviceName: string;             // "TGV INOUI 6607"
@@ -75,6 +79,8 @@ interface PathFinder {
 }
 ```
 
+A saved leg also has an `id` and its via points (`SavedLeg` in `core/api.ts`).
+
 Known traps: services running past midnight, London–Paris time zones, trains that split or
 join, one train under several numbers, and one station under different ids in each feed.
 
@@ -90,7 +96,7 @@ join, one train under several numbers, and one station under different ids in ea
 4. Trains with the same name and stations, leaving and arriving at the same times, are shown once: Renfe lists parts of a
    train as separate trains, and has some trains in two feeds. A train without any number in its name is left out when the
    same operator has one with a number, between the same stations at the same minutes: Trenitalia's trains in France.
-5. Only that part of the train becomes a journey. Saving repeats the search, so the page cannot change what the
+5. Only that part of the train becomes a leg. Saving repeats the search, so the page cannot change what the
    timetable says.
 
 Times are written with the time zone of each station, and the date is the local one at departure. The page shows them as
@@ -153,7 +159,7 @@ only the tracks trains can use, only the tags the path finder reads, and the gau
 loaded in about 4 s with 1.4 GB of memory (2026-12-27).
 
 The user corrects a wrong path with via points: same 500 m rule, but the train cannot reverse there. They are saved with
-the journey. The page only lets the user place them from zoom 9, because 500 m is too small to aim at further out.
+the leg. The page only lets the user place them from zoom 9, because 500 m is too small to aim at further out.
 
 Checked by tests on tiny networks, by `npm run check:routes` on real ones, and once against a brute-force search on
 about 80,000 random networks (2026-12-27).
@@ -166,7 +172,7 @@ points, placed anywhere.
 
 ## Export
 
-1. Fix the project: journey, path, look, duration, size.
+1. Fix the project: legs with their paths, names, look, duration, size.
 2. For each frame, compute the scene from the frame number alone.
 3. Draw the map at 3840×2160 and wait until all its tiles are loaded, then draw the route and all texts over it. The map
    itself has no text: MapLibre's labels depend on earlier frames, and would run into the title.
@@ -174,6 +180,20 @@ points, placed anywhere.
 
 Preview and export share the same scene code, so what is previewed is what is exported.
 The [4K export test](../experiments/export-4k/README.md) proved these steps and lists the traps.
+
+## Saved journeys
+
+`src/server/journey-store.ts` keeps them in `voyage-eye.sqlite`, in the data folder: one row per journey, with its legs as
+JSON. The date of the first leg has its own column, to sort the list. The file says which version wrote it (`user_version`):
+
+| Version | Content |
+|---|---|
+| 1 | Journeys without legs |
+| 2 | Journeys with legs |
+
+A file of version 1 is converted when the server starts. It first saves a copy next to the file,
+`voyage-eye-before-legs.sqlite`, then converts all journeys in one transaction, or none. Without a new copy it does not
+convert, and the server does not start: if there is already a copy, move it elsewhere. A file of a newer version is refused.
 
 ## Development environment
 

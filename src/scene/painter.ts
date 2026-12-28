@@ -1,3 +1,4 @@
+import { firstLeg } from '../core/journey.ts';
 import { type Column, DISTANCE, layoutColumn, MARGIN } from './column.ts';
 import { type Dashes, dashesAt } from './dashes.ts';
 import { fontOf } from './fonts.ts';
@@ -33,23 +34,24 @@ type Context = CanvasRenderingContext2D;
 
 /** Everything over the map: route, icon, names and texts. Returns what draws them on one frame. */
 export function createPainter(project: VideoProject, finalView: View, towns: Town[], measure: Measure) {
-  const { journey, path, from, to } = project;
+  const { from, to } = project;
+  const { leg, path } = firstLeg(project);
   const look = LOOKS[project.look];
   const route = createRoute(path);
   const column = layoutColumn(
     {
       from,
       to,
-      date: dateText(journey.serviceDate),
-      train: trainTexts(journey),
+      date: dateText(leg.serviceDate),
+      train: trainTexts(leg),
       distance: counterText(path, route.distance),
     },
     measure,
   );
 
-  const last = journey.calls.length - 1;
-  const indexes = callIndexes(journey, path);
-  const stops = journey.calls.map(({ station }, call) => ({
+  const last = leg.calls.length - 1;
+  const indexes = callIndexes(leg, path);
+  const stops = leg.calls.map(({ station }, call) => ({
     name: call === 0 ? from : call === last ? to : station.name,
     position: route.points[indexes[call] as number] ?? toWorld(station.position),
     isEnd: call === 0 || call === last,
@@ -59,13 +61,13 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
   const stopLabels = placeStops(stops, surroundings);
   const townLabels = chooseTowns(
     towns,
-    [from, to, ...journey.calls.map(({ station }) => station.name)],
+    [from, to, ...leg.calls.map(({ station }) => station.name)],
     stopLabels.filter((label) => label !== null),
     surroundings,
   );
 
   // The icon depends on the type of transport, the dashes on whether the real route is known.
-  const icon = new Path2D(ICONS[journey.mode]);
+  const icon = new Path2D(ICONS[leg.mode]);
   const finalLength = lengthOf(route) * scaleAt(finalView.zoom);
 
   return (context: Context, frame: number, view: View) => {
