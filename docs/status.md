@@ -85,7 +85,7 @@ when it fails: look at `data/snapshots/job.log`.
 
 ## Video
 
-- Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `JOURNEY` in `timeline.ts`. Looks: `src/scene/looks.ts`.
+- Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `MOVEMENT` in `timeline.ts`. Looks: `src/scene/looks.ts`.
 - The names in the title start as station names, and the look as Atlas. The user can change them, but they are not saved.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
 
