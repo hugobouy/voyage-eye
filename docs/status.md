@@ -110,6 +110,7 @@ at all its runs, and only the first bytes of a download are checked.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
 - Names fade before the credit of the map, but the route and the dots of stops can still pass over it.
 - Where several stops are very close, one can have a dot without a name.
+- Between two legs, the icon can pass over the name of the station for a moment. The names of the two ends avoid it.
 
 **Not checked anywhere:** screen readers, touch, Safari, Firefox. Safari's remote automation is off, and Firefox does not start in the
 restricted shell of the agent. To look at in each: the tiles, both tabs, "Map look", playing the preview, one export.
