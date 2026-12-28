@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
-import type { VideoOptions } from '../core/video.ts';
+import { type VideoOptions, withoutOldNames } from '../core/video.ts';
 import { type FailureCode, failureCode, saveVideoOptions } from './api.ts';
 import { createNewestSaver } from './newest-saver.ts';
 
@@ -8,7 +8,7 @@ export type VideoOptionsState = ReturnType<typeof useVideoOptions>;
 
 type SaveState = { kind: 'quiet' | 'retrying' | 'saved-again' } | { kind: 'failed'; code: FailureCode };
 
-/** For each journey whose video page was left: the end of its last save. */
+/** For each journey whose page was left: the end of its last save. */
 const lastSaves = new Map<string, Promise<void>>();
 
 /** To wait for before reading a journey. Otherwise a page could start from old options, and then save them again. */
@@ -17,9 +17,13 @@ export async function videoOptionsSaved(id: string): Promise<void> {
 }
 
 /** The options of the video, as chosen on this page. Each change is saved, also when the user leaves right after it. */
-export function useVideoOptions({ id, video = {} }: SavedJourney) {
+export function useVideoOptions({ id, legs, video = {} }: SavedJourney) {
   // The page of another journey is another component, so the id never changes.
   const [options, setOptions] = useState(video);
+  // The server forgets a name when that end of the journey gets another station. So does this page, or the name would be
+  // saved again with the next choice.
+  const kept = withoutOldNames(options, legs);
+  if (kept.from !== options.from || kept.to !== options.to) setOptions(kept);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'quiet' });
   const [saver] = useState(() =>
     createNewestSaver(options, {

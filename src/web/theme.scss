@@ -217,6 +217,11 @@ $corner-large: 10px;
     margin-inline-start: $spacing-03;
   }
 
+  // Carbon only looks at the button itself, not at the group of fields that disables it.
+  &:disabled svg {
+    fill: theme.$icon-disabled;
+  }
+
   &:focus {
     border-color: transparent;
     box-shadow: none;

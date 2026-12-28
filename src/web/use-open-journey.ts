@@ -31,6 +31,11 @@ export function openVideo(id: string) {
   window.location.hash = `journey/${id}/video`;
 }
 
+export function showJourney({ id, view }: OpenJourney) {
+  if (view === 'video') openVideo(id);
+  else openJourney(id);
+}
+
 export function closeJourney() {
   window.location.hash = '';
 }
