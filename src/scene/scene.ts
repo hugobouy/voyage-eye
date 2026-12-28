@@ -1,7 +1,7 @@
 import { createBaseMap } from './base-map.ts';
 import { finalView, viewAt } from './camera.ts';
 import { createMeasure, loadFonts } from './fonts.ts';
-import { lookOf } from './looks.ts';
+import { type Grounds, lookOf } from './looks.ts';
 import { SCENE_HEIGHT, SCENE_WIDTH } from './mercator.ts';
 import { createPainter } from './painter.ts';
 import type { VideoProject } from './project.ts';
@@ -35,7 +35,11 @@ export async function createScene(canvas: HTMLCanvasElement, project: VideoProje
   );
   // The names are chosen in the final view, so the map starts there.
   const lastView = finalView(trip);
-  const map = await createBaseMap(lastView, canvas.width, lookOf(project));
+  /** Of the frame being drawn. */
+  const grounds: Partial<Grounds> = {};
+  const map = await createBaseMap(lastView, canvas.width, lookOf(project), (name, picture) => {
+    grounds[name] = patternOf(context, picture);
+  });
 
   let paint: ReturnType<typeof createPainter>;
   try {
@@ -51,7 +55,9 @@ export async function createScene(canvas: HTMLCanvasElement, project: VideoProje
     context?.setTransform(1, 0, 0, 1, 0, 0);
     context?.drawImage(map.canvas, 0, 0, canvas.width, canvas.height);
     context?.setTransform(scale, 0, 0, scale, 0, 0);
-    if (context) paint(context, frame, view);
+    const { plain, withCities } = grounds;
+    if (!plain || !withCities) throw new Error('The map gave no ground for the texts');
+    if (context) paint(context, frame, view, { plain, withCities });
   }
 
   let previous: Promise<unknown> = Promise.resolve();
@@ -63,4 +69,12 @@ export async function createScene(canvas: HTMLCanvasElement, project: VideoProje
     },
     remove: map.remove,
   };
+}
+
+/** A picture of the whole scene as a colour to draw with: each pixel gets that of the picture at the same place. */
+function patternOf(context: CanvasRenderingContext2D, picture: HTMLCanvasElement): CanvasPattern {
+  // It keeps a copy, so the picture can change afterwards.
+  const pattern = context.createPattern(picture, 'no-repeat') as CanvasPattern;
+  pattern.setTransform(new DOMMatrix().scale(SCENE_WIDTH / picture.width, SCENE_HEIGHT / picture.height));
+  return pattern;
 }

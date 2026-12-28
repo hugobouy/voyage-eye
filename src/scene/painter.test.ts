@@ -5,6 +5,7 @@ import { VIDEO_TEXTS } from '../core/video.ts';
 import { finalView, viewAt } from './camera.ts';
 import { ICONS } from './icons.ts';
 import type { Town } from './labels.ts';
+import type { Grounds } from './looks.ts';
 import { type Point, toWorld } from './mercator.ts';
 import { createPainter } from './painter.ts';
 import type { VideoLeg, VideoProject } from './project.ts';
@@ -46,6 +47,7 @@ const project: VideoProject = {
   hiddenTexts: [],
   format: DEFAULT_FORMAT,
 };
+const GROUNDS = { plain: 'plain', withCities: 'withCities' } as unknown as Grounds;
 const trip = createTrip(project.legs.map(({ path }) => path));
 
 /** What is visible on a frame: texts, icons, and the dashes of each line. */
@@ -53,7 +55,7 @@ function drawnAt(seconds: number, towns: Town[] = [], shown = project) {
   const texts: string[] = [];
   const places: Point[] = [];
   const icons: string[] = [];
-  const edged: string[] = [];
+  const outlined: unknown[] = [];
   const lines: boolean[] = [];
   let dashes: number[] = [];
   let hasLine = false;
@@ -71,7 +73,7 @@ function drawnAt(seconds: number, towns: Town[] = [], shown = project) {
     },
     stroke: () => hasLine && lines.push(dashes.length > 0),
     fill: (icon?: FakePath) => icon && (known.globalAlpha as number) > 0 && icons.push(icon.data),
-    strokeText: (text: string) => edged.push(text),
+    strokeText: (text: string) => outlined.push([text, known.strokeStyle]),
     fillText: (text: string, x: number, y: number) => {
       if (known.globalAlpha === 0) return;
       texts.push(text);
@@ -82,8 +84,8 @@ function drawnAt(seconds: number, towns: Town[] = [], shown = project) {
   const last = finalView(trip);
   const paint = createPainter(shown, trip, last, towns, (text, { size }) => (text.length * size) / 2);
   const frame = Math.round(seconds * 60);
-  paint(context as unknown as CanvasRenderingContext2D, frame, viewAt(trip, frame));
-  return { texts, places, icons, lines, edged };
+  paint(context as unknown as CanvasRenderingContext2D, frame, viewAt(trip, frame), GROUNDS);
+  return { texts, places, icons, lines, outlined };
 }
 
 describe('a journey by train, then by bus', () => {
@@ -152,11 +154,14 @@ describe('hidden texts', () => {
   });
 });
 
-it('gives an edge to the texts that need one over a city', () => {
-  const edgedIn = (look: VideoProject['look']) => drawnAt(trip.seconds - 1 / 60, [], { ...project, look }).edged;
+it('gives every text but the title an outline of the ground it needs', () => {
+  const outlinedIn = (look: VideoProject['look']) => drawnAt(trip.seconds - 1 / 60, [], { ...project, look }).outlined;
   const column = ['17 December 2026', 'Bus 2', 'About 400 km', CREDIT, MADE_WITH];
-  expect(edgedIn('blueprint')).toEqual(expect.arrayContaining(column));
-  expect(edgedIn('atlas').filter((text) => column.includes(text))).toEqual([]);
+  // Names of stops are clear over a city, the others are not in this look.
+  expect(outlinedIn('blueprint')).toEqual([
+    ...['A', 'Stop 3,45', 'Stop 3.5,45', 'B'].map((text) => [text, 'withCities']),
+    ...column.map((text) => [text, 'plain']),
+  ]);
 });
 
 it('draws the same frame twice in the same way, whatever was drawn between', () => {
@@ -186,7 +191,7 @@ it('draws the same frame twice in the same way, whatever was drawn between', () 
         return true;
       },
     });
-    paint(context as unknown as CanvasRenderingContext2D, frame, viewAt(shortTrip, frame));
+    paint(context as unknown as CanvasRenderingContext2D, frame, viewAt(shortTrip, frame), GROUNDS);
     // As plain values: a gradient is a new object each time.
     return JSON.stringify(calls);
   }

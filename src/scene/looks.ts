@@ -93,7 +93,7 @@ export const LOOKS = {
     land: '#cbdcae',
     water: '#9cc6dc',
     border: '#7d8a6c',
-    wood: '#a3c387',
+    wood: '#a7c68c',
     farmland: '#d6e2b8',
     grass: '#c2d8a2',
     ice: '#f4f8f6',
@@ -152,7 +152,7 @@ export const LOOKS = {
     water: '#163c6b',
     border: '#7fa6d1',
     wood: '#1a477d',
-    ice: '#3a6aa3',
+    ice: '#37669e',
     urban: '#5f8fc4',
     river: '#163e6e',
     countrysideFade: [7.05, 8.4],
@@ -241,6 +241,21 @@ function mix(from: string, to: string, share: number): string {
   return `#${parts.join('')}`;
 }
 
+/** What the outlines of texts are made of: the map without what disturbs. */
+export interface Grounds {
+  /** Without cities, rivers and borders. */
+  plain: CanvasPattern;
+  /** Only without borders. */
+  withCities: CanvasPattern;
+}
+
+/** The least contrast of a text: less for the large ones than for the two small lines at the bottom. */
+export const MIN_CONTRAST = { large: 3, small: 4.5 };
+
+/** The ground for the outline of a text. It hides cities only from a text that would be hard to read there, because it can be seen in a large one. */
+export const groundFor = ({ urban }: Look, colour: string, minimum: number): keyof Grounds =>
+  urban && contrast(colour, urban) >= minimum ? 'withCities' : 'plain';
+
 /** From 1 to 21, as WCAG defines it. */
 export function contrast(a: string, b: string): number {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
@@ -254,13 +269,3 @@ function luminance(colour: string): number {
   }) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-
-/** The least contrast of a text: less for the large ones than for the two small lines at the bottom. */
-export const MIN_CONTRAST = { large: 3, small: 4.5 };
-
-/**
- * The colour of the thin edge of a text that would be hard to read over a city. None for a text that is clear enough
- * without: over the sea, an edge can be seen.
- */
-export const edgeOver = ({ urban, land }: Look, colour: string, minimum: number): string | undefined =>
-  urban && contrast(colour, urban) < minimum ? land : undefined;
