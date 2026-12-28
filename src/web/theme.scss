@@ -392,7 +392,10 @@ $corner-large: 10px;
 
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
     background-color: var(--map-ground);
-    font: 0.8125rem / 1.25rem "IBM Plex Sans", system-ui, sans-serif;
+    font:
+      0.8125rem / 1.25rem "IBM Plex Sans",
+      system-ui,
+      sans-serif;
 
     &,
     a {
