@@ -1,5 +1,5 @@
 import { formatDate, formatDistance } from '../core/format.ts';
-import type { Provenance } from '../core/journey.ts';
+import type { Leg, Provenance } from '../core/journey.ts';
 import { isPort } from '../core/station-list.ts';
 import type { VideoLeg, VideoProject } from './project.ts';
 import { trainTexts } from './texts.ts';
@@ -21,6 +21,8 @@ const FULL_CREDITS = 'https://github.com/hugobouy/voyage-eye/blob/main/docs/cred
 /**
  * The full text to paste in the description of the video. The sources require it. What it can say about them is also in
  * docs/credits.md, for viewers who only have the short text.
+ *
+ * It does not tell what the user hid in the video. The day a timetable was saved stays, because it is part of the credit.
  */
 export function credits(project: VideoProject): string {
   const { legs } = project;
@@ -48,22 +50,33 @@ export function shortCredits(project: VideoProject): string {
   ].join('\n');
 }
 
-const aboutOneLeg = ({ from, to, format }: VideoProject, { leg, path }: VideoLeg): string[] => [
-  `${from} to ${to}, ${formatDate(leg.serviceDate, format)}, ${trainTexts(leg).join(', ')}`,
-  path.isIndicative
-    ? `The dashed line (about ${formatDistance(path.distance, format)}) is only indicative. It joins the stops, and is not the real route.`
-    : `The route shown (${formatDistance(path.distance, format)}) is the most likely line. It was calculated, and is not a record of where the train ran.`,
+function aboutOneLeg(project: VideoProject, { leg, path }: VideoLeg): string[] {
+  const { from, to, format, hiddenTexts } = project;
+  const distance = `${path.isIndicative ? 'about ' : ''}${formatDistance(path.distance, format)}`;
+  const inBrackets = hiddenTexts.includes('distance') ? '' : ` (${distance})`;
+  return [
+    [`${from} to ${to}`, ...dateAndTrain(leg, project)].join(', '),
+    path.isIndicative
+      ? `The dashed line${inBrackets} is only indicative. It joins the stops, and is not the real route.`
+      : `The route shown${inBrackets} is the most likely line. It was calculated, and is not a record of where the train ran.`,
+  ];
+}
+
+const dateAndTrain = (leg: Leg, { format, hiddenTexts }: VideoProject): string[] => [
+  ...(hiddenTexts.includes('date') ? [] : [formatDate(leg.serviceDate, format)]),
+  ...(hiddenTexts.includes('train') ? [] : trainTexts(leg)),
 ];
 
-function aboutLegs({ from, to, legs, format }: VideoProject): string[] {
+function aboutLegs(project: VideoProject): string[] {
+  const { from, to, legs, format, hiddenTexts } = project;
   return [
     `${from} to ${to}`,
     ...legs.map(({ leg, path }, index) => {
       const names = [leg.calls.at(0), leg.calls.at(-1)].map((call) => call?.station.name);
-      const line = path.isIndicative
-        ? `dashed line, about ${formatDistance(path.distance, format)}`
-        : `solid line, ${formatDistance(path.distance, format)}`;
-      return `${index + 1}. ${names.join(' to ')}, ${formatDate(leg.serviceDate, format)}, ${trainTexts(leg).join(', ')} (${PROVENANCE[leg.provenance.kind]}; ${line})`;
+      const distance = `, ${path.isIndicative ? 'about ' : ''}${formatDistance(path.distance, format)}`;
+      const line = `${path.isIndicative ? 'dashed' : 'solid'} line${hiddenTexts.includes('distance') ? '' : distance}`;
+      const about = [names.join(' to '), ...dateAndTrain(leg, project)].join(', ');
+      return `${index + 1}. ${about} (${PROVENANCE[leg.provenance.kind]}; ${line})`;
     }),
     ...(legs.some(({ path }) => !path.isIndicative)
       ? ['Solid lines are the most likely route. They were calculated, and are not a record of where the trains ran.']

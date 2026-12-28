@@ -23,6 +23,8 @@ const PASSED_STOP_GAP = { x: 26, y: 26 };
 export const VEHICLE_RADIUS = 31;
 /** Around the centre of the icon, with its edge and a little space. */
 const ICON_ROOM = VEHICLE_RADIUS + 5;
+/** A name is covered when the icon passes this close to its box, which is a little higher than the letters. */
+const PASSING_ROOM = VEHICLE_RADIUS - 8;
 const TOWN_GAP = 12;
 /** Free space around the name of a town. */
 const TOWN_PADDING = 14;
@@ -146,8 +148,12 @@ function placeStop(
     const onRoute = scales.map((scale) => fromDot.reduce((sum, line) => sum + lengthInside(line, label.box, scale), 0));
     if (!stop.isEnd && (isBlocked || isUnderIcon || onRoute[0])) continue;
     // The ends always have a name, in the least bad place.
-    const cost =
-      (isBlocked ? 10_000 : 0) + (isUnderIcon ? 5_000 : 0) + onRoute.reduce((sum, length) => sum + length, 0);
+    // The icon is wider than the line, and covers an end's name for as long as this part of the line takes.
+    const nearName = grow(label.box, PASSING_ROOM);
+    const covered = !stop.isEnd
+      ? []
+      : scales.flatMap((scale) => fromDot.map((line) => lengthInside(line, nearName, scale)));
+    const cost = (isBlocked ? 10_000 : 0) + (isUnderIcon ? 5_000 : 0) + sum(onRoute) + sum(covered);
     if (!best || cost < best.cost) best = { label, cost };
   }
   return best?.label;
@@ -258,6 +264,8 @@ const withDot = ({ left, top, right, bottom }: Box): Box => ({
   right: Math.max(right, 0),
   bottom: Math.max(bottom, 0),
 });
+
+const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
 
 const grow = ({ left, top, right, bottom }: Box, by: number): Box => ({
   left: left - by,

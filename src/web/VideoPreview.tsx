@@ -96,7 +96,7 @@ export function VideoPreview({ canvas, preview, description, isLocked }: Props) 
           {isPlaying ? 'Pause' : 'Play'}
         </Button>
         <p className="journey-line">
-          {formatTime(frame)} of {formatTime(lastFrame)}
+          {formatTime(frame, lastFrame)} of {formatTime(lastFrame, lastFrame)}
         </p>
       </div>
       <Slider
@@ -108,7 +108,7 @@ export function VideoPreview({ canvas, preview, description, isLocked }: Props) 
         step={SLIDER_STEP}
         stepMultiplier={SLIDER_SHIFT_STEPS}
         value={frame === lastFrame ? sliderEnd : frame}
-        formatLabel={(value) => formatTime(toFrame(value))}
+        formatLabel={(value) => formatTime(toFrame(value), lastFrame)}
         disabled={isDisabled}
         onMouseDownCapture={takeSlider}
         onTouchStartCapture={takeSlider}

@@ -511,7 +511,10 @@ test('length, colour of the route and texts change the video, and come back', as
 
   await test.step('all come back', async () => {
     await page.getByText('Distance', { exact: true }).click();
+    const credits = page.getByLabel('Credits to paste in the video description');
+    await expect(credits).toHaveValue(/17 December 2026/);
     await page.getByText('Date', { exact: true }).click();
+    await expect(credits).not.toHaveValue(/17 December 2026/);
     await page.reload();
     await expect(choice('Short, 6 seconds')).toBeChecked();
     await expect(choice('Mint')).toBeChecked();
@@ -1054,6 +1057,8 @@ test('names, look and sorting come back, also when the page is left at once', as
     await page.getByRole('tab', { name: 'Route' }).click();
     await page.getByRole('button', { name: 'Make the video' }).click();
     await expect(from).toHaveValue('Lille centre');
+    // Or the next step would refuse this save too, and the one after it would make "Try again" disappear.
+    await expect.poll(async () => (await readJourney(page, journey.id)).video?.from?.name).toBe('Lille centre');
     await page.unroute('**/video');
   });
 

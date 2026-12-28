@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import page from '../../docs/credits.md?raw';
 import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg, Provenance } from '../core/journey.ts';
+import type { VideoText } from '../core/video.ts';
 import { credits, shortCredits } from './credits.ts';
 import type { VideoProject } from './project.ts';
 
@@ -72,6 +73,32 @@ test('keeps the text of a journey with one leg', () => {
       'Timetable: Feed, ODbL, saved on 10 December 2026',
     ].join('\n'),
   );
+});
+
+test.each([1, 2])('does not tell what is hidden in the video, but keeps every source, with legs: %i', (count) => {
+  const provenance: Provenance = {
+    kind: 'scheduled',
+    sourceId: 'feed',
+    snapshotDate: '2026-12-10',
+    credit: 'Feed, ODbL',
+  };
+  const project = projectWith(...Array<Provenance>(count).fill(provenance));
+  const hiding = (...hiddenTexts: VideoText[]) => credits({ ...project, hiddenTexts });
+  const [date, train, distance] = ['17 December 2026', 'TGV INOUI 6607', '430 km'] as const;
+  const shown = (text: string) => [date, train, distance].filter((part) => text.includes(part));
+  expect(shown(hiding('made-with'))).toEqual([date, train, distance]);
+  expect(shown(hiding('date'))).toEqual([train, distance]);
+  expect(shown(hiding('train'))).toEqual([date, distance]);
+  expect(shown(hiding('distance'))).toEqual([date, train]);
+
+  const least = hiding('date', 'train', 'distance');
+  expect(shown(least)).toEqual([]);
+  // Nothing is left of the places they had.
+  expect(least).not.toMatch(/, ,|,\n|\(\)/);
+  const sources = (text: string) => text.slice(text.indexOf('\n\n'));
+  expect(sources(least)).toBe(sources(credits(project)));
+  expect(least).toContain('Timetable: Feed, ODbL, saved on 10 December 2026');
+  expect(least).toContain('most likely');
 });
 
 test('writes dates and distances as the project says', () => {

@@ -26,10 +26,14 @@ export function changedName(
   return station && name && name !== station.name ? { name, stationId: station.id } : undefined;
 }
 
-/** The time reached once this frame has been shown: "0:08" for the last frame of an 8-second clip. */
-export function formatTime(frame: number): string {
-  const seconds = Math.floor((frame + 1) / FPS);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+/**
+ * The time reached once this frame has been shown: "0:08" for the last frame of an 8-second clip. In whole seconds, except
+ * at the end of a clip that lasts half a second more: "0:07.5".
+ */
+export function formatTime(frame: number, lastFrame: number): string {
+  const exact = (frame + 1) / FPS;
+  const seconds = frame === lastFrame ? exact : Math.floor(exact);
+  return `${Math.floor(seconds / 60)}:${seconds % 60 < 10 ? '0' : ''}${seconds % 60}`;
 }
 
 export function progressText(percent: number): string {
@@ -47,12 +51,17 @@ export function sizeText(size: VideoSize): string {
 export const exportChoiceText = ({ size, fps }: ExportChoice): string =>
   `${sizeText(size)} at ${fps} frames per second`;
 
-/** "2026-12-17-eurostar-paris-london-atlas.mp4", or ".png" for a still image. With several legs, without the operator. */
+/**
+ * "2026-12-17-eurostar-paris-london-atlas.mp4", or ".png" for a still image. With several legs, without the operator. Without
+ * what the user hid in the video either: some sites propose the name of the file as title.
+ */
 export function exportFileName(project: VideoProject, extension: 'mp4' | 'png'): string {
-  const { legs, from, to, look } = project;
+  const { legs, from, to, look, hiddenTexts } = project;
   const first = legs.at(0)?.leg;
-  const train = legs.length === 1 ? (first?.operator ?? first?.serviceName) : undefined;
-  const parts = [first?.serviceDate, train, from, to, look].map((part) => toFileNamePart(part ?? ''));
+  const date = hiddenTexts.includes('date') ? undefined : first?.serviceDate;
+  const hasTrain = legs.length === 1 && !hiddenTexts.includes('train');
+  const train = hasTrain ? (first?.operator ?? first?.serviceName) : undefined;
+  const parts = [date, train, from, to, look].map((part) => toFileNamePart(part ?? ''));
   return `${parts.filter(Boolean).join('-')}.${extension}`;
 }
 
