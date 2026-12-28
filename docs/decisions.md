@@ -55,6 +55,10 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Spain: each track gauge is a separate network, joined only at the gauge changers of OpenStreetMap | 2026-12-27 |
 | Wrong station positions are corrected in a short list of our own, rather than guessed from the timetables | 2026-12-27 |
 | The icon for the type of transport is on the moving dot, where the viewer already looks. Beside the name of the train it was hard to see on a phone (was P11) | 2026-12-28 |
+| Phase 3: a journey is a list of legs. Each leg has its own type of transport, stops, provenance, via points and path | 2026-12-28 |
+| The video lasts 8 seconds for one leg, 2 more for each other leg, 16 at most. Each leg gets a minimum time, so that a short bus ride is seen | 2026-12-28 |
+| Between two legs the dot crosses the gap, but no line is drawn and no distance is counted: how the traveller got across is not known | 2026-12-28 |
+| Saved journeys are converted to legs in one transaction, after saving a copy of the file | 2026-12-28 |
 
 ## Open
 
