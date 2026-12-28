@@ -1,6 +1,7 @@
 import type {
   ApiError,
   ApiErrorCode,
+  JourneySort,
   NewLeg,
   NewLegOrder,
   NewTrainLeg,
@@ -15,6 +16,7 @@ import type {
 import type { Mode } from '../core/journey.ts';
 import { courseOf } from '../core/legs.ts';
 import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
+import type { VideoOptions } from '../core/video.ts';
 
 // The only file that talks to the local server. The contract is in docs/api.md.
 
@@ -108,8 +110,9 @@ export async function removeLeg(id: string, legId: string): Promise<SavedJourney
   return (await response.json()) as SavedJourney;
 }
 
-async function sendJson(method: 'POST' | 'PUT', url: string, body: unknown): Promise<SavedJourney> {
+async function sendJson(method: 'POST' | 'PUT', url: string, body: unknown, init?: RequestInit): Promise<SavedJourney> {
   const response = await request(url, {
+    ...init,
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -117,8 +120,8 @@ async function sendJson(method: 'POST' | 'PUT', url: string, body: unknown): Pro
   return (await response.json()) as SavedJourney;
 }
 
-export async function listJourneys(): Promise<SavedJourney[]> {
-  const response = await request('/api/journeys');
+export async function listJourneys(sort: JourneySort): Promise<SavedJourney[]> {
+  const response = await request(`/api/journeys?${new URLSearchParams({ sort })}`);
   return ((await response.json()) as { journeys: SavedJourney[] }).journeys;
 }
 
@@ -130,6 +133,11 @@ export async function getJourney(id: string): Promise<SavedJourney> {
 /** Replaces all via points of the leg. */
 export async function saveViaPoints(id: string, leg: SavedLeg, via: ViaPoint[]): Promise<void> {
   await sendJson('PUT', `${legUrl(id, leg.id)}/via`, { via, course: courseOf(leg) } satisfies NewViaPoints);
+}
+
+/** Replaces all options of the video. Arrives even if the page is closed or loaded again meanwhile. */
+export async function saveVideoOptions(id: string, video: VideoOptions): Promise<void> {
+  await sendJson('PUT', `${journeyUrl(id)}/video`, video, { keepalive: true });
 }
 
 export async function findPath(id: string, legId: string, signal: AbortSignal): Promise<Path> {

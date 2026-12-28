@@ -1,14 +1,13 @@
+import { MAX_VIDEO_NAME } from '../core/video.ts';
 import { FPS, type VideoProject } from '../scene/project.ts';
 
 // The texts of the video view, and the name of the exported file.
-
-const MAX_NAME = 60;
 
 /** What is wrong with a name for the title, if anything. */
 export function nameError(name: string): string | undefined {
   const length = name.trim().length;
   if (length === 0) return 'Enter a name.';
-  return length > MAX_NAME ? `Use ${MAX_NAME} characters at most.` : undefined;
+  return length > MAX_VIDEO_NAME ? `Use ${MAX_VIDEO_NAME} characters at most.` : undefined;
 }
 
 /** The time reached once this frame has been shown: "0:08" for the last frame of an 8-second clip. */

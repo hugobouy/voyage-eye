@@ -120,3 +120,7 @@ export const LOOKS = {
 export type LookId = keyof typeof LOOKS;
 
 export const DEFAULT_LOOK: LookId = 'atlas';
+
+/** The look with this id. A saved journey can have none, or one that no longer exists. */
+export const lookFor = (id: string | undefined): LookId =>
+  id !== undefined && Object.hasOwn(LOOKS, id) ? (id as LookId) : DEFAULT_LOOK;

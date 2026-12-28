@@ -1,4 +1,11 @@
-import type { NewLeg, NewLegOrder, NewTrainLeg, TrainQuery } from '../core/api.ts';
+import {
+  JOURNEY_SORTS,
+  type JourneySort,
+  type NewLeg,
+  type NewLegOrder,
+  type NewTrainLeg,
+  type TrainQuery,
+} from '../core/api.ts';
 import { type Leg, MODES, type Mode, type StationRef } from '../core/journey.ts';
 import { isPort } from '../core/station-list.ts';
 import type { StationDirectory } from './station-directory.ts';
@@ -59,6 +66,12 @@ export function parseMode(value: unknown): Mode {
   const mode = value === undefined ? 'rail' : MODES.find((known) => known === value);
   if (!mode) throw new InvalidRequestError(`mode must be one of ${MODES.join(', ')}`, 'mode');
   return mode;
+}
+
+export function parseSort(value: unknown): JourneySort {
+  const sort = value === undefined ? 'date' : JOURNEY_SORTS.find((known) => known === value);
+  if (!sort) throw new InvalidRequestError(`sort must be one of ${JOURNEY_SORTS.join(', ')}`, 'sort');
+  return sort;
 }
 
 export function parseTrainQuery({ date, from, to }: Record<string, unknown>): TrainQuery {

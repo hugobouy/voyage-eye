@@ -10,6 +10,7 @@ import { failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useLegRoutes } from './use-leg-routes.ts';
 import { openJourney } from './use-open-journey.ts';
+import { useVideoOptions } from './use-video-options.ts';
 import { VideoEditor } from './VideoEditor.tsx';
 
 const STATUS_ID = 'routes-status';
@@ -24,6 +25,7 @@ export function VideoView({ id }: { id: string }) {
 
 function VideoContent({ journey }: { journey: SavedJourney }) {
   const { legRoutes, retry } = useLegRoutes(journey);
+  const videoOptions = useVideoOptions(journey);
   // The same list as long as nothing in it changes: a new one would load the preview again.
   const videoLegs = useMemo(() => toVideoLegs(legRoutes), [legRoutes]);
   const [first, ...others] = legRoutes;
@@ -36,7 +38,7 @@ function VideoContent({ journey }: { journey: SavedJourney }) {
           <RoutesStatus legRoutes={legRoutes} onRetry={retry} />
         )}
       </Column>
-      {videoLegs && <VideoEditor legs={videoLegs} />}
+      {videoLegs && <VideoEditor legs={videoLegs} videoOptions={videoOptions} />}
     </>
   );
 }

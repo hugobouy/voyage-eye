@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
 import { type FailureCode, failureCode, listJourneys } from './api.ts';
+import { useJourneySort } from './journey-sort.ts';
 
 export type JourneysState =
   { status: 'loading' } | { status: 'ready'; journeys: SavedJourney[] } | { status: 'failed'; code: FailureCode };
 
 export function useJourneys() {
   const [state, setState] = useState<JourneysState>({ status: 'loading' });
+  const [sort] = useJourneySort();
   const [version, setVersion] = useState(0);
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new version means "ask again"
   useEffect(() => {
     let isCurrent = true;
-    listJourneys()
+    listJourneys(sort)
       .then((journeys) => isCurrent && setState({ status: 'ready', journeys }))
       .catch((error) => isCurrent && setState({ status: 'failed', code: failureCode(error) }));
     return () => {
       isCurrent = false;
     };
-  }, [version]);
+  }, [version, sort]);
 
   /** The list already shown stays until the new one arrives. */
   const reload = useCallback(() => {

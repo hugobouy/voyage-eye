@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import type { Journey, Leg } from '../core/journey.ts';
 import type { ViaPoint } from '../core/path.ts';
+import type { VideoOptions } from '../core/video.ts';
 import { openJourneyStore } from './journey-store.ts';
 import { changeLeg } from './legs.ts';
 
@@ -56,6 +57,36 @@ test('lists the latest service date first, then the last one added', () => {
   store.add(journey('2026-06-01', 'second of the day'));
   store.add(journey('2025-12-31', 'oldest'));
   expect(names(store.list())).toEqual(['second of the day', 'first of the day', 'old', 'oldest']);
+});
+
+test('lists the last one added first, also after a journey was changed or removed', () => {
+  const store = openJourneyStore(file);
+  const first = store.add(journey('2026-06-01', 'first'));
+  const gone = store.add(journey('2026-06-02', 'gone'));
+  store.add(journey('2026-05-01', 'second'));
+  store.remove(gone.id);
+  store.add(journey('2026-05-15', 'third'));
+  store.change(first.id, (legs) => legs.map((each) => ({ ...each, serviceDate: '2026-07-01' })));
+  store.close();
+  const again = openJourneyStore(file);
+  expect(names(again.list('added'))).toEqual(['third', 'second', 'first']);
+  expect(names(again.list('date'))).toEqual(['first', 'third', 'second']);
+  again.close();
+});
+
+test('keeps the options of the video after closing the file, and when the legs change', () => {
+  const store = openJourneyStore(file);
+  const saved = store.add(journey('2026-05-01'));
+  expect(saved).not.toHaveProperty('video');
+  const video: VideoOptions = { from: { name: 'Home', stationId: 'a' }, look: 'night', length: 'long' };
+  expect(store.setVideo(saved.id, video)).toEqual({ ...saved, video });
+  store.change(saved.id, (legs) => legs.map((each) => ({ ...each, via })));
+  store.close();
+  const again = openJourneyStore(file);
+  expect(again.get(saved.id)).toEqual({ ...saved, legs: [{ ...firstLeg(saved), via }], video });
+  expect(again.setVideo(saved.id, { fps: 30 })?.video).toEqual({ fps: 30 });
+  expect(again.setVideo('none', video)).toBeUndefined();
+  again.close();
 });
 
 test('replaces the via points of one leg, and its journey keeps its place in the list', () => {
