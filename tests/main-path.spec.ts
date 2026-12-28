@@ -431,6 +431,21 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
     await expect(arrival).toHaveValue('len');
   });
 
+  await test.step('with a click beside it, but not at the end of selecting its text', async () => {
+    const title = await panel.getByRole('heading', { name: 'Add a journey' }).boundingBox();
+    if (!title) throw new Error('No title');
+    await page.mouse.move(title.x + title.width - 2, title.y + title.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(100, 300, { steps: 4 });
+    await page.mouse.up();
+    await expect(panel).toBeVisible();
+    await page.mouse.click(100, 300);
+    await expect(panel).toBeHidden();
+    await expect(add).toBeFocused();
+    await add.click();
+    await expectTyped();
+  });
+
   await test.step('when another journey is opened and left', async () => {
     await panel.getByRole('button', { name: 'Close' }).click();
     await expect(add).toBeFocused();
@@ -464,6 +479,7 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
     await panel.getByRole('button', { name: 'Close' }).click();
     // The browser lets a page refuse to close its dialog only once in a row.
     await page.keyboard.press('Escape');
+    await page.mouse.click(100, 300);
     await page.keyboard.press('Escape');
     // A link does not leave it either.
     await panel.getByRole('tab', { name: 'Find a train' }).click();
@@ -629,7 +645,7 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await openSettings.click();
   await expect(dialog.getByRole('radio', { name: '12 September 2026' })).toBeFocused();
-  await expect(dialog.getByRole('radio', { name: 'Same as the system' })).toBeChecked();
+  await expect(dialog.getByRole('radio', { name: 'System' })).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(openSettings).toBeFocused();
@@ -651,7 +667,7 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
 
   await test.step('the theme can follow the system, also when it changes', async () => {
     await openSettings.click();
-    await dialog.getByText('Same as the system').click();
+    await dialog.getByText('System', { exact: true }).click();
     await expect.poll(() => backgroundOf(page)).not.toBe(DARK);
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect.poll(() => backgroundOf(page)).toBe(DARK);
@@ -938,6 +954,22 @@ test('an export goes on in the other tab, and leaving the journey asks first', a
     // Back in the browser means "Stay" here.
     await page.evaluate(() => history.back());
     await expect(dialog).toBeHidden();
+    await expect(progress).toBeVisible();
+  });
+
+  await test.step('the question is in front of the settings, which close', async () => {
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(settings).toBeVisible();
+    await page.evaluate(() => {
+      location.hash = '#journeys';
+    });
+    await expect(dialog).toBeVisible();
+    await expect(settings).toBeHidden();
+    await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
     await expect(progress).toBeVisible();
   });
 

@@ -287,8 +287,8 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   max-inline-size: 100%;
   overscroll-behavior: contain;
   padding: 0 1.75rem $spacing-07;
-  // A field that receives the focus stops below the header, which stays at the top.
-  scroll-padding-block: 5.5rem $spacing-06;
+  // A field that receives the focus stops below the header, which stays at the top, with its label.
+  scroll-padding-block: 7.5rem $spacing-06;
 
   &::backdrop {
     background-color: theme.$overlay;

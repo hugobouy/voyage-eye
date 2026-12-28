@@ -34,6 +34,7 @@ export function SettingsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: 
           name="setting-theme"
           value={theme}
           options={optionsOf(SETTING_LABELS.theme)}
+          help="System is the appearance of your computer, also when it changes."
           onChange={(value) => changeSettings({ theme: value })}
         />
         <p role="status" className="helper-text">

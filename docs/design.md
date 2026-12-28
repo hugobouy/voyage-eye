@@ -35,9 +35,8 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
 - **Nothing scrolls that does not have to.** The page of a journey is exactly as high as the window. The map or the preview is always in
   sight, and only the column beside it scrolls, when it is too long. The other pages scroll below the top bar. There is no footer.
 - **Top bar** on every page, always in sight: logo, "What is covered", "Settings".
-- **Settings** open in the same side panel as "Add a journey": the way to write dates, kilometres or miles, light, dark or the same as the
-  system. Each applies at once, in the whole app,
-  in the video and in its credits. They are kept in the browser.
+- **Settings** open in the same side panel as "Add a journey": the way to write dates, kilometres or miles, light, dark or as the
+  system. Each applies at once, in the whole app, in the video and in its credits. They are kept in the browser.
 - **Journeys** is the first page, centred and at most 1280 px wide: a tile for each, two or more in a row while each has 340 px. It has a sketch of the route in the colours of
   its video, then the two ends, the train or the types of transport, and the date and the distance on one line. A leg whose route was not found yet is a pale
   line through its stops. The whole tile is a link to the journey, and the button to delete is beside its name. With a mouse, this button is only seen
@@ -45,7 +44,7 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
   is said on the page of the journey. A select sorts them by date of travel or recently added.
 - **"Add a journey"** opens the forms in a panel at the side, 460 px wide, or as wide as the window on a phone. A note says where trains can be
   found, with a link to "What is covered". The form of a leg is the same, in the column of the tab Route. The form to enter a journey by hand is
-  longer than most windows, and scrolls in its panel. A saved journey opens at once. Closing the panel
+  longer than most windows, and scrolls in its panel. A side panel closes with its button, with Escape, or with a click beside it. A saved journey opens at once. Closing the panel
   keeps what was typed. It cannot be closed while a journey is being saved, so that a failure is always seen.
 - **One page for a journey:** a column of 360 px on the left, with the name, the date, the distance and two tabs, Route and Video. The map or
   the preview fills the rest, to the edges of the window. Each tab has its address and stays as the user left it, also where its column was scrolled to, except that the
