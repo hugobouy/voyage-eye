@@ -9,6 +9,8 @@ export default defineConfig({
   // About 15 seconds on a laptop. Machines without a graphics card can be much slower.
   timeout: 180_000,
   expect: { timeout: 15_000 },
+  // Each worker starts its own copy of the app, with its own journeys. Half of the processor's cores, as Playwright does.
+  fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   use: {
     browserName: 'chromium',
