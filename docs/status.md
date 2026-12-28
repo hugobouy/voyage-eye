@@ -2,7 +2,7 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is planned, task by task: see the [plan](phase-4.md). Only the
+**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) has an accepted [plan](phase-4.md), and none of its 11 tasks is started. Only the
 [brand](brand.md) is done: logo and its files, colours, type. The new [layout](design.md) was accepted from a mockup, and none of it is built. The public release is
 now phase 5.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
@@ -34,7 +34,8 @@ corrected, and one video in one of five looks.
    [roadmap](roadmap.md).
 2. Copy `data/voyage-eye.sqlite` outside `data` before phase 4 changes how journeys are saved. A backup of all of `data` is better (see
    "No backup" below), not decided.
-3. Build phase 4 from its [plan](phase-4.md): each task is a pull request into the branch `phase-4`. Start with tasks 1 and 5.
+3. Build phase 4 from its [plan](phase-4.md): each task is a pull request into the branch `phase-4`. Start with task 1.
+   The branch exists on this Mac only, until it is pushed.
 4. Ask the owner in which browser the video page is very tall. Suspect: the map kept
    out of sight (`src/scene/base-map.ts`), though Chrome and the engine of Safari ignore it. Firefox was not tested.
 5. Before the public release: written confirmation for the Italian data.

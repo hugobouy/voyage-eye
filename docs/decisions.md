@@ -71,6 +71,8 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Videos say "Made with Voyage Eye" by default. The user can remove it, but not the credit of the map | 2026-12-28 |
 | The text to paste gets shorter: OpenStreetMap with its address, each timetable with its date, and a link to the full credits on GitHub | 2026-12-28 |
 | The logo: an eye whose lower lid is a route between two stations, in ink and poppy red. Buttons are ink, never red. Replaces the blue-green accent. See `brand.md` | 2026-12-28 |
+| Phase 4 adds to the saved journeys without converting the file: what is missing has a default value | 2026-12-28 |
+| Until the repository is public, the page offers the full credits first: the link of the short ones leads nowhere before | 2026-12-28 |
 
 ## Open
 
@@ -78,7 +80,4 @@ None.
 
 ## Proposed
 
-| Decision | Date |
-|---|---|
-| Phase 4 adds to the saved journeys without converting the file: what is missing has a default value | 2026-12-28 |
-| Until the repository is public, the page offers the full credits first: the link of the short ones leads nowhere before | 2026-12-28 |
+None.

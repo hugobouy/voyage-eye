@@ -1,6 +1,6 @@
 # Plan of phase 4: look and user experience
 
-How to build the items of the [roadmap](roadmap.md), written on 2026-12-28. What it should look like is in [design.md](design.md) and
+How to build the items of the [roadmap](roadmap.md), written and accepted by the owner on 2026-12-28. What it should look like is in [design.md](design.md) and
 [brand.md](brand.md). Delete this file when the phase is done: what remains true belongs in the other documents.
 
 **Not in this phase:** French, the camera "Follow, then zoom", vertical videos, satellite pictures.
@@ -13,6 +13,15 @@ How to build the items of the [roadmap](roadmap.md), written on 2026-12-28. What
   behaviour is checked on the new screens, never less.
 - The journeys of the owner are only touched after a copy of `data/voyage-eye.sqlite` outside `data`. Development uses another data folder
   (`VOYAGE_EYE_DATA`).
+
+## The mockup
+
+The [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) is private to the owner: read it with the artifact tools. `project/Main.dc.html` holds all screens,
+and `project/Brand.dc.html` the brand. It is a picture of the goal, not code to copy: it does not use Carbon.
+
+- Its journeys are samples: dates and most distances are invented, and all tiles open Paris to Nantes.
+- Not working in it: export, still image, copy credits, zoom of the map, "Change", "Add a leg".
+- Where it differs from this plan or from `brand.md`, the documents win. Known: coral on Blueprint, and the dates in "What is covered".
 
 ## Order
 
@@ -141,7 +150,8 @@ Task 9 is the least certain: start it with a test of the five looks at several z
 - The selected leg, the other legs, the via points and the outdated line must stay easy to tell apart in each look. This replaces blue and grey in
   `design.md`.
 - Changing the look keeps the view, the via points and a marker being moved.
-- The five small maps are pictures made once from our own rendering, with the credit of the map. Record their licence in `data-sources.md`.
+- The five small maps are pictures made once from our own rendering: `createBaseMap` of `src/scene/base-map.ts` gives a canvas for a view and a look, as was
+  done for the mockup. They come with the credit of the map. Record their licence in `data-sources.md`.
 
 **Done when** a via point was placed in each look, and names and railways could be read in all of them at zooms 6, 9 and 13.
 
