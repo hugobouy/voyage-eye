@@ -37,13 +37,21 @@ export function legWarnings(before: Leg | undefined, leg: Leg, format: TextForma
 /** Tells legs apart that have the same name, such as "Bus". */
 export const legLabel = ({ serviceName }: Leg, index: number): string => `leg ${index + 1} (${serviceName})`;
 
+/** This text is always in sight, so it must stay short. The card of each leg says the same about it. */
+const isShort = (labels: string[]): boolean =>
+  labels.length === 1 || (labels.length === 2 && labels.join().length < 70);
+
 /** What a journey of several legs still misses for its video. Undefined when every leg has its route. */
 export function describeMissingRoutes(legRoutes: LegRoute[]): string | undefined {
   const labelsOf = (kind: LegRoute['status']['kind']) =>
     legRoutes.flatMap(({ leg, status }, index) => (status.kind === kind ? [legLabel(leg, index)] : []));
   const [failed, finding] = [labelsOf('failed'), labelsOf('finding')];
-  if (failed.length > 0) return `A video needs the route of every leg. Not available: ${names.format(failed)}.`;
-  return finding.length > 0 ? `Finding the route of ${names.format(finding)}…` : undefined;
+  if (failed.length > 0) {
+    const which = isShort(failed) ? `Not available: ${names.format(failed)}` : `${failed.length} legs have no route`;
+    return `A video needs the route of every leg. ${which}.`;
+  }
+  if (finding.length === 0) return undefined;
+  return `Finding the route of ${isShort(finding) ? names.format(finding) : `${finding.length} legs`}…`;
 }
 
 /** Said before saving. Undefined when the leg has no via points, or keeps them. */

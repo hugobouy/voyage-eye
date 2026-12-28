@@ -86,9 +86,15 @@ export function ExportPanel(props: Props) {
         <CreditsButtons project={project} />
       </div>
       {isWorking ? (
-        <ExportProgress percent={state.percent} />
+        <ExportProgress
+          percent={state.percent}
+          helpId={HELP_ID}
+          help="Keep this page open until the file is saved. A still image can only be saved after that."
+        />
       ) : isMakingImage ? (
-        <InlineLoading description="Making the image…" aria-live="off" />
+        <div id={HELP_ID}>
+          <InlineLoading description="Making the image…" aria-live="off" />
+        </div>
       ) : (
         <p id={HELP_ID} className="helper-text">
           MP4, {exportChoiceText(choice)}. Keep this page open until the file is saved. The still image is a PNG of the

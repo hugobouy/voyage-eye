@@ -11,6 +11,7 @@ import type { JourneyUpdate } from './use-journey.ts';
 import { useLegRoutes } from './use-leg-routes.ts';
 import { type OpenJourney, showJourney } from './use-open-journey.ts';
 import { useFormat } from './use-settings.ts';
+import { useTabScroll } from './use-tab-scroll.ts';
 import { useVideoExport } from './use-video-export.ts';
 import { useVideoOptions } from './use-video-options.ts';
 import { VideoTab } from './VideoTab.tsx';
@@ -71,7 +72,15 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
     if (lastSaved) showOtherLegs(lastSaved);
   }, [lastSaved]);
 
-  const focusTab = () => tabs.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  // Before the focus moves, see below.
+  useTabScroll(tabs, view);
+
+  function focusTab() {
+    const tab = tabs.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    tab?.focus({ preventScroll: true });
+    // Someone who uses the mouse finds the column where it was. With the keyboard, the focus must be seen.
+    if (tab?.matches(':focus-visible')) tab.scrollIntoView({ block: 'nearest' });
+  }
 
   // What had the focus may be in the tab that is now hidden, or be the button of that tab.
   const lastView = useRef(view);

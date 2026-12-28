@@ -64,13 +64,12 @@ export function createRouteMap({ container, content, look, onAdd, onMove, onZoom
   let baseStyle: StyleSpecification | undefined;
   /** The leg to look at, or the whole journey. */
   let legInView: string | null = null;
-  const viewOptions = () => ({
-    padding: Math.min(container.clientWidth, container.clientHeight) < SMALL ? SMALL_ROOM : ROOM,
-    maxZoom: 14,
-  });
+  const viewOptions = () => ({ padding: roomIn(container.clientWidth, container.clientHeight), maxZoom: 14 });
   // Not while the page is hidden behind another one: MapLibre then takes a size of its own.
   const hasSize = () => container.clientWidth > 0;
-  // The view is fitted again once the lines are found, unless the user has already moved the map.
+  // The view is fitted again once the lines are found, and when the map gets another size, unless the user has already
+  // moved the map.
+  let hasMoved = false;
   let isFitted = hasSize() && areSettled(legRoutes);
 
   const map = new MapLibreMap({
@@ -168,10 +167,11 @@ export function createRouteMap({ container, content, look, onAdd, onMove, onZoom
     return chosen.length > 0 ? chosen : legRoutes;
   }
 
-  function fitView() {
+  function fitView(options = {}) {
+    hasMoved = false;
     isFitted = hasSize() && areSettled(legsInView());
     if (!hasSize()) return;
-    map.fitBounds(boundsOf(legsInView()), viewOptions());
+    map.fitBounds(boundsOf(legsInView()), { ...viewOptions(), ...options });
   }
 
   // Also after a change of look.
@@ -180,11 +180,11 @@ export function createRouteMap({ container, content, look, onAdd, onMove, onZoom
     draw();
   });
   map.on('movestart', (event) => {
-    if (event.originalEvent) isFitted = true;
+    if (event.originalEvent) hasMoved = true;
   });
-  // The page is shown again.
+  // Also when the page is shown again. At once, because the size can go on changing.
   map.on('resize', () => {
-    if (!isFitted && areSettled(legsInView())) fitView();
+    if (!hasMoved && areSettled(legsInView())) fitView({ animate: false });
   });
   map.on('zoom', applyZoom);
   map.on('click', handleClick);
@@ -209,7 +209,7 @@ export function createRouteMap({ container, content, look, onAdd, onMove, onZoom
       ({ legRoutes, selectedId, isLocked } = next);
       applyZoom();
       draw();
-      if (!isFitted && areSettled(legsInView())) fitView();
+      if (!isFitted && !hasMoved && areSettled(legsInView())) fitView();
     },
     /** Moves to a leg the user has chosen or to the whole journey, wherever the map is. */
     goTo(legId: string | null) {
@@ -224,6 +224,14 @@ export function createRouteMap({ container, content, look, onAdd, onMove, onZoom
     centre: (): LngLat => map.getCenter().wrap().toArray(),
     remove: () => map.remove(),
   };
+}
+
+/** The padding of the view. A route must keep a part of a very small map. */
+function roomIn(width: number, height: number): typeof ROOM {
+  const { top, right, bottom, left } = Math.min(width, height) < SMALL ? SMALL_ROOM : ROOM;
+  const across = Math.min(1, (0.6 * width) / (left + right));
+  const down = Math.min(1, (0.6 * height) / (top + bottom));
+  return { top: top * down, right: right * across, bottom: bottom * down, left: left * across };
 }
 
 const areSettled = (legRoutes: LegRoute[]) => legRoutes.every(({ status }) => status.kind !== 'finding');

@@ -69,6 +69,8 @@ export function describeMissingRoute(calls: Call[], withoutTrack: ReadonlySet<st
   return `Route not available: no rail data near ${names.format(named)}.`;
 }
 
+export const countViaPoints = (count: number): string => (count === 1 ? '1 via point' : `${count} via points`);
+
 /** "Via point 1, between Paris and Lyon" */
 export function describeViaPoint(calls: Call[], { afterCall }: ViaPoint, index: number): string {
   return `Via point ${index + 1}, between ${stopName(calls, afterCall)} and ${stopName(calls, afterCall + 1)}`;

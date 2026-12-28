@@ -408,7 +408,7 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
       outline-offset: -2px;
     }
 
-    &:hover:not(.cds--tabs__nav-item--selected) {
+    &:hover:not(.cds--tabs__nav-item--selected):not(.cds--tabs__nav-item--disabled) {
       border-block-end: 1px solid transparent;
     }
   }
@@ -609,7 +609,7 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
 
   .cds--slider {
     max-inline-size: none;
-    min-inline-size: 5rem;
+    min-inline-size: 2rem;
   }
 }
 

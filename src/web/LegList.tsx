@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, TrashCan, WarningAlt } from '@carbon/icons-react';
 import { Button, InlineNotification } from '@carbon/react';
-import { useRef, useState } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import { formatDate, type TextFormat } from '../core/format.ts';
 import { MAX_LEGS } from '../core/legs.ts';
@@ -11,7 +11,7 @@ import { LegStops } from './LegStops.tsx';
 import type { LegRoute } from './leg-routes.ts';
 import { legLabel, legWarnings } from './leg-text.ts';
 import { RouteStatus } from './RouteStatus.tsx';
-import { failureMessage, failureTitle, NOW_AS_SAVED } from './route-text.ts';
+import { countViaPoints, failureMessage, failureTitle, NOW_AS_SAVED } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useFormat } from './use-settings.ts';
 
@@ -24,6 +24,10 @@ interface Props {
   legRoutes: LegRoute[];
   /** The leg whose route can be corrected on the map. */
   selectedId: string;
+  /** Those of the selected leg, for its card. */
+  viaPoints: ReactNode;
+  /** While a video is being exported. The buttons are disabled by the group they are in. */
+  isLocked: boolean;
   onSelect: (legId: string) => void;
   /** Finds the routes again that could not be found. */
   onRetry: () => void;
@@ -36,9 +40,22 @@ interface Props {
 
 /** The legs of a journey in travel order, and what can be done with each. */
 export function LegList(props: Props) {
-  const { journey, legRoutes, selectedId, onSelect, onRetry, onAdd, onEdit, onChanged, onOutdated } = props;
+  const {
+    journey,
+    legRoutes,
+    selectedId,
+    viaPoints,
+    isLocked,
+    onSelect,
+    onRetry,
+    onAdd,
+    onEdit,
+    onChanged,
+    onOutdated,
+  } = props;
   const { legs } = journey;
   const hasSeveral = legs.length > 1;
+  const canSelect = hasSeveral && !isLocked;
   const [toRemove, setToRemove] = useState<SavedLeg | null>(null);
   const [failure, setFailure] = useState<{ title: string; code: FailureCode } | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -51,6 +68,21 @@ export function LegList(props: Props) {
 
   // Two trains of one company can have the same name.
   const nameOf = (leg: SavedLeg, index: number) => (hasSeveral ? legLabel(leg, index) : leg.serviceName);
+
+  // The card of the leg before gets smaller, which can move this one out of sight.
+  const lastSelectedId = useRef(selectedId);
+  useEffect(() => {
+    if (lastSelectedId.current === selectedId) return;
+    lastSelectedId.current = selectedId;
+    document.getElementById(cardId(selectedId))?.scrollIntoView({ block: 'nearest' });
+  }, [selectedId]);
+
+  /** Anywhere on a card, except on what has its own use, and not at the end of selecting some of its text. */
+  function handleCardClick({ target }: MouseEvent, legId: string) {
+    if (target instanceof Element && target.closest('button, a, .via-points')) return;
+    if (document.getSelection()?.isCollapsed === false) return;
+    leaveFailure(() => onSelect(legId));
+  }
 
   function fail(title: string, code: FailureCode) {
     setFailure({ title, code });
@@ -135,7 +167,20 @@ export function LegList(props: Props) {
               warnings.push(`${failureTitle(legRoute.status.failure)}.`);
             }
             return (
-              <li key={leg.id} className={isSelected && hasSeveral ? 'leg-card leg-card--selected' : 'leg-card'}>
+              // Only a shorter way for the mouse: the button "Show on the map" is there for everyone.
+              // biome-ignore lint/a11y/useKeyWithClickEvents: as above
+              <li
+                key={leg.id}
+                id={cardId(leg.id)}
+                className={[
+                  'leg-card',
+                  isSelected && hasSeveral && 'leg-card--selected',
+                  canSelect && 'leg-card--selectable',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                onClick={canSelect ? (event) => handleCardClick(event, leg.id) : undefined}
+              >
                 <div className="leg-card__header">
                   <h4 id={legHeadingId(leg.id)} className="journey-heading" tabIndex={-1}>
                     {hasSeveral && `${index + 1}. `}
@@ -153,7 +198,17 @@ export function LegList(props: Props) {
                 </div>
                 {/* The date of the only leg is below the name of the journey. */}
                 {hasSeveral && <p className="helper-text">{formatDate(leg.serviceDate, format)}</p>}
-                {isSelected ? <LegStops calls={leg.calls} /> : <p className="journey-line">{describeRoute(leg)}</p>}
+                {isSelected ? (
+                  <>
+                    <LegStops calls={leg.calls} />
+                    {viaPoints}
+                  </>
+                ) : (
+                  <>
+                    <p className="journey-line">{describeRoute(leg)}</p>
+                    {viaCountOf(leg) > 0 && <p className="helper-text">{countViaPoints(viaCountOf(leg))}</p>}
+                  </>
+                )}
                 {warnings.map((warning) => (
                   <p key={warning} className="row-warning">
                     <WarningAlt aria-hidden />
@@ -256,6 +311,10 @@ function describeFailure(code: FailureCode, format: TextFormat): string {
 
 export function legHeadingId(legId: string): string {
   return `leg-${legId}`;
+}
+
+function cardId(legId: string): string {
+  return `leg-card-${legId}`;
 }
 
 export function changeButtonId(legId: string): string {

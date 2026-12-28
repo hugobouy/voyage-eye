@@ -283,6 +283,67 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
+test('a click on the card of a leg shows it, and has its via points', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1', 'Bus 2', 'Bus 3');
+  await page.goto(`${app.url}#journey/${journey.id}`);
+  const map = page.getByRole('region', { name: 'Map of the route' });
+  const cards = page
+    .getByRole('list', { name: /legs/ })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading') });
+  const cardOf = (name: string) => cards.filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expectSelected(page, 'leg 1 (Bus 1)');
+
+  await test.step('from its text, but not from what has its own use', async () => {
+    await cardOf('2. Bus 2').getByText('17 December 2026').click();
+    await expectSelected(page, 'leg 2 (Bus 2)');
+    await cardOf('3. Bus 3').getByRole('button', { name: 'Change leg 3 (Bus 3)' }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expectSelected(page, 'leg 2 (Bus 2)');
+    await cardOf('1. Bus 1').getByRole('button', { name: 'Remove leg 1 (Bus 1)' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expectSelected(page, 'leg 2 (Bus 2)');
+  });
+
+  await test.step('and not at the end of selecting its text', async () => {
+    const box = await cardOf('3. Bus 3').getByText('17 December 2026').boundingBox();
+    if (!box) throw new Error('No date');
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 80, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => String(getSelection()))).not.toBe('');
+    await expectSelected(page, 'leg 2 (Bus 2)');
+    await page.evaluate(() => getSelection()?.removeAllRanges());
+  });
+
+  await test.step('via points are inside the card, and can be removed there', async () => {
+    const card = cardOf('2. Bus 2');
+    await map.click({ position: { x: 300, y: 200 } });
+    await expect(card.getByText(/^Via point 1, between/)).toBeVisible();
+    await map.click({ position: { x: 500, y: 300 } });
+    await expect(card.getByText(/^Via point 2, between/)).toBeVisible();
+    await expect(card.getByRole('heading', { name: 'Via points of leg 2 (Bus 2)' })).toBeVisible();
+
+    await cardOf('1. Bus 1').getByText('17 December 2026').click();
+    await expectSelected(page, 'leg 1 (Bus 1)');
+    await expect(card.getByText('2 via points', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Remove via point/ })).toHaveCount(0);
+
+    await card.getByText('2 via points', { exact: true }).click();
+    const remove = card.getByRole('button', { name: /^Remove via point/ });
+    await expect(remove).toHaveCount(2);
+    await remove.first().click();
+    await expect(remove).toHaveCount(1);
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await expect(page.getByRole('heading', { name: 'Not the right line? For leg 2 (Bus 2)' })).toBeFocused();
+    await expect.poll(async () => (await readJourney(page, journey.id)).legs[1]?.via).toEqual([]);
+  });
+  checkPage();
+});
+
 test('the list gives the distance once the route was found, and the new one after a via point', async ({ page }) => {
   const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 6', 'Bus 7');
@@ -949,7 +1010,9 @@ const backgroundOf = (page: Page): Promise<string> =>
 
 test('the page of a journey fits the window, and only its column scrolls', async ({ page }) => {
   const checkPage = await openApp(page);
-  const one = await createJourney(page, 'Bus 1');
+  // The longest that has to fit: four stops, and a title on two lines.
+  const data = { ...busFrom('trainline:1', 'trainline:2', 'trainline:4', 'trainline:1'), serviceName: 'Bus 1' };
+  const one = (await (await page.request.post(`${app.url}api/journeys`, { data })).json()) as SavedJourney;
   const several = await createJourney(page, 'Bus 1', 'Bus 2', 'Bus 3');
   const map = page.getByRole('region', { name: 'Map of the route' });
   const picture = page.getByRole('img', { name: /^The video/ });
@@ -986,8 +1049,19 @@ test('the page of a journey fits the window, and only its column scrolls', async
         await expect(map).toBeInViewport({ ratio: 1 });
         await expect(makeVideo).toBeInViewport({ ratio: 1 });
         const addLeg = page.getByRole('button', { name: 'Add a leg' });
-        if (isBeside && journey === one) await expect(addLeg).toBeInViewport({ ratio: 1 });
-        await scrollColumn(page.getByRole('heading', { name: /^Not the right line/ }));
+        if (journey === one) {
+          const title = await page.getByRole('heading', { level: 2 }).filter({ visible: true }).boundingBox();
+          expect(title?.height, 'two lines').toBeGreaterThan(50);
+          await expect(page.getByRole('heading', { name: 'Not the right line?' })).toBeAttached();
+        }
+        if (isBeside && journey === one) {
+          await expect(addLeg).toBeInViewport({ ratio: 1 });
+          const hidden = await page
+            .locator('.journey-page__side')
+            .evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight);
+          expect(hidden, 'nothing to scroll').toBe(0);
+        }
+        await scrollColumn(addLeg);
         await expect(map).toBeInViewport({ ratio: 1 });
         await expect(makeVideo).toBeInViewport({ ratio: 1 });
 
@@ -1230,10 +1304,10 @@ async function openApp(page: Page) {
 const shownDistance = (page: Page, text: string | RegExp): Locator =>
   page.getByText(text, { exact: true }).filter({ visible: true });
 
-/** The leg whose route can be corrected. Only its card has the stops and the via points. */
+/** The leg whose route can be corrected. Only its card has the stops and the via points. It has none yet. */
 async function expectSelected(page: Page, name: string) {
   await expect(page.getByRole('button', { name: `Show on the map ${name}` })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('heading', { name: `Not the right line for ${name}?` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Not the right line? For ${name}` })).toBeVisible();
 }
 
 /** Opens the credits of the video, and closes them again. */

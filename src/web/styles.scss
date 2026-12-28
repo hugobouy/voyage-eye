@@ -74,6 +74,11 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   block-size: 100dvh;
   min-block-size: 20rem;
 
+  // The top bar, the least of the map, and some of what is below it.
+  @media #{$above} {
+    min-block-size: 28rem;
+  }
+
   .page {
     position: relative;
     flex: 1;
@@ -452,6 +457,18 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   background-color: theme.$background;
   box-shadow: brand.$floating;
 
+  // It scrolls inside a small map, where its pictures come first.
+  @container #{$small-map} {
+    overflow: auto;
+    max-block-size: calc(100cqb - 6rem);
+    // Chromium leaves the map around it empty when something that scrolls is opaque.
+    opacity: 0.999;
+
+    .choice__legend {
+      @include visually-hidden.visually-hidden;
+    }
+  }
+
   .helper-text {
     margin-block-start: $spacing-03;
   }
@@ -489,8 +506,8 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   flex: 1;
   flex-direction: column;
   gap: $spacing-04;
-  // On a phone held sideways, the export is below what the window shows.
-  min-block-size: 14rem;
+  // When there is less, the export below scrolls.
+  min-block-size: 11rem;
 }
 
 .video-stage__screen {
@@ -509,11 +526,24 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   display: flex;
   align-items: center;
   column-gap: $spacing-05;
+
+  &[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 60rem) {
+    column-gap: $spacing-04;
+  }
+
   // The time changes many times a second: its figures keep their width.
   font-variant-numeric: tabular-nums;
 
   .cds--btn {
     min-inline-size: 5.5rem;
+
+    @media (max-width: 60rem) {
+      min-inline-size: 4.5rem;
+    }
   }
 
   > .cds--form-item {
@@ -527,7 +557,14 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 
 .video-output {
   display: grid;
+  // It scrolls by itself before the preview gets too small. The margin is for the lines around what has the focus.
+  overflow: auto;
+  box-sizing: border-box;
   gap: $spacing-03;
+  margin: -$spacing-02;
+  max-block-size: 55%;
+  min-block-size: 0;
+  padding: $spacing-02;
 
   .cds--btn {
     padding-inline: $spacing-05;
@@ -661,6 +698,69 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   box-shadow: inset 0 0 0 1px theme.$border-interactive;
 }
 
+.leg-card--selectable {
+  cursor: pointer;
+
+  // Not from its buttons, which have their own.
+  @media (hover: hover) {
+    &:hover:not(:has(button:hover, .via-points:hover)) {
+      background-color: theme.$background-hover;
+    }
+  }
+}
+
+// Under the stops of the selected leg, and numbered as on the map.
+.via-points {
+  cursor: auto;
+  margin-block-end: $spacing-02;
+}
+
+.via-points__heading {
+  @include type.type-style("heading-compact-01");
+
+  &:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+  }
+}
+
+.via-points__row {
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+
+  .cds--popover-container {
+    flex: none;
+    margin-inline-end: -$spacing-03;
+  }
+}
+
+.via-points__number {
+  @include type.type-style("helper-text-01");
+
+  display: grid;
+  flex: none;
+  border-radius: 50%;
+  background-color: var(--map-route);
+  block-size: 1.375rem;
+  color: var(--map-ground);
+  font-weight: 600;
+  inline-size: 1.375rem;
+  place-items: center;
+}
+
+.via-points__text {
+  @include type.type-style("helper-text-01");
+
+  flex: 1;
+}
+
+// Where the map can be too small for its own help.
+.via-points__more {
+  @media (min-width: 60rem) {
+    display: none;
+  }
+}
+
 .leg-card__header {
   display: flex;
   align-items: center;
@@ -770,7 +870,7 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 .journey-page {
   // The width of the column, or the height of what is above it.
   --side: 22.5rem;
-  --above: 40%;
+  --above: max(40%, 13rem);
   // Between the parts of the column.
   --column-space: #{$spacing-05};
 
@@ -795,7 +895,7 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   block-size: 100%;
   overscroll-behavior: contain;
   // What has the focus stops above "Make the video".
-  scroll-padding-block: $spacing-05 7rem;
+  scroll-padding-block: $spacing-05 9rem;
 
   @media #{$beside} {
     inline-size: var(--side);
@@ -916,7 +1016,6 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 .journey-page__main--video {
   display: flex;
   flex-direction: column;
-  overflow: auto;
   box-sizing: border-box;
   background-color: theme.$layer-01;
   gap: $spacing-04;
@@ -933,13 +1032,17 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
       block-size: var(--above);
       inset: 0 0 auto;
       min-block-size: 0;
+      overflow: auto;
       padding: $spacing-03 $spacing-05;
     }
 
     .video-output {
       position: relative;
       flex: none;
+      overflow: visible;
       border-block-start: 1px solid theme.$border-subtle-00;
+      margin: 0;
+      max-block-size: none;
       padding: $spacing-05;
     }
   }
@@ -949,6 +1052,9 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   display: grid;
   justify-items: start;
   gap: $spacing-05;
+  overflow: auto;
+  box-sizing: border-box;
+  max-block-size: 100%;
   padding: $spacing-06;
 
   .video-stage & {

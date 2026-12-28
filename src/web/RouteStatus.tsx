@@ -70,7 +70,7 @@ export function RouteStatus({ status, leg, path, onRetry }: Props) {
 export function useFindingText(legRoutes: Pick<LegRoute, 'status' | 'leg'>[]): string {
   const isSlow = useIsSlow(legRoutes.some(({ status, leg }) => status.kind === 'finding' && leg.mode === 'rail'));
   const text = legRoutes.length > 1 ? 'Finding the routes…' : 'Finding the route…';
-  return isSlow ? `${text} The first one takes several seconds, while the rail network is loaded.` : text;
+  return isSlow ? `${text} The first one takes several seconds.` : text;
 }
 
 function useIsSlow(isWaiting: boolean): boolean {

@@ -26,8 +26,8 @@ interface Props {
   isExporting: boolean;
   /** The via points of the selected leg were changed. */
   onChange: (route: Route) => void;
-  /** The legs or the form, above what corrects the route of the selected leg. */
-  children: ReactNode;
+  /** The legs or the form. The legs get the list of via points, which is in the card of the selected one. */
+  children: (viaPoints: ReactNode) => ReactNode;
 }
 
 /** The map of a journey, with the via points that correct the route of the selected leg. */
@@ -69,15 +69,14 @@ export function RouteEditor(props: Props) {
       {/* Disables every button and field in it. */}
       <fieldset className="journey-page__column" style={mapColours(routeMapLookOf(colours))} disabled={isExporting}>
         <div className="route-parts">
-          {children}
-          {!isFormOpen && (
+          {children(
             <ViaPointList
               mode={leg.mode}
               legName={hasSeveralLegs ? legLabel(leg, legRoutes.indexOf(selected)) : undefined}
               calls={calls}
               via={route.via}
               onRemove={remove}
-            />
+            />,
           )}
         </div>
         {!isFormOpen && (

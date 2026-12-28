@@ -80,7 +80,7 @@ export function VideoPreview({ canvas, preview, description, isLocked }: Props) 
           )}
         </section>
       </div>
-      <div className="video-controls">
+      <div className="video-controls" hidden={status === 'failed'}>
         <Button kind="tertiary" size="md" disabled={isDisabled} onClick={togglePlay}>
           {isPlaying ? 'Pause' : 'Play'}
         </Button>

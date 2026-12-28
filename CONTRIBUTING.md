@@ -64,7 +64,8 @@ The browser test is in `tests`, and `npm run test:browser` runs it alone. It nee
 It uses the real page and server on free ports, with hand-written stations, one railway and an empty map. It never touches
 `data`, and fails if the page asks the internet for anything else. It covers what a user does up to the first
 percent of the export, then cancels: once for a train, once for a train and its replacement bus. A short case enters a ferry and
-looks at its route. Two others check that via points and a cancelled form never change a leg without a word. One checks
+looks at its route. Two others check that via points and a cancelled form never change a leg without a word. One selects
+legs with a click on their cards, and removes via points inside them. One checks
 that the look chosen on the map is that of the video, and leaves the via points, the line and the view as they were. Four are about the
 page of a journey: its tabs follow the keyboard and the address and keep what they show, the video follows a leg that changes, an export goes
 on in the other tab and leaving asks first, also when the export ends before the answer. One checks that the names, the look and the sorting

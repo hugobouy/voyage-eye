@@ -18,12 +18,24 @@ export function ExportNews({ state }: { state: ExportState }) {
   );
 }
 
-export function ExportProgress({ percent }: { percent: number }) {
+interface ProgressProps {
+  percent: number;
+  helpId?: string;
+  help?: string;
+}
+
+export function ExportProgress({
+  percent,
+  helpId,
+  help = 'Keep this page open until the file is saved.',
+}: ProgressProps) {
   return (
     <div className="export-progress">
       <ProgressBar type="inline" label="Exporting the video" value={percent} />
       <p className="helper-text">{progressText(percent)}</p>
-      <p className="helper-text export-progress__help">Keep this page open until the file is saved.</p>
+      <p id={helpId} className="helper-text">
+        {help}
+      </p>
     </div>
   );
 }
