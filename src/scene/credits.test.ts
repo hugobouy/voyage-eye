@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
+import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg, Provenance } from '../core/journey.ts';
 import { credits } from './credits.ts';
 
-const creditsFor = (provenance: Provenance) =>
+const creditsFor = (provenance: Provenance, format = DEFAULT_FORMAT) =>
   credits({
     legs: [
       {
@@ -13,6 +14,7 @@ const creditsFor = (provenance: Provenance) =>
     from: 'Paris',
     to: 'Lyon',
     look: 'atlas',
+    format,
   });
 
 test('credits the timetable, when the journey comes from one', () => {
@@ -47,6 +49,7 @@ test('says when the line is only indicative, and credits stations only when ther
       from: 'Holyhead',
       to: 'Dublin',
       look: 'atlas',
+      format: DEFAULT_FORMAT,
     });
   expect(ferry('port:1', 'port:2')).toContain('(about 106 km) is only indicative');
   expect(ferry('port:1', 'port:2')).not.toMatch(/Trainline|train ran/);
@@ -65,6 +68,17 @@ test('keeps the text of a journey with one leg', () => {
       'Timetable: Feed, ODbL, saved on 10 December 2026',
     ].join('\n'),
   );
+});
+
+test('writes dates and distances as the project says', () => {
+  const text = creditsFor(
+    { kind: 'scheduled', sourceId: 'feed', snapshotDate: '2026-12-10', credit: 'Feed, ODbL' },
+    { date: 'month-first', distance: 'mi' },
+  );
+  expect(text).toContain('Paris to Lyon, December 17, 2026, TGV');
+  expect(text).toContain('The route shown (267 mi)');
+  expect(text).toContain('saved on December 10, 2026');
+  expect(text).not.toMatch(/ km|17 December/);
 });
 
 test('lists each leg, and each source once', () => {
@@ -102,6 +116,7 @@ test('lists each leg, and each source once', () => {
     from: 'Paris',
     to: 'Lyon',
     look: 'atlas',
+    format: DEFAULT_FORMAT,
   }).split('\n');
   expect(lines.slice(0, 6)).toEqual([
     'Paris to Lyon',

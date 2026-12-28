@@ -1,6 +1,7 @@
 import { Button, Form, InlineNotification, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
 import { type FormEvent, useRef, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
+import type { TextFormat } from '../core/format.ts';
 import { MODES, type Mode } from '../core/journey.ts';
 import { MAX_LEGS } from '../core/legs.ts';
 import { ApiFailure, type FailureCode, failureCode, type SaveTarget, saveByHand } from './api.ts';
@@ -23,6 +24,7 @@ import { describeLostVia } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 import { StationList } from './StationList.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
+import { useFormat } from './use-settings.ts';
 
 /** Saving a journey does not look for its route, so it never gives the two errors about routes. */
 type SaveFailureCode = Exclude<FailureCode, 'path-not-found' | 'rail-network-unavailable'>;
@@ -39,7 +41,7 @@ const failureMessages: Record<SaveFailureCode, string> = {
 
 const LEG_GONE = 'This journey, or this leg of it, no longer exists. It may have been deleted in another tab.';
 
-type Outcome = { kind: 'saved' | 'failed'; message: string } | null;
+type Outcome = { kind: 'saved'; journey: SavedJourney } | { kind: 'failed'; message: string } | null;
 
 export const dateFieldId = (id: string): string => `${id}-serviceDate`;
 
@@ -53,6 +55,7 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
   const saveLock = sharedLock ?? ownLock;
   const [outcome, setOutcome] = useState<Outcome>(null);
   const focusAfterRender = useFocusAfterRender();
+  const format = useFormat();
   const texts = MODE_TEXTS[form.mode];
   const isJourney = target.kind === 'new-journey';
   const changed = target.kind === 'change' ? target.leg : undefined;
@@ -89,7 +92,7 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
         const nextForm = emptyForm();
         // Keep what was typed while the journey was being saved.
         setForm((current) => (current === form ? nextForm : current));
-        setOutcome({ kind: 'saved', message: describeSaved(saved) });
+        setOutcome({ kind: 'saved', journey: saved });
       }
       onSaved(saved);
     } catch (error) {
@@ -181,7 +184,7 @@ export function JourneyForm({ id, target, saveLock: sharedLock, onSaved }: LegFo
             kind={outcome.kind === 'saved' ? 'success' : 'error'}
             role={outcome.kind === 'saved' ? 'status' : 'alert'}
             title={outcome.kind === 'saved' ? 'Journey saved' : `${isJourney ? 'Journey' : 'Leg'} not saved`}
-            subtitle={outcome.message}
+            subtitle={outcome.kind === 'saved' ? describeSaved(outcome.journey, format) : outcome.message}
             lowContrast
             onCloseButtonClick={() => {
               setOutcome(null);
@@ -208,8 +211,8 @@ function startForm(target: SaveTarget): FormContent {
   }
 }
 
-function describeSaved(journey: SavedJourney): string {
-  return `${journeyName(journey)}, ${describeDates(journey)}.`;
+function describeSaved(journey: SavedJourney, format: TextFormat): string {
+  return `${journeyName(journey)}, ${describeDates(journey, format)}.`;
 }
 
 function withoutCorrected(errors: FormErrors, before: FormContent, after: FormContent): FormErrors {

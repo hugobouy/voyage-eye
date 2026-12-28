@@ -10,6 +10,7 @@ import { failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useLegRoutes } from './use-leg-routes.ts';
 import { openJourney } from './use-open-journey.ts';
+import { useFormat } from './use-settings.ts';
 import { VideoEditor } from './VideoEditor.tsx';
 
 const STATUS_ID = 'routes-status';
@@ -50,6 +51,7 @@ function toVideoLegs(legRoutes: LegRoute[]): VideoLeg[] | null {
 /** For several legs: only what is still missing, because the credits below describe each route. */
 function RoutesStatus({ legRoutes, onRetry }: { legRoutes: LegRoute[]; onRetry: () => void }) {
   const focusAfterRender = useFocusAfterRender();
+  const format = useFormat();
   const isFinding = legRoutes.some(({ status }) => status.kind === 'finding');
   return (
     <div id={STATUS_ID} tabIndex={-1} className="route-status">
@@ -64,7 +66,7 @@ function RoutesStatus({ legRoutes, onRetry }: { legRoutes: LegRoute[]; onRetry: 
                 kind="error"
                 role="alert"
                 title={`${failureTitle(status.failure)} for ${legLabel(leg, index)}`}
-                subtitle={failureMessage(status.failure, leg.calls)}
+                subtitle={failureMessage(status.failure, leg.calls, format)}
                 lowContrast
                 hideCloseButton
               />

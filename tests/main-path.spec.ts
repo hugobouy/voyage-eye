@@ -234,6 +234,65 @@ test('says so when a leg is added although "Cancel" was pressed', async ({ page 
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
+test('settings change the whole app at once, and stay after a reload', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  const credits = page.getByLabel('Credits to paste in the video description');
+  await expect(credits).toHaveValue(/17 December 2026.*\n.*about 29 km/);
+
+  const openSettings = page.getByRole('button', { name: 'Settings' });
+  await openSettings.click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByText('Dark', { exact: true }).click();
+  await dialog.getByText('September 12, 2026').click();
+  await dialog.getByText('Miles').click();
+  await page.keyboard.press('Escape');
+  await expect(openSettings).toBeFocused();
+
+  const expectChosen = async () => {
+    await expect(credits).toHaveValue(/December 17, 2026.*\n.*about 18 mi/);
+    await expect(page.getByText('December 17, 2026, Lille Flandres to Lens')).toBeVisible();
+    await expect.poll(() => backgroundOf(page)).toBe(DARK);
+  };
+  await expectChosen();
+  await page.reload();
+  await expectChosen();
+
+  await test.step('the theme can follow the system, also when it changes', async () => {
+    await openSettings.click();
+    await dialog.getByText('Same as the system').click();
+    await expect.poll(() => backgroundOf(page)).not.toBe(DARK);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => backgroundOf(page)).toBe(DARK);
+  });
+  checkPage();
+});
+
+test('works in a browser that keeps nothing, and says so', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    });
+  });
+  const checkPage = await openApp(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByText('Miles').click();
+  await expect(dialog.getByRole('radio', { name: 'Miles' })).toBeChecked();
+  await expect(dialog.getByText('This browser does not let the page save your settings.')).toBeVisible();
+  checkPage();
+});
+
+/** The dark background of docs/brand.md. */
+const DARK = 'rgb(23, 21, 26)';
+
+const backgroundOf = (page: Page): Promise<string> =>
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
 /** By bus from Lille to Lens, once for each name. */
 async function createJourney(page: Page, ...names: string[]): Promise<SavedJourney> {
   const [first, ...others] = names.map((serviceName) => ({ ...busFrom('trainline:1', 'trainline:2'), serviceName }));

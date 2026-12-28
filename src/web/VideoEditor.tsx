@@ -6,6 +6,7 @@ import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import { CreditsPanel } from './CreditsPanel.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
 import { usePreview } from './use-preview.ts';
+import { useFormat } from './use-settings.ts';
 import { useSettled } from './use-settled.ts';
 import { useVideoExport } from './use-video-export.ts';
 import { VideoPreview } from './VideoPreview.tsx';
@@ -18,14 +19,15 @@ export function VideoEditor({ legs }: { legs: VideoLeg[] }) {
   const [from, setFrom] = useState(legs.at(0)?.leg.calls.at(0)?.station.name ?? '');
   const [to, setTo] = useState(legs.at(-1)?.leg.calls.at(-1)?.station.name ?? '');
   const [look, setLook] = useState<LookId>(DEFAULT_LOOK);
+  const format = useFormat();
   const fromError = nameError(from);
   const toError = nameError(to);
   const isValid = !fromError && !toError;
 
   const [fromName, toName] = [from.trim(), to.trim()];
   const project = useMemo<VideoProject>(
-    () => ({ legs, from: fromName, to: toName, look }),
-    [legs, fromName, toName, look],
+    () => ({ legs, from: fromName, to: toName, look, format }),
+    [legs, fromName, toName, look, format],
   );
   const previewProject = useSettled(project, isValid);
 

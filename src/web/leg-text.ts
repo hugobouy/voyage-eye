@@ -1,9 +1,10 @@
 import { distance } from '../core/distance.ts';
+import { formatDate, formatDistance, type TextFormat } from '../core/format.ts';
 import type { Leg } from '../core/journey.ts';
 import { courseOf, isSameCourse, type LegCourse } from '../core/legs.ts';
-import { endDate, formatDate } from './journey-text.ts';
+import { endDate } from './journey-text.ts';
 import type { LegRoute } from './leg-routes.ts';
-import { formatDistance, names } from './route-text.ts';
+import { names } from './route-text.ts';
 
 // What the page says about how a leg fits in its journey.
 
@@ -14,7 +15,7 @@ import { formatDistance, names } from './route-text.ts';
 const FAR_APART = 20_000;
 
 /** What looks wrong between a leg and the one before. The user may be right, so nothing is refused. */
-export function legWarnings(before: Leg | undefined, leg: Leg): string[] {
+export function legWarnings(before: Leg | undefined, leg: Leg, format: TextFormat): string[] {
   const end = before?.calls.at(-1)?.station;
   const start = leg.calls.at(0)?.station;
   if (!before || !end || !start) return [];
@@ -22,12 +23,12 @@ export function legWarnings(before: Leg | undefined, leg: Leg): string[] {
   const gap = distance(end.position, start.position);
   if (gap > FAR_APART) {
     warnings.push(
-      `Starts at ${start.name}, about ${formatDistance(gap)} from ${end.name}, where the leg before ends. Is a leg missing?`,
+      `Starts at ${start.name}, about ${formatDistance(gap, format)} from ${end.name}, where the leg before ends. Is a leg missing?`,
     );
   }
   if (leg.serviceDate < endDate(before)) {
     warnings.push(
-      `Dated before the end of the leg before, on ${formatDate(endDate(before))}. Check the dates and the order.`,
+      `Dated before the end of the leg before, on ${formatDate(endDate(before), format)}. Check the dates and the order.`,
     );
   }
   return warnings;

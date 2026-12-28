@@ -46,6 +46,15 @@ the via points: one request at a time for each leg, ignoring answers for a leg t
 The page warns, without refusing, when a leg starts more than 20 km from the end of the one before, or is dated before it
 (`web/leg-text.ts`). Changing trains across a city or walking to a port is less than that: Caen station is 14 km from its port.
 
+## Settings
+
+The theme and the way to write dates and distances are kept in the browser (`localStorage`), not on the server. `web/settings.ts` reads them,
+with the default for anything missing or damaged, and `web/use-settings.ts` gives them to the page and to other tabs. A small script in
+`web/index.html` sets the theme before the first picture, so that the page never flashes in the other one.
+
+Dates and distances are written by `core/format.ts` alone, in fixed languages, never the one of the computer. The scene does not read the
+settings: they are in the `VideoProject` it receives (`format`), so that a frame depends only on the project and its number.
+
 ## Common model
 
 ```ts
@@ -179,7 +188,7 @@ points, placed anywhere.
 
 ## Export
 
-1. Fix the project: legs with their paths, names, look, duration, size.
+1. Fix the project: legs with their paths, names, look, way to write dates and distances, duration, size.
 2. For each frame, compute the scene from the frame number alone.
 3. Draw the map at 3840×2160 and wait until all its tiles are loaded, then draw the route and all texts over it. The map
    itself has no text: MapLibre's labels depend on earlier frames, and would run into the title.

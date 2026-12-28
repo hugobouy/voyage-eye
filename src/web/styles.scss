@@ -32,25 +32,44 @@
 @use "@carbon/react/scss/components/text-input";
 @use "@carbon/react/scss/components/tooltip";
 @use "fonts";
+// Last, because it changes the components above.
+@use "theme" as brand;
 
-:root {
-  @include theme.theme(themes.$white);
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-block-end: 1px solid theme.$border-subtle-00;
+  padding: $spacing-03 $spacing-05;
 
-  @media (prefers-color-scheme: dark) {
-    @include theme.theme(themes.$g100);
+  // Level with the content below.
+  @include breakpoint.breakpoint("md") {
+    padding-inline: $spacing-07;
+  }
+}
+
+.top-bar__settings {
+  margin-inline-end: -$spacing-05;
+}
+
+.top-bar__logo {
+  display: block;
+  aspect-ratio: 304 / 64;
+  background: var(--logo) center / contain no-repeat;
+  block-size: 2.375rem;
+
+  &:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+    outline-offset: $spacing-01;
   }
 }
 
 .page {
-  padding-block: $spacing-07;
+  padding-block-end: $spacing-07;
 }
 
 .page-section {
   margin-block-start: $spacing-07;
-}
-
-.page-heading {
-  @include type.type-style("heading-05");
 }
 
 .section-heading {
@@ -62,8 +81,12 @@
   }
 }
 
+.journey-name {
+  @include type.type-style("heading-02");
+}
+
 .journey-heading {
-  @include type.type-style("heading-compact-01");
+  @include type.type-style("heading-compact-02");
 
   // The heading of the via points, as above.
   &:focus-visible {
@@ -93,11 +116,13 @@
 
 .route-map {
   // The background map is light, also when the page is dark. So is everything on it.
-  @include theme.theme(themes.$white);
+  @include theme.theme(brand.only-colours(themes.$white));
 
   position: relative;
   block-size: 65vh;
   min-block-size: 20rem;
+  overflow: hidden;
+  border-radius: brand.$corner-large;
   color: theme.$text-primary;
 
   // Carbon's reset gives every section a display, which would show it again.
@@ -141,6 +166,8 @@
 .video-preview {
   position: relative;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: brand.$corner-large;
   background-color: theme.$layer-01;
 
   // As for the map above.
@@ -169,6 +196,8 @@
   display: flex;
   align-items: center;
   column-gap: $spacing-05;
+  // The time changes many times a second: its figures keep their width.
+  font-variant-numeric: tabular-nums;
 }
 
 // As wide as the preview. Carbon stops at a fixed width.
@@ -231,7 +260,12 @@
   display: flex;
   flex-wrap: wrap;
   // The text of the first button starts where the text above does.
-  margin-inline-start: -$spacing-05;
+  margin-inline-start: -$spacing-04;
+
+  // All of them fit on one line, next to the map.
+  .cds--btn:not(.cds--btn--icon-only) {
+    padding-inline: $spacing-04;
+  }
 }
 
 // The leg whose route can be corrected.

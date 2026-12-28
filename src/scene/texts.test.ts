@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
+import { DEFAULT_FORMAT, formatDistance } from '../core/format.ts';
 import type { Leg } from '../core/journey.ts';
 import { credits } from './credits.ts';
-import { counterText, distanceText, trainTexts } from './texts.ts';
+import { counterText, trainTexts } from './texts.ts';
 import { arrivalAt, metresAt, type Span, shareTime, stopOpacity, textOpacities } from './timeline.ts';
 
 const leg: Leg = {
@@ -23,18 +24,14 @@ it('names the operator only when the name of the train does not', () => {
 
 it('does not give the length of an indicative line as exact', () => {
   const path = { line: [], passes: [], distance: 105_400 };
-  expect(counterText(path, 105_400)).toBe('105 km');
-  expect(counterText({ ...path, isIndicative: true }, 105_400)).toBe('About 105 km');
+  expect(counterText(path, 105_400, DEFAULT_FORMAT)).toBe('105 km');
+  expect(counterText({ ...path, isIndicative: true }, 105_400, DEFAULT_FORMAT)).toBe('About 105 km');
 });
 
 it('counts from zero to the distance of the path', () => {
-  expect([0, 30, 240, 400, 479].map((frame) => distanceText(metresAt(1_234_567, span, frame)))).toEqual([
-    '0 km',
-    '0 km',
-    expect.stringMatching(/^\d{3} km$/),
-    '1,235 km',
-    '1,235 km',
-  ]);
+  expect(
+    [0, 30, 240, 400, 479].map((frame) => formatDistance(metresAt(1_234_567, span, frame), DEFAULT_FORMAT)),
+  ).toEqual(['0 km', '0 km', expect.stringMatching(/^\d{3} km$/), '1,235 km', '1,235 km']);
 });
 
 it('shows the texts first, and a stop once the train is there', () => {
@@ -55,6 +52,7 @@ it('credits every source, and does not claim that the train ran there', () => {
     from: 'Paris',
     to: 'Marseille',
     look: 'atlas',
+    format: DEFAULT_FORMAT,
   });
   expect(text).toContain('Paris to Marseille, 17 December 2026, TGV INOUI 6607, SNCF');
   for (const source of ['OpenStreetMap contributors', 'OpenFreeMap', 'OpenMapTiles', 'CC BY 4.0', 'Trainline']) {

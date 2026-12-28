@@ -2,16 +2,18 @@ import { Add, ArrowDown, ArrowUp, TrashCan, WarningAlt } from '@carbon/icons-rea
 import { Button, ContainedList, ContainedListItem, InlineNotification, Stack } from '@carbon/react';
 import { useRef, useState } from 'react';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
+import { formatDate, type TextFormat } from '../core/format.ts';
 import { MAX_LEGS } from '../core/legs.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { type FailureCode, failureCode, removeLeg, saveLegOrder } from './api.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
-import { describeProvenance, describeRoute, formatDate } from './journey-text.ts';
+import { describeProvenance, describeRoute } from './journey-text.ts';
 import type { LegRoute, RouteStatus } from './leg-routes.ts';
 import { legLabel, legWarnings } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 import { failureMessage, failureTitle, NOW_AS_SAVED } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
+import { useFormat } from './use-settings.ts';
 
 export const LEGS_HEADING_ID = 'legs';
 export const ADD_LEG_ID = 'add-leg';
@@ -41,6 +43,7 @@ export function LegList(props: Props) {
   const [announcement, setAnnouncement] = useState('');
   const isMoving = useRef(false);
   const focusAfterRender = useFocusAfterRender();
+  const format = useFormat();
 
   // Those on the page: the last ones may not be saved yet.
   const viaCountOf = (leg: SavedLeg) => legRoutes.find((each) => each.leg.id === leg.id)?.route.via.length ?? 0;
@@ -69,7 +72,7 @@ export function LegList(props: Props) {
       const moved = await saveLegOrder(journey.id, ids.toSpliced(index, 1).toSpliced(index + by, 0, leg.id));
       onChanged(moved);
       const place = moved.legs.findIndex(({ id }) => id === leg.id);
-      const hasWarnings = moved.legs.some((each, i) => legWarnings(moved.legs[i - 1], each).length > 0);
+      const hasWarnings = moved.legs.some((each, i) => legWarnings(moved.legs[i - 1], each, format).length > 0);
       setAnnouncement(
         `${leg.serviceName} is now leg ${place + 1} of ${legs.length}.${hasWarnings ? ' The list has warnings.' : ''}`,
       );
@@ -113,7 +116,7 @@ export function LegList(props: Props) {
             kind="error"
             role="alert"
             title={failure.title}
-            subtitle={describeFailure(failure.code)}
+            subtitle={describeFailure(failure.code, format)}
             lowContrast
             onCloseButtonClick={() => {
               setFailure(null);
@@ -220,7 +223,7 @@ export function LegList(props: Props) {
             focusAfterRender(removeButtonId(toRemove.id));
           }}
         >
-          {toRemove.serviceName}, {formatDate(toRemove.serviceDate)}, {describeRoute(toRemove)}
+          {toRemove.serviceName}, {formatDate(toRemove.serviceDate, format)}, {describeRoute(toRemove)}
           {viaCountOf(toRemove) > 0 && ', with its via points'}. This cannot be undone.
         </ConfirmDialog>
       )}
@@ -236,7 +239,8 @@ interface SummaryProps {
 }
 
 function LegSummary({ leg, previous, number, routeStatus }: SummaryProps) {
-  const warnings = legWarnings(previous, leg);
+  const format = useFormat();
+  const warnings = legWarnings(previous, leg, format);
   if (routeStatus?.kind === 'failed') warnings.push(`${failureTitle(routeStatus.failure)}.`);
   return (
     <>
@@ -244,10 +248,10 @@ function LegSummary({ leg, previous, number, routeStatus }: SummaryProps) {
         {number}. {trainTexts(leg).join(', ')}
       </h4>
       <p className="journey-line">
-        {MODE_TEXTS[leg.mode].label}, {formatDate(leg.serviceDate)}
+        {MODE_TEXTS[leg.mode].label}, {formatDate(leg.serviceDate, format)}
       </p>
       <p className="journey-line">{describeRoute(leg)}</p>
-      <p className="helper-text">{describeProvenance(leg.provenance)}</p>
+      <p className="helper-text">{describeProvenance(leg.provenance, format)}</p>
       {warnings.map((warning) => (
         <p key={warning} className="row-warning">
           <WarningAlt aria-hidden />
@@ -258,11 +262,11 @@ function LegSummary({ leg, previous, number, routeStatus }: SummaryProps) {
   );
 }
 
-function describeFailure(code: FailureCode): string {
+function describeFailure(code: FailureCode, format: TextFormat): string {
   if (code === 'conflict' || code === 'not-found') {
     return NOW_AS_SAVED;
   }
-  return failureMessage({ step: 'find', code }, []);
+  return failureMessage({ step: 'find', code }, [], format);
 }
 
 export function legHeadingId(legId: string): string {

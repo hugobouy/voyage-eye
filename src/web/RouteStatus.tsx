@@ -5,6 +5,7 @@ import type { Path } from '../core/path.ts';
 import { canRetry, type RouteStatus as Status } from './leg-routes.ts';
 import { describeDistance, failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
+import { useFormat } from './use-settings.ts';
 
 /** After this time, the server is probably loading the rail network. */
 const SLOW_AFTER_MS = 1500;
@@ -19,11 +20,12 @@ interface Props {
 
 export function RouteStatus({ status, leg, path, onRetry }: Props) {
   const focusAfterRender = useFocusAfterRender();
+  const format = useFormat();
   const isSlow = useIsSlow(status.kind === 'finding' && leg.mode === 'rail');
   const findingText = isSlow
     ? 'Finding the route… The first one takes several seconds, while the rail network is loaded.'
     : 'Finding the route…';
-  const foundText = status.kind === 'found' && path ? describeDistance(path) : '';
+  const foundText = status.kind === 'found' && path ? describeDistance(path, format) : '';
 
   return (
     <div id={STATUS_ID} tabIndex={-1} className="route-status">
@@ -45,7 +47,7 @@ export function RouteStatus({ status, leg, path, onRetry }: Props) {
             kind="error"
             role="alert"
             title={failureTitle(status.failure)}
-            subtitle={failureMessage(status.failure, leg.calls)}
+            subtitle={failureMessage(status.failure, leg.calls, format)}
             lowContrast
             hideCloseButton
           />
