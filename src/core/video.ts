@@ -8,6 +8,8 @@ export const VIDEO_TEXTS = ['date', 'train', 'distance', 'made-with'] as const;
 /** Pixels of the exported video. */
 export const VIDEO_SIZES = ['3840x2160', '2560x1440', '1920x1080'] as const;
 export const VIDEO_FPS = [60, 30] as const;
+export type VideoSize = (typeof VIDEO_SIZES)[number];
+export type VideoFps = (typeof VIDEO_FPS)[number];
 
 /** Longest name in the title. */
 export const MAX_VIDEO_NAME = 60;
@@ -22,14 +24,19 @@ export interface VideoOptions {
   routeColour?: string;
   length?: (typeof VIDEO_LENGTHS)[number];
   hiddenTexts?: (typeof VIDEO_TEXTS)[number][];
-  size?: (typeof VIDEO_SIZES)[number];
-  fps?: (typeof VIDEO_FPS)[number];
+  size?: VideoSize;
+  fps?: VideoFps;
 }
 
 export interface VideoName {
   name: string;
   /** The station it was written for. When the journey starts or ends elsewhere, the name no longer means anything. */
   stationId: string;
+}
+
+export function pixelsOf(size: VideoSize): { width: number; height: number } {
+  const [width, height] = size.split('x').map(Number) as [number, number];
+  return { width, height };
 }
 
 /** Without the names written for a station where the journey no longer starts or ends. */

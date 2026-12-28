@@ -55,6 +55,7 @@ The aim is to notice when something that worked stops working, with few tests th
 | Routes of the legs | Found once, then again only for the leg that changed. Late answers and unsaved via points | `check` |
 | Options of the video | Kept when legs change, except a name for another station. Saved one request at a time, and when leaving the page | `check` |
 | Sketches of the routes | Keep the shape of the line. Never those of an older route, also when it arrives late | `check` |
+| Export | Which frames a file at 30 per second has, bit rate, and what is proposed when the browser cannot encode the choice | `check` |
 | Interface | Browser tests of the main path, with one leg and with two: enter a journey, see its route, start the export | `check` |
 
 The browser test is in `tests`, and `npm run test:browser` runs it alone. It needs its own browser, installed once:
@@ -64,7 +65,7 @@ It uses the real page and server on free ports, with hand-written stations, one 
 `data`, and fails if the page asks the internet for anything else. It covers what a user does up to the first
 percent of the export, then cancels: once for a train, once for a train and its replacement bus. A short case enters a ferry and
 looks at its route. Two others check that via points and a cancelled form never change a leg without a word. One checks that the names, the look and the sorting
-come back after the page is loaded again, and one that the list gives the distance of a route that was found. It does **not** cover:
+come back after the page is loaded again, and one that the list gives the distance of a route that was found. One chooses the size and speed of the file and saves a still image. It does **not** cover:
 
 - a finished video file, and how the map and the video look: watch one exported video;
 - hardware encoding: the test lets Chromium encode in software, because the machine may have no graphics card, as on

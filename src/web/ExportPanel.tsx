@@ -1,15 +1,21 @@
 import { Button, InlineNotification, ProgressBar, Stack } from '@carbon/react';
 import { useEffect, useRef } from 'react';
+import type { ExportChoice, ExportSupport } from './export-choice.ts';
 import type { ExportState } from './use-video-export.ts';
-import { progressText } from './video-text.ts';
+import { exportChoiceText, progressText } from './video-text.ts';
 
 interface Props {
   state: ExportState;
+  choice: ExportChoice;
+  /** Undefined as long as it is not known. */
+  support: ExportSupport | undefined;
+  /** While something else needs the memory. */
+  isBlocked: boolean;
   onExport: () => void;
   onCancel: () => void;
 }
 
-export function ExportPanel({ state, onExport, onCancel }: Props) {
+export function ExportPanel({ state, choice, support, isBlocked, onExport, onCancel }: Props) {
   const exportButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const isWorking = state.status === 'working';
@@ -36,7 +42,7 @@ export function ExportPanel({ state, onExport, onCancel }: Props) {
           key="export"
           ref={exportButton}
           size="md"
-          disabled={state.status === 'unsupported'}
+          disabled={isBlocked || support?.isSupported === false}
           onClick={onExport}
           aria-describedby="export-help"
         >
@@ -44,15 +50,23 @@ export function ExportPanel({ state, onExport, onCancel }: Props) {
         </Button>
       )}
       <p id="export-help" className="helper-text">
-        MP4, 3840 × 2160, 60 frames per second. Keep this page open until the file is saved.
+        MP4, {exportChoiceText(choice)}. Keep this page open until the file is saved.
       </p>
-      {state.status === 'unsupported' && (
+      {support?.isSupported === false && (
         <InlineNotification
           className="notification"
           kind="warning"
           role="status"
-          title="This browser cannot export the video"
-          subtitle="It cannot encode H.264 in 4K at 60 frames per second. Open this page in a recent version of Chrome on a computer."
+          title={
+            support.alternative
+              ? 'This browser cannot export the video as chosen'
+              : 'This browser cannot export the video'
+          }
+          subtitle={
+            support.alternative
+              ? `It cannot encode ${exportChoiceText(choice)}. It can do ${exportChoiceText(support.alternative)}: choose that above.`
+              : `It cannot encode H.264 in ${exportChoiceText(choice)}, nor anything smaller. Open this page in a recent version of Chrome on a computer.`
+          }
           lowContrast
           hideCloseButton
         />

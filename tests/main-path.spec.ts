@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { SavedJourney } from '../src/core/api.ts';
 import { startApp } from './app.ts';
@@ -159,6 +160,45 @@ test('enter a train and its replacement bus, export them as one video', async ({
     await startAndCancelExport(page);
   });
 
+  checkPage();
+});
+
+test('choose the size and speed of the file, save a still image', async ({ page }) => {
+  await allowSoftwareEncoding(page, { largestWidth: 2560 });
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 6');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  await expect(page.getByText('Preview ready.')).toBeAttached();
+  const exportButton = page.getByRole('button', { name: 'Export video' });
+
+  await test.step('a smaller size is proposed when the browser cannot encode it, and never chosen for the user', async () => {
+    await expect(page.getByText(/It can do 2560 × 1440 at 60 frames per second: choose that above/)).toBeVisible();
+    await expect(exportButton).toBeDisabled();
+    await expect(page.getByRole('radio', { name: '3840 × 2160' })).toBeChecked();
+    await page.getByText('2560 × 1440', { exact: true }).click();
+    await expect(exportButton).toBeEnabled();
+  });
+
+  await test.step('the choices come back after loading the page again', async () => {
+    await page.getByText('1920 × 1080', { exact: true }).click();
+    await page.getByText('30', { exact: true }).click();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: '1920 × 1080' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: '30', exact: true })).toBeChecked();
+    await expect(page.getByText(/^MP4, 1920 × 1080 at 30 frames per second\./)).toBeVisible();
+  });
+
+  await test.step('the still image has the chosen size', async () => {
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save still image' }).click(),
+    ]);
+    expect(file.suggestedFilename()).toBe('2026-12-17-bus-6-lille-flandres-lens-atlas.png');
+    const png = await readFile(await file.path());
+    // A PNG file starts with its width and height, after 16 bytes.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1920, 1080]);
+    await expect(page.getByText('Image saved', { exact: true })).toBeVisible();
+  });
   checkPage();
 });
 
@@ -435,21 +475,24 @@ function watchProblems(page: Page): string[] {
 
 /**
  * The app asks for a hardware encoder, which a test machine may not have. Chromium's own encoder does the same work,
- * only more slowly, so the test lets it.
+ * only more slowly, so the test lets it. With `largestWidth` it also plays a browser that cannot encode larger videos.
  */
-async function allowSoftwareEncoding(page: Page) {
-  await page.addInitScript(() => {
+async function allowSoftwareEncoding(page: Page, { largestWidth = 3840 } = {}) {
+  await page.addInitScript((largestWidth) => {
     const { isConfigSupported } = VideoEncoder;
     const { configure } = VideoEncoder.prototype;
     const inSoftware = (config: VideoEncoderConfig) => ({
       ...config,
       hardwareAcceleration: 'prefer-software' as const,
     });
-    VideoEncoder.isConfigSupported = (config) => isConfigSupported.call(VideoEncoder, inSoftware(config));
+    VideoEncoder.isConfigSupported = async (config) =>
+      config.width > largestWidth
+        ? { supported: false, config }
+        : isConfigSupported.call(VideoEncoder, inSoftware(config));
     VideoEncoder.prototype.configure = function (config) {
       configure.call(this, inSoftware(config));
     };
-  });
+  }, largestWidth);
 }
 
 /** Waits inside the page: drawing in 4K without a graphics card keeps it too busy to be asked again and again. */

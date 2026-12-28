@@ -13,11 +13,16 @@ import { LOOKS, lookFor } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import type { FailureCode } from './api.ts';
 import { CreditsPanel } from './CreditsPanel.tsx';
+import { ExportChoices } from './ExportChoices.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
+import { exportChoiceOf } from './export-choice.ts';
 import { failureMessage, failureTitle } from './route-text.ts';
+import { StillImagePanel } from './StillImagePanel.tsx';
+import { useExportSupport } from './use-export-support.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { usePreview } from './use-preview.ts';
 import { useSettled } from './use-settled.ts';
+import { useStillImage } from './use-still-image.ts';
 import { useVideoExport } from './use-video-export.ts';
 import type { VideoOptionsState } from './use-video-options.ts';
 import { VideoPreview } from './VideoPreview.tsx';
@@ -54,6 +59,9 @@ export function VideoEditor({ legs, videoOptions }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const preview = usePreview(canvas, previewProject);
   const { state, start: startExport, cancel } = useVideoExport();
+  const exportChoice = exportChoiceOf(options);
+  const exportSupport = useExportSupport(exportChoice);
+  const stillImage = useStillImage();
   const focusAfterRender = useFocusAfterRender();
   const isExporting = state.status === 'working';
 
@@ -73,10 +81,19 @@ export function VideoEditor({ legs, videoOptions }: Props) {
     focusAfterRender(CHOICES_ID);
   }
 
+  const focusWrongName = () => document.getElementById(fromError ? FROM_ID : TO_ID)?.focus();
+
   function exportVideo() {
-    if (!isValid) return document.getElementById(fromError ? FROM_ID : TO_ID)?.focus();
+    if (!isValid) return focusWrongName();
     preview.pause();
-    startExport(project);
+    startExport(project, exportChoice);
+  }
+
+  function saveStillImage() {
+    if (!isValid) return focusWrongName();
+    preview.pause();
+    // What the preview shows, also when a choice was made a moment ago.
+    stillImage.save(previewProject, preview.frame, exportChoice.size);
   }
 
   return (
@@ -132,7 +149,22 @@ export function VideoEditor({ legs, videoOptions }: Props) {
               <RadioButton key={id} id={`video-look-${id}`} value={id} labelText={label} />
             ))}
           </RadioButtonGroup>
-          <ExportPanel state={state} onExport={exportVideo} onCancel={cancel} />
+          <ExportChoices choice={exportChoice} onChange={change} disabled={isExporting} />
+          <ExportPanel
+            state={state}
+            choice={exportChoice}
+            support={exportSupport}
+            isBlocked={stillImage.state.status === 'working'}
+            onExport={exportVideo}
+            onCancel={cancel}
+          />
+          <StillImagePanel
+            state={stillImage.state}
+            size={exportChoice.size}
+            isExporting={isExporting}
+            hasPreview={preview.status === 'ready'}
+            onSave={saveStillImage}
+          />
           <CreditsPanel project={project} />
         </Stack>
         <p role="status" className="cds--visually-hidden">

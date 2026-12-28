@@ -1,6 +1,7 @@
 import type { StationRef } from '../core/journey.ts';
-import { MAX_VIDEO_NAME, type VideoName } from '../core/video.ts';
+import { MAX_VIDEO_NAME, pixelsOf, type VideoName, type VideoSize } from '../core/video.ts';
 import { FPS, type VideoProject } from '../scene/project.ts';
+import type { ExportChoice } from './export-choice.ts';
 
 // The texts of the video view, and the name of the exported file.
 
@@ -36,13 +37,23 @@ export function progressText(percent: number): string {
   return percent === 100 ? 'Finishing the file…' : `${percent}%`;
 }
 
-/** "2026-12-17-eurostar-paris-london-atlas.mp4". With several legs, without the operator. */
-export function videoFileName(project: VideoProject): string {
+/** "3840 × 2160" */
+export function sizeText(size: VideoSize): string {
+  const { width, height } = pixelsOf(size);
+  return `${width} × ${height}`;
+}
+
+/** "3840 × 2160 at 60 frames per second" */
+export const exportChoiceText = ({ size, fps }: ExportChoice): string =>
+  `${sizeText(size)} at ${fps} frames per second`;
+
+/** "2026-12-17-eurostar-paris-london-atlas.mp4", or ".png" for a still image. With several legs, without the operator. */
+export function exportFileName(project: VideoProject, extension: 'mp4' | 'png'): string {
   const { legs, from, to, look } = project;
   const first = legs.at(0)?.leg;
   const train = legs.length === 1 ? (first?.operator ?? first?.serviceName) : undefined;
   const parts = [first?.serviceDate, train, from, to, look].map((part) => toFileNamePart(part ?? ''));
-  return `${parts.filter(Boolean).join('-')}.mp4`;
+  return `${parts.filter(Boolean).join('-')}.${extension}`;
 }
 
 /** Only a to z, digits and hyphens, which are safe on every system. */
