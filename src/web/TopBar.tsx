@@ -27,14 +27,16 @@ export function TopBar() {
           Settings
         </Button>
       </div>
-      {isOpen && (
-        <SettingsDialog
-          onClose={() => {
-            setIsOpen(false);
-            focusAfterRender(SETTINGS_ID);
-          }}
-        />
-      )}
+      <SettingsDialog
+        isOpen={isOpen}
+        onClose={() => {
+          setIsOpen(false);
+          // After Escape the browser has already given the focus back, and this comes later: it may have moved on.
+          // But Safari does not focus a button that is clicked, so there it has nothing to give it back to.
+          const { activeElement, body } = document;
+          if (activeElement === body || activeElement?.closest('dialog')) focusAfterRender(SETTINGS_ID);
+        }}
+      />
     </header>
   );
 }

@@ -3,7 +3,6 @@
   $css--font-face: false
 );
 @use "@carbon/react/scss/reset";
-@use "@carbon/react/scss/grid";
 @use "@carbon/react/scss/layer";
 @use "@carbon/react/scss/layout";
 @use "@carbon/react/scss/breakpoint";
@@ -25,7 +24,6 @@
 @use "@carbon/react/scss/components/notification";
 @use "@carbon/react/scss/components/popover";
 @use "@carbon/react/scss/components/progress-bar";
-@use "@carbon/react/scss/components/radio-button";
 @use "@carbon/react/scss/components/select";
 @use "@carbon/react/scss/components/skeleton-styles";
 @use "@carbon/react/scss/components/slider";
@@ -54,15 +52,16 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   scroll-padding-block-start: var(--top-bar-height);
 }
 
-.page {
-  padding-block-end: $spacing-07;
+// Of a page that is not the one of a journey.
+.page-content {
+  box-sizing: border-box;
+  margin-inline: auto;
+  max-inline-size: 80rem;
+  padding: 2.25rem $spacing-05 $spacing-09;
 
-  // Carbon adds half a gutter. Together they are the space at the sides of the top bar.
-  > div > .cds--css-grid,
-  > section > .cds--css-grid {
-    @include breakpoint.breakpoint("md") {
-      padding-inline: $spacing-03;
-    }
+  // Level with the top bar, as long as the window is not wider.
+  @include breakpoint.breakpoint("md") {
+    padding-inline: $spacing-06;
   }
 }
 
@@ -83,7 +82,6 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
     position: relative;
     flex: 1;
     min-block-size: 0;
-    padding: 0;
   }
 }
 
@@ -150,10 +148,6 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   }
 }
 
-.page-section {
-  margin-block-start: $spacing-07;
-}
-
 .page-title {
   @include type.type-style("heading-04");
 }
@@ -199,25 +193,22 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: $spacing-05 $spacing-06;
+  gap: $spacing-04;
 
   .page-title {
-    flex: 1 1 14rem;
+    flex: 1 1 16rem;
   }
 
   // Next to the button, and level with it.
   .cds--form-item {
     flex: none;
-  }
-
-  .cds--radio-button-group {
-    margin-block-end: $spacing-02;
+    inline-size: auto;
   }
 }
 
 .journey-tiles {
   display: grid;
-  gap: $spacing-08 $spacing-06;
+  gap: 2.25rem 1.75rem;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.25rem), 1fr));
 }
 
@@ -264,10 +255,7 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 .journey-tile__facts {
   @include type.type-style("body-01");
 
-  display: flex;
-  flex-wrap: wrap;
   color: theme.$text-secondary;
-  column-gap: $spacing-05;
 }
 
 // Next to the name. Margins are measured on the width of the tile, and so is the height of the picture.
@@ -276,6 +264,15 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   inset-block-start: $spacing-03;
   inset-inline-end: 0;
   margin-block-start: calc(100% * 9 / 16);
+
+  // Quiet until it can be needed. Without a mouse, nothing would show it.
+  @media (hover: hover) and (not (any-pointer: coarse)) {
+    opacity: 0;
+
+    .journey-tile:is(:hover, :focus-within) & {
+      opacity: 1;
+    }
+  }
 }
 
 .side-panel {
@@ -284,12 +281,12 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   background-color: theme.$background;
   block-size: 100dvh;
   color: theme.$text-primary;
-  inline-size: 30rem;
+  inline-size: 28.75rem;
   margin-inline: auto 0;
   max-block-size: none;
   max-inline-size: 100%;
   overscroll-behavior: contain;
-  padding: 0 $spacing-06 $spacing-07;
+  padding: 0 1.75rem $spacing-07;
   // A field that receives the focus stops below the header, which stays at the top.
   scroll-padding-block: 5.5rem $spacing-06;
 
@@ -312,12 +309,25 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   justify-content: space-between;
   background-color: theme.$background;
   inset-block-start: 0;
-  margin-block-end: $spacing-05;
-  padding-block: $spacing-05;
+  padding-block: 1.25rem;
+}
 
-  // Its text ends where the fields do.
-  .cds--btn {
-    margin-inline-end: -$spacing-05;
+// What is entered, one below the other.
+.form-parts {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.note {
+  @include type.type-style("body-01");
+
+  border-radius: brand.$corner;
+  background-color: theme.$layer-accent-01;
+  padding: $spacing-04 $spacing-05;
+
+  a {
+    white-space: nowrap;
   }
 }
 
@@ -635,7 +645,7 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 
 // The tabs start and end with the column, like everything else in it.
 .add-journey__panel {
-  padding-inline: 0;
+  padding: 1.25rem 0 0;
 }
 
 .train-row {
@@ -1063,10 +1073,19 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   }
 }
 
-.leg-editor {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: $spacing-05;
+.leg-editor > :first-child {
+  margin-block-end: $spacing-05;
+}
+
+.leg-editor__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: $spacing-03;
+
+  .journey-heading {
+    align-self: center;
+  }
 }
 
 .video-choices {
@@ -1092,27 +1111,36 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 }
 
 .add-stop {
-  margin-block-end: $spacing-06;
+  margin-block-end: 1.25rem;
 }
 
 // Names, reasons and dates of several lines, on a narrow window too.
 .coverage-table.cds--data-table {
-  :is(th, td) {
-    padding: $spacing-03;
+  &,
+  :is(thead, tbody, tr) {
+    background-color: transparent;
+  }
+
+  // Only a line below each row. Said with the row, or Carbon's own rules would win.
+  tr > :is(th, td):nth-child(n),
+  tr:hover > :is(th, td):nth-child(n) {
+    border: 0;
+    border-block-end: 1px solid theme.$border-subtle-00;
+    background-color: transparent;
+    color: theme.$text-primary;
+    padding: $spacing-04 $spacing-04 $spacing-04 0;
+    text-align: start;
     vertical-align: top;
   }
 
-  // Carbon moves the second column when the first has a td.
-  td:not(:first-child) {
-    padding-inline-start: $spacing-03;
-  }
-
-  tbody th {
-    background-color: theme.$layer-01;
-    color: theme.$text-primary;
+  th {
     font-weight: 600;
-    text-align: start;
   }
+}
+
+// Lines that are not too long to read.
+.coverage :is(p, dl) {
+  max-inline-size: 44rem;
 }
 
 .sources {

@@ -59,7 +59,7 @@ export function StationList({ addButtonId, form, errors, onChange }: Props) {
 
   return (
     <FormGroup legendText={texts.places}>
-      <Stack gap={6}>
+      <Stack gap="1.25rem">
         <p className="helper-text">{texts.placesHelp}</p>
         {form.stations.map((entry, index) => {
           const label = stationLabel(form, index, form.mode);
@@ -67,7 +67,14 @@ export function StationList({ addButtonId, form, errors, onChange }: Props) {
           return (
             <div key={entry.key}>
               {index === lastIndex && canAddStop(form) && (
-                <Button id={addButtonId} className="add-stop" kind="ghost" size="md" renderIcon={Add} onClick={add}>
+                <Button
+                  id={addButtonId}
+                  className="add-stop wide-button"
+                  kind="tertiary"
+                  size="md"
+                  renderIcon={Add}
+                  onClick={add}
+                >
                   Add a stop
                 </Button>
               )}

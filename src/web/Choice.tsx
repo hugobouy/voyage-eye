@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 interface Props<Id extends string> {
   /** How the options are drawn: next to each other in one bar, as small pictures, or as round colours. */
@@ -10,6 +10,8 @@ interface Props<Id extends string> {
   name: string;
   value: Id;
   options: { id: Id; content: ReactNode; title?: string }[];
+  /** Below the options. */
+  help?: string;
   onChange: (id: Id) => void;
   disabled?: boolean;
 }
@@ -19,9 +21,10 @@ interface Props<Id extends string> {
  * its state, so the keyboard and screen readers work as everywhere. Its look is in theme.scss.
  */
 export function Choice<Id extends string>(props: Props<Id>) {
-  const { kind, legend, detail, name, value, options, onChange, disabled } = props;
+  const { kind, legend, detail, name, value, options, help, onChange, disabled } = props;
+  const helpId = useId();
   return (
-    <fieldset className={`choice choice--${kind}`} disabled={disabled}>
+    <fieldset className={`choice choice--${kind}`} disabled={disabled} aria-describedby={help && helpId}>
       <legend className="choice__legend">
         {legend}
         {detail && <span className="choice__detail"> {detail}</span>}
@@ -41,6 +44,11 @@ export function Choice<Id extends string>(props: Props<Id>) {
           </label>
         ))}
       </div>
+      {help && (
+        <p id={helpId} className="helper-text choice__help">
+          {help}
+        </p>
+      )}
     </fieldset>
   );
 }

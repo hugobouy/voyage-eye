@@ -60,7 +60,7 @@ The options of the video are saved with the journey (`web/use-video-options.ts`)
 time, and at once when the user leaves the page. The server keeps them when the legs change, and forgets a name of the title when that end
 of the journey gets another station. So does the open page. The server does not know the looks and colours, which belong to `scene`.
 
-The forms for a new journey are in a panel (`web/SidePanel.tsx`), because Carbon has no stable one. It is the browser's own `<dialog>`, which keeps
+The forms for a new journey and the settings are in a panel (`web/SidePanel.tsx`), because Carbon has no stable one. It is the browser's own `<dialog>`, which keeps
 the focus inside and gives it back. It stays on the page when closed, on every page, so that nothing typed is lost.
 
 The page warns, without refusing, when a leg starts more than 20 km from the end of the one before, or is dated before it

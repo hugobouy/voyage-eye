@@ -10,7 +10,7 @@ export interface Settings {
 
 /** What each setting can be, and how the page calls it. */
 export const SETTING_LABELS = {
-  theme: { system: 'Same as the system', light: 'Light', dark: 'Dark' },
+  theme: { light: 'Light', dark: 'Dark', system: 'Same as the system' },
   date: { 'day-first': '12 September 2026', 'month-first': 'September 12, 2026' },
   distance: { km: 'Kilometres', mi: 'Miles' },
 };

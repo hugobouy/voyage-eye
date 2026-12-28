@@ -349,7 +349,7 @@ test('the list gives the distance once the route was found, and the new one afte
   const journey = await createJourney(page, 'Bus 6', 'Bus 7');
   await page.goto(app.url);
   const item = tileOf(page, journey.id);
-  await expect(item.getByText('No distance yet: its route is not found')).toBeVisible();
+  await expect(item.getByText('17 December 2026, route not found yet', { exact: true })).toBeVisible();
   const paths: string[] = [];
   page.on('request', (request) => request.url().endsWith('/path') && paths.push(request.url()));
 
@@ -357,7 +357,7 @@ test('the list gives the distance once the route was found, and the new one afte
   await expect(page.getByRole('button', { name: 'Make the video' })).toBeEnabled();
   await page.getByRole('button', { name: 'Back to journeys' }).click();
   // Twice the 29 km from Lille to Lens.
-  await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
+  await expect(item.getByText('17 December 2026, about 58 km', { exact: true })).toBeVisible();
   await expect(item).toBeFocused();
   expect(paths).toHaveLength(2);
 
@@ -367,7 +367,7 @@ test('the list gives the distance once the route was found, and the new one afte
   await expect(page.getByRole('button', { name: 'Make the video' })).toBeEnabled();
   await expect.poll(async () => (await readJourney(page, journey.id)).legs[0]?.sketch?.line.length).toBeGreaterThan(2);
   await page.getByRole('button', { name: 'Back to journeys' }).click();
-  await expect(item.getByText(/^About (?!58 )\d+ km$/)).toBeVisible();
+  await expect(item.getByText(/, about (?!58 )\d+ km$/)).toBeVisible();
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
@@ -376,7 +376,7 @@ test('the list gives the distance of a route found after the user went back', as
   const journey = await createJourney(page, 'Bus 8', 'Bus 9');
   await page.goto(app.url);
   const item = tileOf(page, journey.id);
-  const noDistance = item.getByText('No distance yet: its route is not found');
+  const noDistance = item.getByText('17 December 2026, route not found yet', { exact: true });
   await expect(noDistance).toBeVisible();
   const answer = Promise.withResolvers<void>();
   let asked = 0;
@@ -394,7 +394,7 @@ test('the list gives the distance of a route found after the user went back', as
     if (request.url().includes('/api/journeys?')) lists += 1;
   });
   answer.resolve();
-  await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
+  await expect(item.getByText('17 December 2026, about 58 km', { exact: true })).toBeVisible();
   expect(lists).toBe(1);
   expect(blocked, 'requests to the internet').toEqual([]);
 });
@@ -522,6 +522,16 @@ test('deleting journeys moves the focus, and the last one leaves an empty list',
 
   const deleteButton = ({ id }: SavedJourney) => page.locator(`[id="delete-${id}"]`);
   const dialog = page.getByRole('dialog', { name: 'Delete this journey?' });
+  await test.step('the button to delete is seen under the pointer, or with the focus', async () => {
+    const place = deleteButton(first).locator('xpath=ancestor::div[contains(@class, "journey-tile__delete")]');
+    await expect(place).toHaveCSS('opacity', '0');
+    await tileOf(page, first.id).hover();
+    await expect(place).toHaveCSS('opacity', '1');
+    await page.getByRole('heading', { name: 'Your journeys' }).hover();
+    await expect(place).toHaveCSS('opacity', '0');
+    await tileOf(page, first.id).focus();
+    await expect(place).toHaveCSS('opacity', '1');
+  });
   await deleteButton(first).click();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(deleteButton(first)).toBeFocused();
@@ -618,7 +628,8 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
   const openSettings = page.getByRole('button', { name: 'Settings' });
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await openSettings.click();
-  await expect(dialog.getByRole('radio', { name: 'Same as the system' })).toBeFocused();
+  await expect(dialog.getByRole('radio', { name: '12 September 2026' })).toBeFocused();
+  await expect(dialog.getByRole('radio', { name: 'Same as the system' })).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(openSettings).toBeFocused();
@@ -631,7 +642,7 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
 
   const expectChosen = async () => {
     await expectCredits(page, /December 17, 2026.*\n.*about 18 mi/);
-    await expect(page.getByText('December 17, 2026, about 18 mi', { exact: true })).toBeVisible();
+    await expect(shownDistance(page, 'December 17, 2026, about 18 mi')).toBeVisible();
     await expect.poll(() => backgroundOf(page)).toBe(DARK);
   };
   await expectChosen();
@@ -662,7 +673,7 @@ test('an export keeps its format when the settings change meanwhile', async ({ p
     localStorage.setItem('voyage-eye-settings', JSON.stringify(settings));
     window.dispatchEvent(new StorageEvent('storage', { key: 'voyage-eye-settings' }));
   });
-  await expect(page.getByText('December 17, 2026, about 18 mi', { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(shownDistance(page, 'December 17, 2026, about 18 mi')).toBeVisible({ timeout: 60_000 });
   await expectCredits(page, /17 December 2026.*\n.*about 29 km/);
   // Without a file, nothing has to match.
   await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
@@ -1245,22 +1256,24 @@ test('names, look and sorting come back, also when the page is left at once', as
     await expect(page.getByText('Choices saved.')).toBeAttached();
   });
 
+  const sort = page.getByRole('combobox', { name: 'Sort by' });
   await test.step('the list stays sorted as chosen', async () => {
     await page.goto(app.url);
     await expect(names).toHaveText(['Lille Flandres to Lens', 'Lens to Lille Flandres']);
-    await page.getByText('Recently added', { exact: true }).click();
+    await sort.selectOption('Recently added');
     await expect(names).toHaveText(['Lens to Lille Flandres', 'Lille Flandres to Lens']);
     await page.reload();
-    await expect(page.getByRole('radio', { name: 'Recently added' })).toBeChecked();
+    await expect(sort).toHaveValue('added');
     await expect(names).toHaveText(['Lens to Lille Flandres', 'Lille Flandres to Lens']);
   });
 
   await test.step('and stays when it cannot be sorted again', async () => {
     await page.route('**/api/journeys?*', (route) => route.fulfill({ status: 500, body: '' }));
-    const byDate = page.getByRole('radio', { name: 'Date of travel' });
-    await page.getByRole('radio', { name: 'Recently added' }).press('ArrowLeft');
+    await sort.focus();
+    await sort.selectOption('Date of travel');
     await expect(page.getByText('List not up to date', { exact: true })).toBeVisible();
-    await expect(byDate).toBeFocused();
+    await expect(sort).toBeFocused();
+    await expect(sort).toHaveValue('date');
     await expect(names).toHaveText(['Lens to Lille Flandres', 'Lille Flandres to Lens']);
     await page.unroute('**/api/journeys?*');
     await page.getByRole('button', { name: 'Try again' }).click();

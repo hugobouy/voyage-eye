@@ -51,6 +51,8 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
   @return $carbon-theme;
 }
 
+$light-ink: map.get($light, ink);
+
 /// The colours of Carbon's theme $base replaced by ours. Its errors, warnings and success stay.
 @mixin brand($base, $colours, $logo) {
   $background: map.get($colours, background);
@@ -93,6 +95,8 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
     link-primary-hover: $ink,
     link-secondary: $ink,
     link-visited: $ink,
+    // Behind a panel or a dialog.
+    overlay: rgba($light-ink, 45%),
     skeleton-background: $tint,
     skeleton-element: $line,
     support-info: $ink,
@@ -203,6 +207,11 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
   --cds-layout-size-height-lg: 2.75rem;
   --cds-layout-size-height-md: 2.75rem;
   --cds-layout-size-height-sm: 2.25rem;
+}
+
+// A panel at the side has a smaller title than a dialog.
+.side-panel .section-heading {
+  font-size: 1.5rem;
 }
 
 // Buttons: one filled with ink, the others with a border or with nothing.
@@ -320,17 +329,7 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
   border-radius: $corner;
 }
 
-.cds--radio-button-group .cds--radio-button-wrapper .cds--radio-button__label {
-  align-items: center;
-  // As small as a control in a row may be.
-  min-block-size: var(--cds-layout-size-height-sm);
-}
-
-.cds--radio-button-group--vertical .cds--radio-button-wrapper {
-  margin-block-end: 0;
-}
-
-// As high as the radio buttons. Carbon places the box from the inner edge of the border, so it moves with the text.
+// As small as a control in a row may be. Carbon places the box from the inner edge of the border, so it moves with the text.
 .cds--checkbox-label {
   min-block-size: var(--cds-layout-size-height-sm);
   border-block: 7px solid transparent;
@@ -447,6 +446,10 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
   font-weight: 400;
 }
 
+.choice__help {
+  margin-block-start: 6px;
+}
+
 .choice__option {
   position: relative;
   cursor: pointer;
@@ -478,8 +481,17 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
     display: grid;
     flex: 1;
     color: theme.$text-secondary;
+    font-size: var(--cds-body-compact-01-font-size);
     min-block-size: 2.375rem;
+    padding-inline: $spacing-02;
     place-items: center;
+    // A long text gets more room than its neighbours.
+    white-space: nowrap;
+
+    @media (max-width: 22.5rem) {
+      text-align: center;
+      white-space: normal;
+    }
   }
 
   .choice__input {

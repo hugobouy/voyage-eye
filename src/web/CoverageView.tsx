@@ -1,8 +1,6 @@
 import { ArrowLeft } from '@carbon/icons-react';
 import {
   Button,
-  Column,
-  Grid,
   InlineNotification,
   Link,
   SkeletonText,
@@ -25,9 +23,9 @@ import { useFormat } from './use-settings.ts';
 export const COVERAGE_HEADING_ID = 'coverage-heading';
 
 /** For the train search. What is typed there stays while the page is open. */
-export function CoverageLink({ size }: { size?: 'sm' }) {
+export function CoverageLink() {
   return (
-    <Link href={COVERAGE_ADDRESS} inline {...(size && { size })}>
+    <Link href={COVERAGE_ADDRESS} inline>
       What is covered
     </Link>
   );
@@ -42,56 +40,56 @@ interface Props {
 export function CoverageView({ backLabel, onBack }: Props) {
   const { state, retry } = useCoverage();
   return (
-    <section aria-labelledby={COVERAGE_HEADING_ID} aria-busy={state.status === 'loading'}>
-      <Grid>
-        <Column sm={4} md={8} lg={12} className="page-section">
-          <Stack gap={7}>
-            <Button className="back-button" kind="ghost" size="md" renderIcon={ArrowLeft} onClick={onBack}>
-              {backLabel}
+    <section
+      className="page-content coverage"
+      aria-labelledby={COVERAGE_HEADING_ID}
+      aria-busy={state.status === 'loading'}
+    >
+      <Stack gap={7}>
+        <Button className="back-button" kind="ghost" size="md" renderIcon={ArrowLeft} onClick={onBack}>
+          {backLabel}
+        </Button>
+        <Stack gap={5}>
+          <h2 id={COVERAGE_HEADING_ID} className="page-title" tabIndex={-1}>
+            What is covered
+          </h2>
+          <p>
+            Trains are found in the timetables saved on this computer. Any other train, and every ferry or bus, is
+            entered by hand. The route of a train follows the rails where the app has railway data. The line of a ferry
+            or a bus is only indicative.
+          </p>
+        </Stack>
+        {state.status === 'loading' && <SkeletonText paragraph lineCount={6} />}
+        {state.status === 'failed' && (
+          <>
+            <InlineNotification
+              className="notification"
+              kind="error"
+              role="alert"
+              title="Coverage not loaded"
+              subtitle={
+                state.code === 'unreachable'
+                  ? 'Cannot reach the local server. Check that Voyage Eye is still running.'
+                  : 'Something went wrong in the local server. Its log has the details.'
+              }
+              lowContrast
+              hideCloseButton
+            />
+            <Button
+              kind="tertiary"
+              size="md"
+              onClick={() => {
+                retry();
+                document.getElementById(COVERAGE_HEADING_ID)?.focus();
+              }}
+            >
+              Try again
             </Button>
-            <Stack gap={5}>
-              <h2 id={COVERAGE_HEADING_ID} className="page-title" tabIndex={-1}>
-                What is covered
-              </h2>
-              <p>
-                Trains are found in the timetables saved on this computer. Any other train, and every ferry or bus, is
-                entered by hand. The route of a train follows the rails where the app has railway data. The line of a
-                ferry or a bus is only indicative.
-              </p>
-            </Stack>
-            {state.status === 'loading' && <SkeletonText paragraph lineCount={6} />}
-            {state.status === 'failed' && (
-              <>
-                <InlineNotification
-                  className="notification"
-                  kind="error"
-                  role="alert"
-                  title="Coverage not loaded"
-                  subtitle={
-                    state.code === 'unreachable'
-                      ? 'Cannot reach the local server. Check that Voyage Eye is still running.'
-                      : 'Something went wrong in the local server. Its log has the details.'
-                  }
-                  lowContrast
-                  hideCloseButton
-                />
-                <Button
-                  kind="tertiary"
-                  size="md"
-                  onClick={() => {
-                    retry();
-                    document.getElementById(COVERAGE_HEADING_ID)?.focus();
-                  }}
-                >
-                  Try again
-                </Button>
-              </>
-            )}
-            {state.status === 'ready' && <Content coverage={state.coverage} />}
-            <Sources />
-          </Stack>
-        </Column>
-      </Grid>
+          </>
+        )}
+        {state.status === 'ready' && <Content coverage={state.coverage} />}
+        <Sources />
+      </Stack>
     </section>
   );
 }

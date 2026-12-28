@@ -1,4 +1,3 @@
-import { Close } from '@carbon/icons-react';
 import { Button } from '@carbon/react';
 import {
   type KeyboardEvent,
@@ -14,7 +13,9 @@ interface Props {
   title: string;
   isOpen: boolean;
   /** While true, the user cannot close the panel, nor leave it by a link. */
-  closeLock: RefObject<boolean>;
+  closeLock?: RefObject<boolean>;
+  /** A selector for what receives the focus when the panel opens, instead of its title. */
+  focusOn?: string;
   onClose: () => void;
   /** Stays on the page while the panel is closed, to keep what was typed. */
   children: ReactNode;
@@ -24,7 +25,7 @@ interface Props {
  * A panel over the right side of the page. Carbon has none that is stable. This is the browser's own dialog: while it is
  * open nothing behind it can be reached, Escape closes it, and the focus then goes back to where it was.
  */
-export function SidePanel({ title, isOpen, closeLock, onClose, children }: Props) {
+export function SidePanel({ title, isOpen, closeLock, focusOn, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
@@ -34,20 +35,21 @@ export function SidePanel({ title, isOpen, closeLock, onClose, children }: Props
     if (!isOpen) return dialog.current?.close();
     dialog.current?.showModal();
     // Otherwise the button that closes the panel has it.
-    heading.current?.focus();
-  }, [isOpen]);
+    const first = focusOn && dialog.current?.querySelector<HTMLElement>(focusOn);
+    (first || heading.current)?.focus();
+  }, [isOpen, focusOn]);
 
   function handleEscape(event: KeyboardEvent) {
     if (event.key !== 'Escape') return;
     // With a list of stations open, Escape only closes the list.
     const hasOpenList = event.target instanceof Element && event.target.getAttribute('aria-expanded') === 'true';
-    if (hasOpenList || closeLock.current) event.preventDefault();
+    if (hasOpenList || closeLock?.current) event.preventDefault();
     // Otherwise the field would lose its text.
     if (!hasOpenList) event.stopPropagation();
   }
 
   function handleClick(event: MouseEvent) {
-    if (closeLock.current && event.target instanceof Element && event.target.closest('a')) event.preventDefault();
+    if (closeLock?.current && event.target instanceof Element && event.target.closest('a')) event.preventDefault();
   }
 
   return (
@@ -56,7 +58,7 @@ export function SidePanel({ title, isOpen, closeLock, onClose, children }: Props
       className="side-panel"
       aria-labelledby={headingId}
       // Escape again, when nothing inside has the focus.
-      onCancel={(event) => closeLock.current && event.preventDefault()}
+      onCancel={(event) => closeLock?.current && event.preventDefault()}
       // Also comes after the page itself closed the panel.
       onClose={() => isOpen && onClose()}
       onClickCapture={handleClick}
@@ -66,7 +68,7 @@ export function SidePanel({ title, isOpen, closeLock, onClose, children }: Props
         <h2 id={headingId} ref={heading} className="section-heading" tabIndex={-1}>
           {title}
         </h2>
-        <Button kind="ghost" size="md" renderIcon={Close} onClick={() => closeLock.current || onClose()}>
+        <Button kind="tertiary" size="md" onClick={() => closeLock?.current || onClose()}>
           Close
         </Button>
       </div>
