@@ -49,6 +49,7 @@ function searchIn(...trains: TimetableTrain[]) {
     id: 'feed',
     name: 'Feed',
     credit: 'Feed, open licence',
+    shortCredit: 'Feed',
     load: async () => ({ snapshotDate: '2026-12-10', trains }),
   };
   const other: TimetableSource = {
@@ -97,6 +98,7 @@ test('gives the part of a train between two stations, with local times and its s
             sourceId: 'feed',
             snapshotDate: '2026-12-10',
             credit: 'Feed, open licence',
+            shortCredit: 'Feed',
           },
         },
       },

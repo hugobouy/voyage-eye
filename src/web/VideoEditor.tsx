@@ -11,7 +11,6 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import type { StationRef } from '../core/journey.ts';
 import { MAX_VIDEO_NAME, type VideoName } from '../core/video.ts';
-import { credits } from '../scene/credits.ts';
 import { LOOKS, lookFor } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import type { FailureCode } from './api.ts';
@@ -133,7 +132,7 @@ export function VideoEditor({ legs, videoOptions }: Props) {
             ))}
           </RadioButtonGroup>
           <ExportPanel state={state} onExport={exportVideo} onCancel={cancel} />
-          <CreditsPanel text={credits(project)} />
+          <CreditsPanel project={project} />
         </Stack>
       </Column>
     </>
