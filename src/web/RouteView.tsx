@@ -1,9 +1,6 @@
 import { Column } from '@carbon/react';
 import { useEffect, useRef, useState } from 'react';
-import type { SavedJourney, SavedLeg } from '../core/api.ts';
-import { firstLeg } from '../core/journey.ts';
-import { courseOf } from '../core/legs.ts';
-import type { ViaPoint } from '../core/path.ts';
+import type { SavedJourney } from '../core/api.ts';
 import type { SaveTarget } from './api.ts';
 import { JourneyPage } from './JourneyPage.tsx';
 import { LegEditor } from './LegEditor.tsx';
@@ -11,6 +8,7 @@ import { ADD_LEG_ID, changeButtonId, LEGS_HEADING_ID, LegList, legHeadingId } fr
 import { RouteEditor } from './RouteEditor.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import type { JourneyUpdate } from './use-journey.ts';
+import { useLegRoutes } from './use-leg-routes.ts';
 import { closeJourney } from './use-open-journey.ts';
 
 interface Props {
@@ -38,7 +36,7 @@ interface EditorProps extends Omit<Props, 'id'> {
 
 type Editing = Exclude<SaveTarget, { kind: 'new-journey' }>;
 
-/** The legs of a journey, next to the route of the selected one or to the form that adds or changes one. */
+/** The legs of a journey, next to the map of all of them or to the form that adds or changes one. */
 function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -46,9 +44,10 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
   const openForm = useRef<Editing | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const focusAfterRender = useFocusAfterRender();
-  // By leg. Kept here because the route of a leg leaves the page when another one is selected.
-  const unsavedVia = useRef(new Map<string, ViaPoint[]>());
-  const selected = journey.legs.find((leg) => leg.id === selectedId) ?? firstLeg(journey);
+  // Here rather than next to the map, so that no route is asked for again after a form was open.
+  const { legRoutes, change, retry } = useLegRoutes(journey, update.setVia);
+  const [zoomTo, setZoomTo] = useState<{ legId: string } | null>(null);
+  const selected = legRoutes.find(({ leg }) => leg.id === selectedId) ?? legRoutes[0];
 
   // A leg removed in another tab takes its buttons with it, and the focus if one of them had it.
   const legIds = journey.legs.map(({ id }) => id).join(' ');
@@ -60,6 +59,13 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
   function edit(target: Editing | null) {
     openForm.current = target;
     setEditing(target);
+    // The map opens again after the form, on the whole journey.
+    setZoomTo(null);
+  }
+
+  function select(legId: string) {
+    setSelectedId(legId);
+    setZoomTo({ legId });
   }
 
   function show(changed: SavedJourney) {
@@ -72,8 +78,6 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
     const leg = target.kind === 'change' ? saved.legs.find(({ id }) => id === target.leg.id) : saved.legs.at(-1);
     // The user may be busy with something else by now.
     if (openForm.current !== target || !leg) return;
-    // Via points not saved yet were for the stations of before.
-    if (target.kind === 'change' && courseKey(leg) !== courseKey(target.leg)) unsavedVia.current.delete(leg.id);
     edit(null);
     setSelectedId(leg.id);
     setAnnouncement(`${leg.serviceName} ${target.kind === 'change' ? 'changed' : 'added'}.`);
@@ -92,14 +96,17 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
     onChanged();
   }
 
+  if (!selected) return null;
+
   return (
     <>
       <Column sm={4} md={8} lg={5} className="page-section">
         <LegList
           journey={journey}
-          selectedId={selected.id}
+          legRoutes={legRoutes}
+          selectedId={selected.leg.id}
           isLocked={editing !== null}
-          onSelect={setSelectedId}
+          onSelect={select}
           onAdd={() => {
             const previous = journey.legs.at(-1);
             if (previous) edit({ kind: 'new-leg', journeyId: journey.id, previous });
@@ -118,18 +125,15 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
         </Column>
       ) : (
         <RouteEditor
-          // Other stations are another route, with nothing to keep of the one before.
-          key={`${selected.id} ${courseKey(selected)}`}
           journeyId={journey.id}
-          leg={selected}
-          isOnlyLeg={journey.legs.length === 1}
-          unsavedVia={unsavedVia.current}
-          onViaSaved={(via) => update.setVia(selected.id, via)}
+          legRoutes={legRoutes}
+          selected={selected}
+          zoomTo={zoomTo}
+          onChange={(route) => change(selected.leg.id, route)}
+          onRetry={retry}
           isBackFromVideo={isBackFromVideo}
         />
       )}
     </>
   );
 }
-
-const courseKey = (leg: SavedLeg) => JSON.stringify(courseOf(leg));

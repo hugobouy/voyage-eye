@@ -37,9 +37,11 @@ missing: its icon (`scene/icons.ts`) and its words (`web/mode-text.ts`). Neither
 icon from the mode, but dashes a line only because its path says `isIndicative`.
 
 A journey is a list of legs, each with its own mode, stops, provenance, via points and path. `scene` draws them all: `trip.ts`
-joins their paths and says where the traveller is on each frame. The journey's page adds, changes, moves and removes legs. For
-now it shows one leg at a time on the map, and offers a video only for a journey of one leg ([plan](phase-3.md)): the code that
-relies on it calls `firstLeg` (`core/journey.ts`).
+joins their paths and says where the traveller is on each frame. The journey's page adds, changes, moves and removes legs, and
+shows all of them on one map. A video needs the path of every leg.
+
+`web/leg-routes.ts` keeps the path of each leg while the page is open, and asks again only for the leg that changed. It also saves
+the via points: one request at a time for each leg, ignoring answers for a leg that was changed or removed meanwhile.
 
 The page warns, without refusing, when a leg starts more than 20 km from the end of the one before, or is dated before it
 (`web/leg-text.ts`). Changing trains across a city or walking to a port is less than that: Caen station is 14 km from its port.

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { ApiError, SavedJourney, SavedLeg, Station, TrainQuery, TrainSearchResult } from '../core/api.ts';
-import { firstLeg, type LngLat } from '../core/journey.ts';
+import type { LngLat } from '../core/journey.ts';
 import { type Path, PathNotFoundError, type ViaPoint } from '../core/path.ts';
 import type { ListedStation } from '../core/station-list.ts';
 import { indicativePathFinder } from '../modes/indicative/path-finder.ts';
@@ -79,6 +79,7 @@ function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPath
 }
 
 /** Of its only leg. */
+const firstLeg = ({ legs }: SavedJourney) => legs[0] as SavedLeg;
 const legAddress = (journey: SavedJourney) => `/api/journeys/${journey.id}/legs/${firstLeg(journey).id}`;
 
 const withLeg = (journey: SavedJourney, change: Partial<SavedLeg>): SavedJourney => ({

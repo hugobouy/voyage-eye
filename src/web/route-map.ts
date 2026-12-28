@@ -10,8 +10,9 @@ import {
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { Call, LngLat } from '../core/journey.ts';
-import type { Route } from './via-points.ts';
+import type { LngLat } from '../core/journey.ts';
+import type { LegRoute } from './leg-routes.ts';
+import { type MapStation, mapStations } from './map-stations.ts';
 
 // The map itself, without React. Load it with import(): MapLibre is large, and the first page does not need it.
 
@@ -30,11 +31,17 @@ const CLICK_ZOOM = 10;
 
 type GeoJSONData = GeoJSONSourceSpecification['data'];
 
+interface MapContent {
+  /** In travel order. */
+  legRoutes: LegRoute[];
+  /** The leg whose via points can be changed. */
+  selectedId: string;
+}
+
 interface Options {
   container: HTMLElement;
-  calls: Call[];
-  /** Via points of a train must be near a railway. Others can be anywhere. */
-  isRail: boolean;
+  /** The map starts with a view of all legs. */
+  content: MapContent;
   onAdd: (position: LngLat) => void;
   onMove: (index: number, position: LngLat) => void;
   /** Whether the map is close enough to place via points. */
@@ -45,11 +52,17 @@ interface Options {
 
 export type RouteMapHandle = ReturnType<typeof createRouteMap>;
 
-export function createRouteMap({ container, calls, isRail, onAdd, onMove, onZoom, onLoad, onFail }: Options) {
+export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLoad, onFail }: Options) {
+  let { legRoutes, selectedId } = content;
+  /** The leg to look at, or the whole journey. */
+  let legInView: string | null = null;
+  // The view is fitted again once the lines are found, unless the user has already moved the map.
+  let isFitted = areSettled(legRoutes);
+
   const map = new MapLibreMap({
     container,
     style: STYLE_URL,
-    bounds: boundsOf(calls.map(({ station }) => station.position)),
+    bounds: boundsOf(legRoutes),
     fitBoundsOptions: FIT,
     attributionControl: { compact: false },
     locale: { 'Map.Title': 'Map of the route' },
@@ -64,13 +77,14 @@ export function createRouteMap({ container, calls, isRail, onAdd, onMove, onZoom
 
   const markers: Marker[] = [];
   let draggedMarker: Marker | null = null;
-  let content: { route: Route; isOutdated: boolean } | null = null;
+  let drawnStations = '';
   let hasLayers = false;
   let hasTiles = false;
-  // The view is fitted to the first line found, unless the user has already moved the map.
-  let isFitted = false;
 
-  const canEdit = () => !isRail || map.getZoom() >= MIN_EDIT_ZOOM;
+  const selected = () => legRoutes.find(({ leg }) => leg.id === selectedId);
+  // Via points of a train must be near a railway. Others can be anywhere.
+  const isRail = () => selected()?.leg.mode === 'rail';
+  const canEdit = () => !isRail() || map.getZoom() >= MIN_EDIT_ZOOM;
 
   function applyZoom() {
     for (const marker of markers) marker.setDraggable(canEdit());
@@ -103,12 +117,14 @@ export function createRouteMap({ container, calls, isRail, onAdd, onMove, onZoom
     return marker;
   }
 
-  function draw() {
-    if (!content) return;
-    const { route, isOutdated } = content;
+  function removeMarkers(from: number) {
+    for (const marker of markers.splice(from)) marker.remove();
+  }
 
-    for (const marker of markers.splice(route.via.length)) marker.remove();
-    route.via.forEach(({ position }, index) => {
+  function draw() {
+    const via = selected()?.route.via ?? [];
+    removeMarkers(via.length);
+    via.forEach(({ position }, index) => {
       const marker = markers[index];
       if (!marker) markers.push(addMarker(index).setLngLat(position).addTo(map));
       // A new line can arrive while the user is dragging: leave the marker under the pointer.
@@ -116,19 +132,27 @@ export function createRouteMap({ container, calls, isRail, onAdd, onMove, onZoom
     });
 
     if (!hasLayers) return;
-    const line = route.path?.line ?? [];
-    map.getSource<GeoJSONSource>('route')?.setData(lineFeature(line));
-    map.setPaintProperty('route', 'line-opacity', isOutdated ? 0.4 : 1);
-    // In widths of the line. Its round ends make each dash one width longer.
-    map.setPaintProperty('route', 'line-dasharray', route.path?.isIndicative ? [1.5, 2.5] : undefined);
-    if (line.length > 0 && !isFitted) {
-      isFitted = true;
-      map.fitBounds(boundsOf(line), FIT);
-    }
+    map.setLayoutProperty('rail', 'visibility', isRail() ? 'visible' : 'none');
+    map.getSource<GeoJSONSource>('routes')?.setData(lineFeatures(legRoutes, selectedId));
+    // Names fade in again each time they are given to the map.
+    const stations = mapStations(legRoutes, selectedId);
+    if (drawnStations === JSON.stringify(stations)) return;
+    drawnStations = JSON.stringify(stations);
+    map.getSource<GeoJSONSource>('calls')?.setData(stationFeatures(stations));
+  }
+
+  function legsInView(): LegRoute[] {
+    const chosen = legRoutes.filter(({ leg }) => leg.id === legInView);
+    return chosen.length > 0 ? chosen : legRoutes;
+  }
+
+  function fitView() {
+    isFitted = areSettled(legsInView());
+    map.fitBounds(boundsOf(legsInView()), FIT);
   }
 
   map.on('style.load', () => {
-    addLayers(map, calls, isRail, container);
+    addLayers(map, container);
     hasLayers = true;
     draw();
   });
@@ -149,89 +173,138 @@ export function createRouteMap({ container, calls, isRail, onAdd, onMove, onZoom
   applyZoom();
 
   return {
-    /** An outdated line is dimmed, until the new one is found. */
-    show(route: Route, isOutdated: boolean) {
-      content = { route, isOutdated };
+    show(next: MapContent) {
+      // Markers are numbered within their leg. One being dragged must not move a via point of another leg.
+      if (next.selectedId !== selectedId) {
+        removeMarkers(0);
+        draggedMarker = null;
+      }
+      ({ legRoutes, selectedId } = next);
+      applyZoom();
       draw();
+      if (!isFitted && areSettled(legsInView())) fitView();
+    },
+    /** Moves to a leg the user has chosen, wherever the map is. */
+    goTo(legId: string) {
+      legInView = legId;
+      fitView();
     },
     centre: (): LngLat => map.getCenter().wrap().toArray(),
     remove: () => map.remove(),
   };
 }
 
-function addLayers(map: MapLibreMap, calls: Call[], isRail: boolean, container: HTMLElement) {
+const areSettled = (legRoutes: LegRoute[]) => legRoutes.every(({ status }) => status.kind !== 'finding');
+
+function addLayers(map: MapLibreMap, container: HTMLElement) {
   const styles = getComputedStyle(container);
   const token = (name: string) => styles.getPropertyValue(`--cds-${name}`).trim();
   const firstLabel = map.getStyle().layers.find(({ type }) => type === 'symbol')?.id;
 
   // The style itself shows railways from zoom 13 only. The tiles have them from zoom 8.
-  if (isRail)
-    map.addLayer(
-      {
-        id: 'rail',
-        type: 'line',
-        source: BASE_SOURCE,
-        'source-layer': 'transportation',
-        filter: ['all', ['==', ['get', 'class'], 'rail'], ['!', ['has', 'service']]],
-        paint: { 'line-color': token('border-strong-01'), 'line-width': 1 },
-      },
-      firstLabel,
-    );
-  map.addSource('route', { type: 'geojson', data: lineFeature([]) });
   map.addLayer(
     {
-      id: 'route',
+      id: 'rail',
       type: 'line',
-      source: 'route',
-      layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': token('interactive'), 'line-width': 4 },
+      source: BASE_SOURCE,
+      'source-layer': 'transportation',
+      filter: ['all', ['==', ['get', 'class'], 'rail'], ['!', ['has', 'service']]],
+      paint: { 'line-color': token('border-strong-01'), 'line-width': 1 },
     },
     firstLabel,
   );
-  map.addSource('calls', { type: 'geojson', data: callFeatures(calls) });
+  map.addSource('routes', { type: 'geojson', data: lineFeatures([], '') });
+  // The selected leg last, so above the others. They are thinner and grey, but as opaque: a pale line is an outdated one.
+  for (const isSelected of [false, true]) {
+    for (const isIndicative of [false, true]) {
+      map.addLayer(
+        {
+          id: `${isSelected ? 'selected' : 'other'}-${isIndicative ? 'dashed' : 'solid'}`,
+          type: 'line',
+          source: 'routes',
+          filter: ['all', ['==', ['get', 'isSelected'], isSelected], ['==', ['get', 'isIndicative'], isIndicative]],
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': token(isSelected ? 'interactive' : 'icon-secondary'),
+            'line-width': isSelected ? 4 : 2.5,
+            'line-opacity': ['case', ['get', 'isOutdated'], 0.4, 1],
+            // In widths of the line. Its round ends make each dash one width longer.
+            ...(isIndicative && { 'line-dasharray': [1.5, 2.5] }),
+          },
+        },
+        firstLabel,
+      );
+    }
+  }
+  map.addSource('calls', { type: 'geojson', data: stationFeatures([]) });
   map.addLayer({
     id: 'calls',
     type: 'circle',
     source: 'calls',
+    // The first stations of the list above the others.
+    layout: { 'circle-sort-key': ['-', ['get', 'priority']] },
     paint: {
-      'circle-radius': 5,
+      'circle-radius': ['case', ['get', 'isOnSelected'], 5, 3.5],
       'circle-color': token('background'),
-      'circle-stroke-color': token('text-primary'),
+      'circle-stroke-color': ['case', ['get', 'isOnSelected'], token('text-primary'), token('icon-secondary')],
       'circle-stroke-width': 2,
     },
   });
-  map.addLayer({
-    id: 'call-names',
-    type: 'symbol',
-    source: 'calls',
-    layout: {
-      'text-field': ['get', 'name'],
-      'text-font': ['Noto Sans Bold'],
-      'text-size': 14,
-      'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
-      'text-radial-offset': 0.8,
-      'text-justify': 'auto',
-      // Where names are too close to each other, those of the departure and the arrival stay.
-      'symbol-sort-key': ['get', 'priority'],
-    },
-    paint: { 'text-color': token('text-primary'), 'text-halo-color': token('background'), 'text-halo-width': 2 },
-  });
+  // Where names are too close to each other, the last layer comes first, and in it the lowest priority.
+  for (const isOnSelected of [false, true]) {
+    map.addLayer({
+      id: isOnSelected ? 'selected-names' : 'other-names',
+      type: 'symbol',
+      source: 'calls',
+      filter: ['==', ['get', 'isOnSelected'], isOnSelected],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': isOnSelected ? 14 : 12,
+        // The other lines are thin: names above or below hide less of a short crossing to the west or the east.
+        'text-variable-anchor': isOnSelected ? ['left', 'right', 'top', 'bottom'] : ['top', 'bottom', 'left', 'right'],
+        'text-radial-offset': 0.8,
+        'text-justify': 'auto',
+        'symbol-sort-key': ['get', 'priority'],
+      },
+      paint: {
+        'text-color': token(isOnSelected ? 'text-primary' : 'text-secondary'),
+        'text-halo-color': token('background'),
+        'text-halo-width': 2,
+      },
+    });
+  }
 }
 
-function boundsOf(points: LngLat[]): LngLatBounds {
-  return points.reduce((bounds, point) => bounds.extend(point), new LngLatBounds());
+/** Around the lines, or around the stations of the legs that have none. */
+function boundsOf(legRoutes: LegRoute[]): LngLatBounds {
+  return legRoutes
+    .flatMap(({ leg, route }) => route.path?.line ?? leg.calls.map(({ station }) => station.position))
+    .reduce((bounds, point) => bounds.extend(point), new LngLatBounds());
 }
 
-function lineFeature(coordinates: LngLat[]): GeoJSONData {
-  return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } };
-}
-
-function callFeatures(calls: Call[]): GeoJSONData {
+/** One line for each leg. Nothing joins two legs: how the traveller got across is not known. */
+function lineFeatures(legRoutes: LegRoute[], selectedId: string): GeoJSONData {
   return {
     type: 'FeatureCollection',
-    features: calls.map(({ station }, index) => ({
+    features: legRoutes.map(({ leg, route, status }) => ({
       type: 'Feature',
-      properties: { name: station.name, priority: index === 0 || index === calls.length - 1 ? 0 : 1 },
+      properties: {
+        isSelected: leg.id === selectedId,
+        isIndicative: route.path?.isIndicative ?? false,
+        isOutdated: status.kind !== 'found',
+      },
+      geometry: { type: 'LineString', coordinates: route.path?.line ?? [] },
+    })),
+  };
+}
+
+function stationFeatures(stations: MapStation[]): GeoJSONData {
+  return {
+    type: 'FeatureCollection',
+    features: stations.map(({ station, isOnSelected, priority }) => ({
+      type: 'Feature',
+      properties: { name: station.name, isOnSelected, priority },
       geometry: { type: 'Point', coordinates: station.position },
     })),
   };
