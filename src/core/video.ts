@@ -14,6 +14,9 @@ export type VideoFps = (typeof VIDEO_FPS)[number];
 /** Longest name in the title. */
 export const MAX_VIDEO_NAME = 60;
 
+export type VideoLength = (typeof VIDEO_LENGTHS)[number];
+export type VideoText = (typeof VIDEO_TEXTS)[number];
+
 /** Everything is optional: what is missing has its default value. */
 export interface VideoOptions {
   /** Names in the title. Missing as long as they are those of the stations. */
@@ -22,8 +25,8 @@ export interface VideoOptions {
   /** Ids given by `scene`. The server does not know them, so one can be saved that no longer exists. */
   look?: string;
   routeColour?: string;
-  length?: (typeof VIDEO_LENGTHS)[number];
-  hiddenTexts?: (typeof VIDEO_TEXTS)[number][];
+  length?: VideoLength;
+  hiddenTexts?: VideoText[];
   size?: VideoSize;
   fps?: VideoFps;
 }

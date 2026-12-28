@@ -28,7 +28,8 @@ const PULL_BACK = { start: 0.2, beforeEnd: 2 };
 const CLOSER = 2.6;
 /**
  * Pixels per second of the final view, on average. A journey that crosses the map many times is faster, and following it
- * from close would be dizzying: the camera then starts further out. One leg alone is never that fast.
+ * from close would be dizzying: the camera then starts further out. One leg alone is only that fast in a short
+ * video, on a long route.
  */
 const FASTEST = 240;
 /** Closer than this, the map has too little to show. */
@@ -44,7 +45,9 @@ export function finalView({ bounds }: Trip): View {
 
 export function viewAt(trip: Trip, frame: number): View {
   const { zoom: finalZoom } = finalView(trip);
-  const closer = CLOSER - Math.max(0, Math.log2(speedOf(trip, finalZoom) / FASTEST));
+  // A short video starts further out as well: the map then passes about as fast as in one of normal length.
+  const tooFast = Math.max(1, speedOf(trip, finalZoom) / FASTEST, 1 / trip.relativeLength);
+  const closer = CLOSER - Math.log2(tooFast);
   const startZoom = Math.max(Math.min(finalZoom + closer, MAX_START_ZOOM), finalZoom);
   const zoom = lerp(startZoom, finalZoom, ease(frame / FPS, PULL_BACK.start, trip.seconds - PULL_BACK.beforeEnd));
 

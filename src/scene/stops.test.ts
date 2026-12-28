@@ -20,7 +20,11 @@ const ride = (...calls: Call[]): VideoLeg => {
 };
 const stops = (...legs: VideoLeg[]) => {
   const trip = createTrip(legs.map(({ path }) => path));
-  return stopsOf({ legs, from: 'From', to: 'To', look: 'atlas', format: DEFAULT_FORMAT }, trip, finalView(trip));
+  return stopsOf(
+    { legs, from: 'From', to: 'To', look: 'atlas', length: 'normal', hiddenTexts: [], format: DEFAULT_FORMAT },
+    trip,
+    finalView(trip),
+  );
 };
 const summary = (list: ReturnType<typeof stops>) =>
   list.map(({ name, isEnd, isChange }) => `${name}${isEnd ? ' (end)' : isChange ? ' (change)' : ''}`);
@@ -70,7 +74,7 @@ describe('stopsOf', () => {
     const legs = [ride(lille, marseille), ride(marseille, back)];
     const trip = createTrip(legs.map(({ path }) => path));
     const list = stopsOf(
-      { legs, from: 'Lille', to: 'Lille', look: 'atlas', format: DEFAULT_FORMAT },
+      { legs, from: 'Lille', to: 'Lille', look: 'atlas', length: 'normal', hiddenTexts: [], format: DEFAULT_FORMAT },
       trip,
       finalView(trip),
     );

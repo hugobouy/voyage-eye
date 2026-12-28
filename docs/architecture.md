@@ -194,8 +194,8 @@ points, placed anywhere.
 
 ## Export
 
-1. Fix the project: legs with their paths, names, look, way to write dates and distances, duration. Then the file: 3840×2160, 2560×1440 or 1920×1080, at 60 or 30 frames per
-   second.
+1. Fix the project: legs with their paths, names, look, colour of the route, length, texts shown, way to write dates and
+   distances. Then the file: 3840×2160, 2560×1440 or 1920×1080, at 60 or 30 frames per second.
 2. For each frame, compute the scene from the frame number alone. The scene always counts 60 frames per second: a file at 30 has every
    second one, so the movement and the length are the same.
 3. Draw the map at the chosen size and wait until all its tiles are loaded, then draw the route and all texts over it. The map

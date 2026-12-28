@@ -52,6 +52,8 @@ it('credits every source, and does not claim that the train ran there', () => {
     from: 'Paris',
     to: 'Marseille',
     look: 'atlas',
+    length: 'normal',
+    hiddenTexts: [],
     format: DEFAULT_FORMAT,
   });
   expect(text).toContain('Paris to Marseille, 17 December 2026, TGV INOUI 6607, SNCF');

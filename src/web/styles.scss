@@ -12,6 +12,7 @@
 @use "@carbon/react/scss/themes";
 @use "@carbon/react/scss/type";
 @use "@carbon/react/scss/components/button";
+@use "@carbon/react/scss/components/checkbox";
 @use "@carbon/react/scss/components/combo-box";
 @use "@carbon/react/scss/components/contained-list";
 @use "@carbon/react/scss/components/form";
@@ -211,6 +212,19 @@
   .cds--slider {
     max-inline-size: none;
   }
+}
+
+.colour-choice {
+  display: inline-flex;
+  align-items: center;
+  column-gap: $spacing-03;
+}
+
+.colour-choice__swatch {
+  border: 1px solid theme.$border-strong;
+  border-radius: 50%;
+  block-size: $spacing-05;
+  inline-size: $spacing-05;
 }
 
 .via-marker {

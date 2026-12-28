@@ -79,7 +79,7 @@ interface Surroundings {
   changes?: Point[];
   /** Where the text column ends. */
   columnRight: number;
-  /** The credit of the map, on the screen. */
+  /** The credit of the map on the screen, with the line above it. */
   credit: Box;
   measure: Measure;
 }

@@ -1,6 +1,7 @@
 import { distance as distanceBetween } from '../core/distance.ts';
 import type { LngLat } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
+import type { VideoLength } from '../core/video.ts';
 import { ease, lerp } from './easing.ts';
 import { type Box, boundsOf, type Point } from './mercator.ts';
 import { FPS, secondsFor } from './project.ts';
@@ -21,6 +22,8 @@ export interface Trip {
   isIndicative: boolean;
   /** How long the video lasts. */
   seconds: number;
+  /** The same as a share of the normal length. */
+  relativeLength: number;
 }
 
 export interface Moment {
@@ -34,13 +37,13 @@ export interface Moment {
 }
 
 /** `paths` has one path for each leg, in travel order. */
-export function createTrip(paths: Path[]): Trip {
+export function createTrip(paths: Path[], length: VideoLength = 'normal'): Trip {
   const routes = paths.map(createRoute);
   const crossings = paths.slice(1).map(({ line }, leg) => {
     const from = paths[leg]?.line.at(-1) as LngLat;
     return distanceBetween(from, line[0] as LngLat);
   });
-  const seconds = secondsFor(paths.length);
+  const seconds = secondsFor(paths.length, length);
   const distances = paths.map(({ distance }) => distance);
   return {
     routes,
@@ -49,6 +52,7 @@ export function createTrip(paths: Path[]): Trip {
     distance: distances.reduce((sum, distance) => sum + distance, 0),
     isIndicative: paths.some(({ isIndicative }) => isIndicative),
     seconds,
+    relativeLength: seconds / secondsFor(paths.length, 'normal'),
   };
 }
 
