@@ -48,6 +48,9 @@ The options of the video are saved with the journey (`web/use-video-options.ts`)
 time, and at once when the user leaves the page. The server keeps them when the legs change, and forgets a name of the title when that end
 of the journey gets another station. It does not know the looks and colours, which belong to `scene`.
 
+The forms for a new journey are in a panel (`web/SidePanel.tsx`), because Carbon has no stable one. It is the browser's own `<dialog>`, which keeps
+the focus inside and gives it back. It stays on the page when closed, on every page, so that nothing typed is lost.
+
 The page warns, without refusing, when a leg starts more than 20 km from the end of the one before, or is dated before it
 (`web/leg-text.ts`). Changing trains across a city or walking to a port is less than that: Caen station is 14 km from its port.
 
@@ -144,7 +147,8 @@ wait. Measured 2026-12-27.
 `providers/missing.ts` lists the known gaps. `modes/rail/regions.ts` lists the regions of `scripts/rail-network.sh`: a test compares them.
 Neither the timetables nor the rail network are read for it.
 
-The page only hides the one it was opened from (`web/App.tsx`), which stays mounted: forms and maps are as they were when it closes.
+The page only hides the one it was opened from (`web/App.tsx`), which stays mounted: forms and maps are as they were when it closes. The side panel closes meanwhile, and
+opens again on coming back.
 
 ## Stack
 
@@ -202,8 +206,8 @@ points, placed anywhere.
 
 ## Export
 
-1. Fix the project: legs with their paths, names, look, way to write dates and distances, duration. Then the file: 3840×2160, 2560×1440 or 1920×1080, at 60 or 30 frames per
-   second.
+1. Fix the project: legs with their paths, names, look, colour of the route, length, texts shown, way to write dates and
+   distances. Then the file: 3840×2160, 2560×1440 or 1920×1080, at 60 or 30 frames per second.
 2. For each frame, compute the scene from the frame number alone. The scene always counts 60 frames per second: a file at 30 has every
    second one, so the movement and the length are the same.
 3. Draw the map at the chosen size and wait until all its tiles are loaded, then draw the route and all texts over it. The map
@@ -231,7 +235,7 @@ added last. Each change is read and written in one transaction. The file says wh
 | 1 | Journeys without legs |
 | 2 | Journeys with legs. Since phase 4 they can also have options for the video, and legs a sketch. A version from before opens the file, but loses the options of a journey when it changes its legs |
 
-**Sketches.** The list of journeys needs a line and a distance, but calculating a route loads the rail network. So the server saves a sketch of
+**Sketches.** The list of journeys (`web/journey-sketch.ts`) needs a line and a distance, but calculating a route loads the rail network. So the server saves a sketch of
 each route it finds (`src/server/sketch.ts`): 60 points at most, and the distance. A sketch says which stations and via points it was made for. One that
 no longer matches its leg is not saved, and is left out when the journey is read or changed, also when the route arrived late or an older version
 of the app moved a via point.

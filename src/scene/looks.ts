@@ -1,7 +1,13 @@
+import { lerp } from './easing.ts';
+
 /** The colours of the video, as #rrggbb. What is optional is not drawn. */
 export interface Look {
   /** For the user. */
   label: string;
+  /** Which other colours the route can have. */
+  tone: keyof typeof ROUTE_COLOURS;
+  /** The name of the colour of its own route, for the user. */
+  routeLabel: string;
 
   // The map.
   land: string;
@@ -30,10 +36,44 @@ export interface Look {
   stop: string;
 }
 
+/**
+ * The colours the user can give to the route, besides that of the look. A test checks each on every look of its tone. The
+ * ids are saved with the journeys.
+ */
+const ROUTE_COLOURS = {
+  light: {
+    blue: { label: 'Blue', route: '#1f4fa8' },
+    green: { label: 'Green', route: '#1c6b45' },
+    purple: { label: 'Purple', route: '#6b3fa0' },
+    black: { label: 'Black', route: '#222222' },
+  },
+  dark: {
+    white: { label: 'White', route: '#ffffff' },
+    coral: { label: 'Coral', route: '#ff9a82' },
+    'sky-blue': { label: 'Sky blue', route: '#8fe3f0' },
+    mint: { label: 'Mint', route: '#a5ecb8' },
+  },
+} satisfies Record<string, Record<string, RouteColour>>;
+
+interface RouteColour {
+  /** For the user. */
+  label: string;
+  route: string;
+}
+
+export type RouteColourId = keyof (typeof ROUTE_COLOURS)['light'] | keyof (typeof ROUTE_COLOURS)['dark'];
+
+/** On the lighter land of Blueprint, the icon would not stand out enough on the usual coral. This one is paler. */
+const BLUEPRINT_CORAL = '#ffaa96';
+/** The line ahead is this far from the colour of the route to that of the land. */
+const AHEAD = 0.5;
+
 /** To add a look, add it here: the page lists them all, in this order. */
 export const LOOKS = {
   atlas: {
     label: 'Atlas',
+    tone: 'light',
+    routeLabel: 'Deep red',
     land: '#efe6d2',
     water: '#a9c5c9',
     border: '#a89a7c',
@@ -48,6 +88,8 @@ export const LOOKS = {
   },
   countryside: {
     label: 'Countryside',
+    tone: 'light',
+    routeLabel: 'Red',
     land: '#cbdcae',
     water: '#9cc6dc',
     border: '#7d8a6c',
@@ -67,6 +109,8 @@ export const LOOKS = {
   },
   night: {
     label: 'Night',
+    tone: 'dark',
+    routeLabel: 'Yellow',
     land: '#131a26',
     water: '#0a111c',
     border: '#3f4c62',
@@ -84,6 +128,8 @@ export const LOOKS = {
   },
   paper: {
     label: 'Paper',
+    tone: 'light',
+    routeLabel: 'Red',
     land: '#fbfbf9',
     water: '#dfe6e9',
     border: '#b4b4b0',
@@ -100,6 +146,8 @@ export const LOOKS = {
   },
   blueprint: {
     label: 'Blueprint',
+    tone: 'dark',
+    routeLabel: 'Yellow',
     land: '#1d4e89',
     water: '#163c6b',
     border: '#7fa6d1',
@@ -124,3 +172,35 @@ export const DEFAULT_LOOK: LookId = 'atlas';
 /** The look with this id. A saved journey can have none, or one that no longer exists. */
 export const lookFor = (id: string | undefined): LookId =>
   id !== undefined && Object.hasOwn(LOOKS, id) ? (id as LookId) : DEFAULT_LOOK;
+
+/** What the route can have instead of the colour of the look, in the order of the page. */
+export function routeColoursOf(look: LookId): [RouteColourId, RouteColour][] {
+  const colours = Object.entries(ROUTE_COLOURS[LOOKS[look].tone]) as [RouteColourId, RouteColour][];
+  return colours.map(([id, colour]) => [
+    id,
+    look === 'blueprint' && id === 'coral' ? { ...colour, route: BLUEPRINT_CORAL } : colour,
+  ]);
+}
+
+/** The colour with this id, if this look can have it. Otherwise none, which means the colour of the look. */
+export const routeColourFor = (look: LookId, id: string | undefined): RouteColourId | undefined =>
+  routeColoursOf(look).find(([other]) => other === id)?.[0];
+
+/** The colours of a video: those of its look, with the chosen one for the route. */
+export function lookOf({ look, routeColour }: { look: LookId; routeColour?: RouteColourId }): Look {
+  const colours: Look = LOOKS[look];
+  const chosen = routeColoursOf(look).find(([id]) => id === routeColour)?.[1];
+  if (!chosen) return colours;
+  return { ...colours, route: chosen.route, routeAhead: mix(chosen.route, colours.land, AHEAD) };
+}
+
+/** The colour at `share` of the way from one to the other. */
+function mix(from: string, to: string, share: number): string {
+  const parts = [1, 3, 5].map((start) => {
+    const [a, b] = [from, to].map((colour) => Number.parseInt(colour.slice(start, start + 2), 16)) as [number, number];
+    return Math.round(lerp(a, b, share))
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${parts.join('')}`;
+}

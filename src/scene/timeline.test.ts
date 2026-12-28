@@ -7,17 +7,29 @@ const pauses = (spans: Span[]) => spans.slice(1).map(({ start }, i) => start - (
 const KM = 1000;
 
 it.each([
-  [1, 480],
-  [2, 600],
-  [5, 960],
-  [20, 960],
-])('makes a clip of %i legs last %i frames', (count, frames) => {
-  expect(frameCountOf({ legs: Array(count).fill(undefined) })).toBe(frames);
+  [1, 'normal', 480],
+  [2, 'normal', 600],
+  [5, 'normal', 960],
+  [20, 'normal', 960],
+  [1, 'short', 360],
+  [2, 'short', 450],
+  [20, 'short', 720],
+  [1, 'long', 720],
+  [2, 'long', 900],
+  [20, 'long', 1440],
+] as const)('makes a clip of %i legs, %s, last %i frames', (count, length, frames) => {
+  expect(frameCountOf({ legs: Array(count).fill(undefined), length })).toBe(frames);
 });
 
 describe('shareTime', () => {
   it('gives one leg the whole movement', () => {
     expect(shareTime([430 * KM], [], 8)).toEqual([{ start: 0.7, end: 6.3 }]);
+  });
+
+  it.each([6, 8, 12])('gives a clip of %i seconds the same time to read, before and after the ride', (seconds) => {
+    const [ride] = shareTime([430 * KM], [], seconds) as [Span];
+    expect(ride.start).toBeCloseTo(0.7, 9);
+    expect(seconds - ride.end).toBeCloseTo(1.7, 9);
   });
 
   it('shares by distance, and still shows a short leg', () => {
@@ -69,10 +81,10 @@ describe('shownLeg', () => {
     expect(shownLeg(spans, 599)).toEqual({ leg: 1, next: 0 });
   });
 
-  it('shows every leg fully, however short', () => {
-    const many = shareTime(Array(20).fill(1), Array(19).fill(0), 16);
+  it.each([12, 16])('shows each of 20 short legs fully in %i seconds', (seconds) => {
+    const many = shareTime(Array(20).fill(1), Array(19).fill(0), seconds);
     const full = new Set<number>();
-    for (let frame = 0; frame < 960; frame++) {
+    for (let frame = 0; frame < seconds * 60; frame++) {
       const { leg, next } = shownLeg(many, frame);
       if (next === 0) full.add(leg);
     }

@@ -2,10 +2,11 @@ import { Column, Grid, Link } from '@carbon/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AddJourney } from './AddJourney.tsx';
 import { COVERAGE_HEADING_ID, CoverageView } from './CoverageView.tsx';
-import { focusJourney, focusJourneys, JourneyList } from './JourneyList.tsx';
+import { ADD_JOURNEY_ID, focusJourney, focusJourneys, JourneyList } from './JourneyList.tsx';
 import { PAGE_HEADING_ID } from './JourneyPage.tsx';
 import { RouteView } from './RouteView.tsx';
 import { TopBar } from './TopBar.tsx';
+import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useJourneys } from './use-journeys.ts';
 import { closeJourney, openJourney, openVideo, useIsCoverageOpen, useOpenJourney } from './use-open-journey.ts';
 import { VideoView } from './VideoView.tsx';
@@ -23,6 +24,10 @@ export function App() {
   const [videoId, setVideoId] = useState<string | null>(null);
   if (!open && videoId) setVideoId(null);
   if (open?.view === 'video' && videoId !== open.id) setVideoId(open.id);
+  const [isAdding, setIsAdding] = useState(false);
+  const focusAfterRender = useFocusAfterRender();
+  // Saving a new journey opens it, and so can "Back".
+  if (open && isAdding) setIsAdding(false);
   const lastOpenId = useRef(openId);
 
   useEffect(() => {
@@ -30,13 +35,23 @@ export function App() {
     lastOpenId.current = openId;
   }, [openId]);
 
-  // Before the browser takes the focus away from what is now hidden.
+  // What had the focus when "What is covered" was opened.
   const openedFrom = useRef<Element | null>(null);
   useLayoutEffect(() => {
-    if (isCoverageOpen) {
+    if (isCoverageOpen) return;
+    // React does this before any effect, so before the side panel closes and moves the focus.
+    return () => {
       openedFrom.current = document.activeElement;
+    };
+  }, [isCoverageOpen]);
+  // The effect above also runs its end when the page is loaded, in development: it does not tell that the page was open.
+  const wasCoverageOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (isCoverageOpen) {
+      wasCoverageOpen.current = true;
       document.getElementById(COVERAGE_HEADING_ID)?.focus();
-    } else if (openedFrom.current) {
+    } else if (wasCoverageOpen.current) {
+      wasCoverageOpen.current = false;
       if (openedFrom.current instanceof HTMLElement) openedFrom.current.focus();
       // Nothing opened it when the page was loaded there, and Safari does not focus a link that is clicked.
       if (document.activeElement === document.body) {
@@ -46,6 +61,12 @@ export function App() {
       openedFrom.current = null;
     }
   }, [isCoverageOpen, openId]);
+
+  function stopAdding() {
+    setIsAdding(false);
+    // The browser gives the focus back too, but not once the panel was closed and opened again for "What is covered".
+    focusAfterRender(ADD_JOURNEY_ID);
+  }
 
   function leaveCoverage() {
     if (!open) closeJourney();
@@ -66,14 +87,11 @@ export function App() {
           )}
           {open?.view === 'video' && <VideoView key={open.id} id={open.id} onRoutesFound={reload} />}
         </div>
-        {/* Hidden rather than removed, to keep what was typed in the forms. */}
+        {/* Hidden rather than removed, to be there at once when the user comes back, scrolled to the same place. */}
         <div hidden={isCoverageOpen || openId !== null}>
           <Grid>
-            <Column sm={4} md={8} lg={7} className="page-section">
-              <AddJourney deletedIds={deletedIds} onSaved={reload} />
-            </Column>
-            <Column sm={4} md={8} lg={{ span: 8, offset: 8 }} className="page-section">
-              <JourneyList state={state} onRetry={reload} onDeleted={forget} />
+            <Column sm={4} md={8} lg={16} className="page-section">
+              <JourneyList state={state} onAdd={() => setIsAdding(true)} onRetry={reload} onDeleted={forget} />
             </Column>
           </Grid>
         </div>
@@ -96,6 +114,8 @@ export function App() {
           </Column>
         </Grid>
       </main>
+      {/* On every page, to keep what was typed. It opens again after "What is covered". */}
+      <AddJourney isOpen={isAdding && !isCoverageOpen} onClose={stopAdding} deletedIds={deletedIds} onSaved={reload} />
     </>
   );
 }

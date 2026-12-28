@@ -50,7 +50,7 @@ export function CoverageView({ backLabel, onBack }: Props) {
               {backLabel}
             </Button>
             <Stack gap={5}>
-              <h2 id={COVERAGE_HEADING_ID} className="section-heading" tabIndex={-1}>
+              <h2 id={COVERAGE_HEADING_ID} className="page-title" tabIndex={-1}>
                 What is covered
               </h2>
               <p>

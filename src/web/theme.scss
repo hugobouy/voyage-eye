@@ -1,5 +1,6 @@
 // The look of the app, from docs/brand.md: every colour, corner and size of text is set here, through the tokens of
-// Carbon where they exist. Nothing else in src/web has a colour of its own, except the route map.
+// Carbon where they exist. Nothing else in src/web has a colour of its own, except the route map and the
+// pictures of the journeys, which have the colours of their look.
 //
 // Loaded after the components of Carbon, so that these rules win.
 
@@ -178,6 +179,8 @@ $corner-large: 10px;
 }
 
 :root {
+  // Title of a page.
+  @include text("heading-04", 34, 1.1, 600);
   // Title of a journey, of a panel or of a dialog.
   @include text("heading-03", 26, 1.2, 600);
   // Name of a journey in the list.
@@ -273,7 +276,7 @@ $corner-large: 10px;
   border-radius: $corner;
 }
 
-.cds--radio-button__label {
+.cds--radio-button-group .cds--radio-button-wrapper .cds--radio-button__label {
   align-items: center;
   // As small as a control in a row may be.
   min-block-size: var(--cds-layout-size-height-sm);
@@ -281,6 +284,16 @@ $corner-large: 10px;
 
 .cds--radio-button-group--vertical .cds--radio-button-wrapper {
   margin-block-end: 0;
+}
+
+// As high as the radio buttons. Carbon places the box from the inner edge of the border, so it moves with the text.
+.cds--checkbox-label {
+  min-block-size: var(--cds-layout-size-height-sm);
+  border-block: 7px solid transparent;
+}
+
+.cds--checkbox-group .cds--form-item.cds--checkbox-wrapper {
+  margin-block: 0;
 }
 
 .cds--inline-notification {

@@ -14,6 +14,8 @@ const projectWith = (...provenances: Provenance[]): VideoProject => ({
   from: 'Paris',
   to: 'Lyon',
   look: 'atlas',
+  length: 'normal',
+  hiddenTexts: [],
 });
 const creditsFor = (provenance: Provenance, format = DEFAULT_FORMAT) => credits({ ...projectWith(provenance), format });
 
@@ -49,6 +51,8 @@ test('says when the line is only indicative, and credits stations only when ther
       from: 'Holyhead',
       to: 'Dublin',
       look: 'atlas',
+      length: 'normal',
+      hiddenTexts: [],
       format: DEFAULT_FORMAT,
     });
   expect(ferry('port:1', 'port:2')).toContain('(about 106 km) is only indicative');
@@ -116,6 +120,8 @@ test('lists each leg, and each source once', () => {
     from: 'Paris',
     to: 'Lyon',
     look: 'atlas',
+    length: 'normal',
+    hiddenTexts: [],
     format: DEFAULT_FORMAT,
   }).split('\n');
   expect(lines.slice(0, 6)).toEqual([

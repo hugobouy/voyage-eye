@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg } from '../core/journey.ts';
+import type { VideoProject } from '../scene/project.ts';
 import { changedName, exportChoiceText, exportFileName, formatTime, nameError, progressText } from './video-text.ts';
 
 const leg: Leg = {
@@ -12,19 +13,23 @@ const leg: Leg = {
   provenance: { kind: 'manual', sourceId: 'manual' },
 };
 
-const look = 'night';
-const format = DEFAULT_FORMAT;
+const choices = {
+  look: 'night',
+  length: 'normal',
+  hiddenTexts: [],
+  format: DEFAULT_FORMAT,
+} as const satisfies Partial<VideoProject>;
 const legs = [{ leg, path: { line: [], distance: 0, passes: [] } }];
 
 describe('file name', () => {
   it('gives the date, the operator, both names and the look', () => {
-    expect(exportFileName({ legs, from: 'Paris', to: 'London', look, format }, 'mp4')).toBe(
+    expect(exportFileName({ legs, from: 'Paris', to: 'London', ...choices }, 'mp4')).toBe(
       '2026-12-17-eurostar-paris-london-night.mp4',
     );
   });
 
   it('is the same for a still image, except its end', () => {
-    expect(exportFileName({ legs, from: 'Paris', to: 'London', look, format }, 'png')).toBe(
+    expect(exportFileName({ legs, from: 'Paris', to: 'London', ...choices }, 'png')).toBe(
       '2026-12-17-eurostar-paris-london-night.png',
     );
   });
@@ -37,8 +42,7 @@ describe('file name', () => {
           legs: legs.map(({ path }) => ({ leg: withoutOperator, path })),
           from: 'Paris',
           to: 'London',
-          look,
-          format,
+          ...choices,
         },
         'mp4',
       ),
@@ -47,21 +51,18 @@ describe('file name', () => {
 
   it('keeps safe characters only', () => {
     expect(
-      exportFileName(
-        { legs, from: 'Mâcon / Sacré-Cœur ', to: '../Saint-Étienne: “Châteaucreux”', look, format },
-        'mp4',
-      ),
+      exportFileName({ legs, from: 'Mâcon / Sacré-Cœur ', to: '../Saint-Étienne: “Châteaucreux”', ...choices }, 'mp4'),
     ).toBe('2026-12-17-eurostar-macon-sacre-coeur-saint-etienne-chateaucreux-night.mp4');
   });
 
   it('leaves out the operator when there are several legs', () => {
-    expect(exportFileName({ legs: [...legs, ...legs], from: 'Paris', to: 'Dublin', look, format }, 'mp4')).toBe(
+    expect(exportFileName({ legs: [...legs, ...legs], from: 'Paris', to: 'Dublin', ...choices }, 'mp4')).toBe(
       '2026-12-17-paris-dublin-night.mp4',
     );
   });
 
   it('leaves out a name without any safe character', () => {
-    expect(exportFileName({ legs, from: 'Москва', to: 'Paris', look, format }, 'mp4')).toBe(
+    expect(exportFileName({ legs, from: 'Москва', to: 'Paris', ...choices }, 'mp4')).toBe(
       '2026-12-17-eurostar-paris-night.mp4',
     );
   });
