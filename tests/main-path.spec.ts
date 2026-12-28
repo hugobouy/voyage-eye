@@ -48,7 +48,7 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
   });
 
   await test.step('see its route, which opens by itself', async () => {
-    await expect(page.getByRole('heading', { name: 'Lille Flandres to Lens' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Lens' })).toBeFocused();
     // The Belgian Lens has no railway near it in the fixture, so this also proves that the French one was saved.
     await expect(shownDistance(page, '29 km by rail')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Map of the route' })).toBeVisible();
@@ -120,7 +120,7 @@ test('enter a train and its replacement bus, export them as one video', async ({
 
   const makeVideo = page.getByRole('button', { name: 'Make the video' });
   await test.step('see the route of each', async () => {
-    await expect(page.getByRole('heading', { name: 'Lille Flandres to Arras' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Arras' })).toBeVisible();
     await expect(shownDistance(page, 'About 16 km')).toBeVisible();
     await page.getByRole('button', { name: 'Show on the map leg 1 (TER 5678)' }).click();
     await expect(shownDistance(page, '29 km by rail')).toBeVisible();
@@ -365,7 +365,7 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
 
   await test.step('when "Back" opens a journey behind it', async () => {
     await page.goBack();
-    await expect(page.getByRole('heading', { name: 'Lille Flandres to Lens' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Lens' })).toBeFocused();
     await expect(panel).toBeHidden();
     await page.getByRole('button', { name: 'Back to journeys' }).click();
   });
@@ -393,7 +393,7 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
     await expect(page.getByRole('heading', { name: 'What is covered' })).toHaveCount(0);
     await expect(panel).toBeVisible();
     answer.resolve();
-    await expect(page.getByRole('heading', { name: 'Lille Flandres to Lens' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Lens' })).toBeFocused();
     await expect(panel).toBeHidden();
   });
   checkPage();
@@ -677,7 +677,7 @@ test('the tabs of a journey follow the keyboard and the address, and keep what t
   // A via point is always at the same place of the map, so it tells whether the map has moved.
   const marker = page.locator('.via-marker');
 
-  await expect(page.getByRole('heading', { name: 'Lille Flandres to Lens' })).toBeFocused();
+  await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Lens' })).toBeFocused();
   await expect(shownDistance(page, 'About 29 km')).toBeVisible();
   await map.click({ position: { x: 100, y: 100 } });
   await expect(shownDistance(page, /^About (?!29 )\d+ km$/)).toBeVisible();
