@@ -35,8 +35,12 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
 - **Top bar** on every page: logo, "What is covered" (not built yet), "Settings".
 - **Settings:** light, dark or the same as the system, the way to write dates, kilometres or miles. Each applies at once, in the whole app,
   in the video and in its credits. They are kept in the browser.
-- **Journeys** is the first page. Each has a sketch of its route in the colours of its look, then its name, train, date and distance.
-  Sorted by date of travel or recently added. "Add a journey" opens the forms in a panel at the side.
+- **Journeys** is the first page: a tile for each, two or more in a row while each has 340 px. It has a sketch of the route in the colours of
+  its look, then the two ends, the train or the types of transport, the date and the distance. A leg whose route was not found yet is a pale
+  line through its stops. The whole tile is a link to the journey, and the button to delete is beside its name. Where the data comes from
+  is said on the page of the journey. Sorted by date of travel or recently added.
+- **"Add a journey"** opens the forms in a panel at the side, as wide as the window on a phone. A saved journey opens at once. Closing the panel
+  keeps what was typed.
 - **One page for a journey:** a column on the left, the map or the preview on the right. Two tabs, Route and Video.
 - **Map look:** a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
 - **Video:** choices in the column. Position, export and credits below the preview.

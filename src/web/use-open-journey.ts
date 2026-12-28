@@ -13,8 +13,11 @@ export function useOpenJourney(): OpenJourney | null {
   return parseAddress(useSyncExternalStore(subscribe, () => window.location.hash));
 }
 
+/** For a link to its route. */
+export const journeyAddress = (id: string): string => `#journey/${id}`;
+
 export function openJourney(id: string) {
-  window.location.hash = `journey/${id}`;
+  window.location.hash = journeyAddress(id);
 }
 
 export function openVideo(id: string) {

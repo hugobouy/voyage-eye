@@ -72,17 +72,20 @@
   margin-block-start: $spacing-07;
 }
 
+.page-title {
+  @include type.type-style("heading-04");
+}
+
 .section-heading {
   @include type.type-style("heading-03");
+}
 
+.page-title,
+.section-heading {
   // It receives the focus when the list has nothing else to give it to.
   &:focus-visible {
     outline: $spacing-01 solid theme.$focus;
   }
-}
-
-.journey-name {
-  @include type.type-style("heading-02");
 }
 
 .journey-heading {
@@ -110,8 +113,128 @@
   color: theme.$text-secondary;
 }
 
-.show-route {
-  margin-block-start: $spacing-03;
+.journeys-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $spacing-05 $spacing-06;
+
+  .page-title {
+    flex: 1 1 14rem;
+  }
+
+  // Next to the button, and level with it.
+  .cds--form-item {
+    flex: none;
+  }
+
+  .cds--radio-button-group {
+    margin-block-end: $spacing-02;
+  }
+}
+
+.journey-tiles {
+  display: grid;
+  gap: $spacing-08 $spacing-06;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.25rem), 1fr));
+}
+
+.journey-tile {
+  position: relative;
+}
+
+.journey-tile__link {
+  display: block;
+  border-radius: brand.$corner-large;
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+    outline-offset: $spacing-02;
+  }
+}
+
+.journey-tile__picture {
+  display: block;
+  // Some looks have almost the colour of the page.
+  border: 1px solid theme.$border-subtle-00;
+  aspect-ratio: 16 / 9;
+  border-radius: brand.$corner-large;
+  inline-size: 100%;
+  margin-block-end: $spacing-04;
+}
+
+.journey-tile__text {
+  overflow-wrap: anywhere;
+  // Clear of the button to delete.
+  padding-inline-end: $spacing-08;
+}
+
+.journey-tile__name {
+  @include type.type-style("heading-02");
+
+  .journey-tile__link:hover & {
+    text-decoration: underline;
+  }
+}
+
+.journey-tile__facts {
+  @include type.type-style("body-01");
+
+  display: flex;
+  flex-wrap: wrap;
+  color: theme.$text-secondary;
+  column-gap: $spacing-05;
+}
+
+// Next to the name. Margins are measured on the width of the tile, and so is the height of the picture.
+.journey-tile__delete {
+  position: absolute;
+  inset-block-start: $spacing-03;
+  inset-inline-end: 0;
+  margin-block-start: calc(100% * 9 / 16);
+}
+
+.side-panel {
+  overflow: auto;
+  border: 0;
+  background-color: theme.$background;
+  block-size: 100dvh;
+  color: theme.$text-primary;
+  inline-size: 30rem;
+  margin-inline: auto 0;
+  max-block-size: none;
+  max-inline-size: 100%;
+  overscroll-behavior: contain;
+  padding: 0 $spacing-06 $spacing-07;
+
+  &::backdrop {
+    background-color: theme.$overlay;
+  }
+}
+
+// The page behind does not scroll.
+:root:has(.side-panel[open]) {
+  overflow: hidden;
+}
+
+.side-panel__header {
+  // Stays in reach below a long list of trains.
+  position: sticky;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: theme.$background;
+  inset-block-start: 0;
+  margin-block-end: $spacing-05;
+  padding-block: $spacing-05;
+
+  // Its text ends where the fields do.
+  .cds--btn {
+    margin-inline-end: -$spacing-05;
+  }
 }
 
 .route-map {

@@ -16,6 +16,9 @@ export function App() {
   const [videoId, setVideoId] = useState<string | null>(null);
   if (!open && videoId) setVideoId(null);
   if (open?.view === 'video' && videoId !== open.id) setVideoId(open.id);
+  const [isAdding, setIsAdding] = useState(false);
+  // Saving a new journey opens it, and so can "Back".
+  if (open && isAdding) setIsAdding(false);
   const lastOpenId = useRef(openId);
 
   useEffect(() => {
@@ -31,14 +34,11 @@ export function App() {
           <RouteView key={open.id} id={open.id} isBackFromVideo={videoId === open.id} onChanged={reload} />
         )}
         {open?.view === 'video' && <VideoView key={open.id} id={open.id} onRoutesFound={reload} />}
-        {/* Hidden rather than removed, to keep what was typed in the forms. */}
+        {/* Hidden rather than removed, to be there at once when the user comes back, scrolled to the same place. */}
         <div hidden={openId !== null}>
           <Grid>
-            <Column sm={4} md={8} lg={7} className="page-section">
-              <AddJourney deletedIds={deletedIds} onSaved={reload} />
-            </Column>
-            <Column sm={4} md={8} lg={{ span: 8, offset: 8 }} className="page-section">
-              <JourneyList state={state} onRetry={reload} onDeleted={forget} />
+            <Column sm={4} md={8} lg={16} className="page-section">
+              <JourneyList state={state} onAdd={() => setIsAdding(true)} onRetry={reload} onDeleted={forget} />
             </Column>
           </Grid>
         </div>
@@ -61,6 +61,8 @@ export function App() {
           </Column>
         </Grid>
       </main>
+      {/* On every page, to keep what was typed. */}
+      <AddJourney isOpen={isAdding} onClose={() => setIsAdding(false)} deletedIds={deletedIds} onSaved={reload} />
     </>
   );
 }

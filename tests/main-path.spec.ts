@@ -17,7 +17,7 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
   const checkPage = await openApp(page);
 
   await test.step('enter a journey by hand', async () => {
-    const form = await openForm(page);
+    const form = await openNewForm(page);
     await form.getByLabel('Date of departure').fill('2026-12-17');
     await form.getByRole('textbox', { name: 'Train' }).fill('TER 1234');
 
@@ -44,12 +44,10 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
     await choose(arrival, 'Lens, France');
 
     await form.getByRole('button', { name: 'Save journey' }).click();
-    await expect(form.getByText('Journey saved')).toBeVisible();
   });
 
-  await test.step('see its route', async () => {
-    await page.getByRole('button', { name: 'Show route of TER 1234' }).click();
-    await expect(page.getByRole('heading', { name: 'Route of TER 1234' })).toBeVisible();
+  await test.step('see its route, which opens by itself', async () => {
+    await expect(page.getByRole('heading', { name: 'Route of TER 1234' })).toBeFocused();
     // The Belgian Lens has no railway near it in the fixture, so this also proves that the French one was saved.
     await expect(shownDistance(page, '29 km by rail')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Map of the route' })).toBeVisible();
@@ -72,7 +70,7 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
 
 test('enter a ferry, see its indicative route', async ({ page }) => {
   const checkPage = await openApp(page);
-  const form = await openForm(page);
+  const form = await openNewForm(page);
   await form.getByText('Ferry', { exact: true }).click();
   await form.getByLabel('Date of departure').fill('2026-12-17');
   await form.getByRole('textbox', { name: 'Ferry name or number' }).fill('Ulysses');
@@ -91,7 +89,6 @@ test('enter a ferry, see its indicative route', async ({ page }) => {
   await choose(arrival, 'Dublin Port, Ireland');
   await form.getByRole('button', { name: 'Save journey' }).click();
 
-  await page.getByRole('button', { name: 'Show route of Ulysses' }).click();
   await expect(shownDistance(page, /^About 1\d\d km$/)).toBeVisible();
   await expect(page.getByText('Indicative line, not the real route')).toBeVisible();
   checkPage();
@@ -102,13 +99,12 @@ test('enter a train and its replacement bus, export them as one video', async ({
   const checkPage = await openApp(page);
 
   await test.step('enter the train, then the bus as a second leg', async () => {
-    const form = await openForm(page);
+    const form = await openNewForm(page);
     await form.getByLabel('Date of departure').fill('2026-12-17');
     await form.getByRole('textbox', { name: 'Train' }).fill('TER 5678');
     await enterStation(form, 'Departure station', 'Lille Flandres, France');
     await enterStation(form, 'Arrival station', 'Lens, France');
     await form.getByRole('button', { name: 'Save journey' }).click();
-    await page.getByRole('button', { name: 'Show route of TER 5678' }).click();
 
     await page.getByRole('button', { name: 'Add a leg' }).click();
     const legForm = await openForm(page);
@@ -216,20 +212,20 @@ test('the list gives the distance once the route was found, and the new one afte
   const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 6', 'Bus 7');
   await page.goto(app.url);
-  const item = page.getByRole('listitem').filter({ has: page.locator(`[id="route-${journey.id}"]`) });
+  const item = tileOf(page, journey.id);
   await expect(item.getByText('No distance yet: its route is not found')).toBeVisible();
   const paths: string[] = [];
   page.on('request', (request) => request.url().endsWith('/path') && paths.push(request.url()));
 
-  await item.getByRole('button', { name: /^Show route/ }).click();
+  await item.click();
   await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
   await page.getByRole('button', { name: 'Back to journeys' }).click();
   // Twice the 29 km from Lille to Lens.
   await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
-  await expect(item.getByRole('button', { name: /^Show route/ })).toBeFocused();
+  await expect(item).toBeFocused();
   expect(paths).toHaveLength(2);
 
-  await item.getByRole('button', { name: /^Show route/ }).click();
+  await item.click();
   await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
   await page.getByRole('region', { name: 'Map of the route' }).click({ position: { x: 100, y: 100 } });
   await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
@@ -243,7 +239,7 @@ test('the list gives the distance of a route found after the user went back', as
   const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 8', 'Bus 9');
   await page.goto(app.url);
-  const item = page.getByRole('listitem').filter({ has: page.locator(`[id="route-${journey.id}"]`) });
+  const item = tileOf(page, journey.id);
   const noDistance = item.getByText('No distance yet: its route is not found');
   await expect(noDistance).toBeVisible();
   const answer = Promise.withResolvers<void>();
@@ -253,7 +249,7 @@ test('the list gives the distance of a route found after the user went back', as
     await answer.promise;
     await route.continue();
   });
-  await item.getByRole('button', { name: /^Show route/ }).click();
+  await item.click();
   await expect.poll(() => asked).toBe(2);
   await page.getByRole('button', { name: 'Back to journeys' }).click();
   await expect(noDistance).toBeVisible();
@@ -265,6 +261,104 @@ test('the list gives the distance of a route found after the user went back', as
   await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
   expect(lists).toBe(1);
   expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('the panel to add a journey keeps what was typed, and gives the focus back', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 10');
+  await page.reload();
+  const add = page.getByRole('button', { name: 'Add a journey' });
+  const panel = page.getByRole('dialog', { name: 'Add a journey' });
+  const form = await openNewForm(page);
+  const name = form.getByRole('textbox', { name: 'Train' });
+  const departure = form.getByRole('combobox', { name: 'Departure station' });
+  const expectTyped = async () => {
+    await expect(name).toHaveValue('TER 4321');
+    await expect(departure).toHaveValue('Lille Flandres, France');
+  };
+  await name.fill('TER 4321');
+  await enterStation(form, 'Departure station', 'Lille Flandres, France');
+
+  await test.step('when it is closed with Escape, from a field', async () => {
+    const arrival = form.getByRole('combobox', { name: 'Arrival station' });
+    await arrival.pressSequentially('len');
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await arrival.press('Escape');
+    await expect(page.getByRole('option')).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await departure.focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(add).toBeFocused();
+    await add.click();
+    await expectTyped();
+    await expect(arrival).toHaveValue('len');
+  });
+
+  await test.step('when another journey is opened and left', async () => {
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await expect(add).toBeFocused();
+    await tileOf(page, journey.id).click();
+    await page.getByRole('button', { name: 'Back to journeys' }).click();
+    await expect(tileOf(page, journey.id)).toBeFocused();
+    await add.click();
+    await expectTyped();
+  });
+
+  await test.step('when "Back" opens a journey behind it', async () => {
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Route of Bus 10' })).toBeFocused();
+    await expect(panel).toBeHidden();
+    await page.getByRole('button', { name: 'Back to journeys' }).click();
+  });
+
+  await test.step('and a journey saved after it was closed does not open by itself', async () => {
+    await add.click();
+    await form.getByLabel('Date of departure').fill('2026-12-17');
+    const arrival = form.getByRole('combobox', { name: 'Arrival station' });
+    await arrival.fill('');
+    await enterStation(form, 'Arrival station', 'Arras, France');
+    const answer = Promise.withResolvers<void>();
+    await page.route('**/api/journeys', async (route) => {
+      await answer.promise;
+      await route.continue();
+    });
+    await form.getByRole('button', { name: 'Save journey' }).click();
+    await panel.getByRole('button', { name: 'Close' }).click();
+    answer.resolve();
+    await expect(page.getByRole('status').filter({ hasText: 'Lille Flandres to Arras saved.' })).toBeAttached();
+    await expect(page.getByRole('link', { name: /TER 4321/ })).toBeVisible();
+  });
+  checkPage();
+});
+
+test('deleting journeys moves the focus, and the last one leaves an empty list', async ({ page }) => {
+  const checkPage = await openApp(page);
+  // Only this test needs a list without the journeys of the others.
+  const { journeys } = (await (await page.request.get(`${app.url}api/journeys`)).json()) as {
+    journeys: SavedJourney[];
+  };
+  for (const { id } of journeys) await page.request.delete(`${app.url}api/journeys/${id}`);
+  await page.reload();
+  await expect(page.getByText(/^No journeys yet/)).toBeVisible();
+  const first = await createJourney(page, 'Bus 11');
+  const second = await createJourney(page, 'Bus 12');
+  await page.reload();
+  await expect(page.getByRole('link', { name: /Bus 1[12]/ })).toHaveCount(2);
+
+  const deleteButton = ({ id }: SavedJourney) => page.locator(`[id="delete-${id}"]`);
+  const dialog = page.getByRole('dialog', { name: 'Delete this journey?' });
+  await deleteButton(first).click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(deleteButton(first)).toBeFocused();
+  await deleteButton(first).click();
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(deleteButton(second)).toBeFocused();
+  await deleteButton(second).click();
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText(/^No journeys yet/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your journeys' })).toBeFocused();
+  checkPage();
 });
 
 test('says so when a leg is added although "Cancel" was pressed', async ({ page }) => {
@@ -380,12 +474,12 @@ test('names, look and sorting come back, also when the page is left at once', as
   const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 5');
   // Added later, but dated before.
-  const older = { ...busFrom('trainline:1', 'trainline:2'), serviceName: 'Bus 4', serviceDate: '2026-12-01' };
+  const older = { ...busFrom('trainline:2', 'trainline:1'), serviceName: 'Bus 4', serviceDate: '2026-12-01' };
   await page.request.post(`${app.url}api/journeys`, { data: older });
   await page.goto(`${app.url}#journey/${journey.id}/video`);
   const from = page.getByRole('textbox', { name: 'From' });
   const night = page.getByRole('radio', { name: 'Night' });
-  const names = page.getByRole('heading', { level: 3, name: /^Bus [45]$/ });
+  const names = page.getByRole('link', { name: /Bus [45]/ }).getByRole('heading');
 
   await test.step('after loading the page again, right after a change', async () => {
     await expect(from).toHaveValue('Lille Flandres');
@@ -429,12 +523,12 @@ test('names, look and sorting come back, also when the page is left at once', as
 
   await test.step('the list stays sorted as chosen', async () => {
     await page.goto(app.url);
-    await expect(names).toHaveText(['Bus 5', 'Bus 4']);
+    await expect(names).toHaveText(['Lille Flandres to Lens', 'Lens to Lille Flandres']);
     await page.getByText('Recently added', { exact: true }).click();
-    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+    await expect(names).toHaveText(['Lens to Lille Flandres', 'Lille Flandres to Lens']);
     await page.reload();
     await expect(page.getByRole('radio', { name: 'Recently added' })).toBeChecked();
-    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+    await expect(names).toHaveText(['Lens to Lille Flandres', 'Lille Flandres to Lens']);
   });
 
   await test.step('and stays when it cannot be sorted again', async () => {
@@ -443,10 +537,10 @@ test('names, look and sorting come back, also when the page is left at once', as
     await page.getByRole('radio', { name: 'Recently added' }).press('ArrowLeft');
     await expect(page.getByText('List not up to date', { exact: true })).toBeVisible();
     await expect(byDate).toBeFocused();
-    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+    await expect(names).toHaveText(['Lens to Lille Flandres', 'Lille Flandres to Lens']);
     await page.unroute('**/api/journeys?*');
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(names).toHaveText(['Bus 5', 'Bus 4']);
+    await expect(names).toHaveText(['Lille Flandres to Lens', 'Lens to Lille Flandres']);
     await expect(page.getByRole('heading', { name: 'Your journeys' })).toBeFocused();
   });
   expect(blocked, 'requests to the internet').toEqual([]);
@@ -481,6 +575,14 @@ async function openApp(page: Page) {
 /** Of the route on the page. The list of journeys, hidden behind it, has distances too. */
 const shownDistance = (page: Page, text: string | RegExp): Locator =>
   page.getByText(text, { exact: true }).filter({ visible: true });
+
+/** The link that is the whole tile of a journey. */
+const tileOf = (page: Page, id: string): Locator => page.getByRole('link').and(page.locator(`[id="journey-${id}"]`));
+
+async function openNewForm(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: 'Add a journey' }).click();
+  return openForm(page);
+}
 
 async function openForm(page: Page): Promise<Locator> {
   await page.getByRole('tab', { name: 'Enter by hand' }).click();
