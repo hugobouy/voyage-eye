@@ -64,6 +64,7 @@ interface Leg {
     sourceId: string;
     snapshotDate?: string;
     credit?: string;               // what the licence of the timetable asks to write
+    shortCredit?: string;          // what remains of it next to a link to docs/credits.md, if less
   };
 }
 

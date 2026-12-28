@@ -1,6 +1,5 @@
 import { Column, FormGroup, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
-import { credits } from '../scene/credits.ts';
 import { DEFAULT_LOOK, LOOKS, type LookId } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import { CreditsPanel } from './CreditsPanel.tsx';
@@ -90,7 +89,7 @@ export function VideoEditor({ legs }: { legs: VideoLeg[] }) {
             ))}
           </RadioButtonGroup>
           <ExportPanel state={state} onExport={exportVideo} onCancel={cancel} />
-          <CreditsPanel text={credits(project)} />
+          <CreditsPanel project={project} />
         </Stack>
       </Column>
     </>

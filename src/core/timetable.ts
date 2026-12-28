@@ -40,6 +40,8 @@ export interface TimetableSource {
   name: string;
   /** The credit its licence requires: who, licence and address. */
   credit: string;
+  /** What must still be written next to a link to the full credits, `docs/credits.md`. Left out when that is all of `credit`. */
+  shortCredit?: string;
   /** The timetable to use for a date, as YYYY-MM-DD. Undefined when no saved copy covers it. */
   load(date: string): Promise<Timetable | undefined>;
 }
