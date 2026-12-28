@@ -87,7 +87,12 @@ Timings are at the top of `src/scene/timeline.ts`.
 - **Changes** have a large dot from the start, and a name once the traveller is there, chosen after the two ends and before the other
   stops. An arrival and the next departure that nearly touch in the final view share one dot and one name: "Paris" for Paris Gare du
   Nord and Paris Gare de Lyon, otherwise the name of the arrival.
-- A journey that crosses the map many times starts from less close, so that the camera never rushes.
+- **A place visited several times** has one dot and one name, from the first visit. The ends win over changes, and changes over
+  other stops. Stations with different names stay apart, even when they touch because the view is far, unless the traveller
+  changes at both and they share the name of a town.
+- A journey that crosses the map many times, or whose legs are far apart, starts from less close, so that the camera never rushes.
+- **Limit:** with about 20 legs in 16 seconds, the texts of a middle leg stay about 0.3 seconds, too short to read. The line,
+  the names and the total distance still tell the journey.
 
 ### In every look
 
@@ -95,4 +100,5 @@ Timings are at the top of `src/scene/timeline.ts`.
 - 8 seconds for one leg, 2 more for each other leg, 16 at most. The camera starts close on the departure, follows the
   traveller while pulling back, and ends on the whole route.
 - Texts on the left third, the route on the right.
+- No name passes over the credit of the map, which its licence requires: names fade out before they reach it.
 - Few town names, chosen once for the final view, so that none appears or disappears by itself.

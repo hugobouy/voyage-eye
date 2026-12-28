@@ -30,6 +30,8 @@ const MAX_TOWNS = 8;
 const FRAME_MARGIN = 36;
 /** How far from the text column names are fully visible. */
 export const COLUMN_FADE = 100;
+/** The same for the credit of the map. Less, because it stands closer to the final place of the route. */
+const CREDIT_FADE = 50;
 
 /**
  * How enlarged the final view is when a name is on screen: it should be clear of the route in all these views. The
@@ -77,6 +79,8 @@ interface Surroundings {
   changes?: Point[];
   /** Where the text column ends. */
   columnRight: number;
+  /** The credit of the map, on the screen. */
+  credit: Box;
   measure: Measure;
 }
 
@@ -103,7 +107,7 @@ function placeStop(
   stop: Stop,
   scales: number[],
   others: Label[],
-  { finalView, lines: route, changes = [], columnRight, measure }: Surroundings,
+  { finalView, lines: route, changes = [], columnRight, credit, measure }: Surroundings,
 ) {
   const style = stop.isEnd ? STOP_STYLE : PASSED_STOP_STYLE;
   const dot = toScreen(finalView, stop.position);
@@ -135,8 +139,9 @@ function placeStop(
   });
   for (const label of candidates) {
     const area = screenBox(withDot(label.box), dot);
-    const isBlocked = !isInFrame(area, columnRight) || areas.some((other) => overlap(area, other));
     const name = screenBox(label.box, dot);
+    const isBlocked =
+      !isInFrame(area, columnRight) || isNearCredit(name, credit) || areas.some((other) => overlap(area, other));
     const isUnderIcon = icons.some((icon) => overlap(area, icon)) || rests.some((rest) => overlap(name, rest));
     const onRoute = scales.map((scale) => fromDot.reduce((sum, line) => sum + lengthInside(line, label.box, scale), 0));
     if (!stop.isEnd && (isBlocked || isUnderIcon || onRoute[0])) continue;
@@ -177,7 +182,7 @@ export function chooseTowns(
   /** Names of the stations and of the ends of the route: their towns are not named again. */
   stopNames: string[],
   stopLabels: Label[],
-  { finalView, lines, changes = [], columnRight, measure }: Surroundings,
+  { finalView, lines, changes = [], columnRight, credit, measure }: Surroundings,
 ): Label[] {
   const route = lines.map((line) => line.map((point) => toScreen(finalView, point)));
   const taken = [
@@ -195,6 +200,7 @@ export function chooseTowns(
     const area = screenBox(withDot(box), toScreen(finalView, town.position));
     const padded = grow(area, TOWN_PADDING);
     if (!isInFrame(area, columnRight) || taken.some((other) => overlap(padded, other))) continue;
+    if (isNearCredit(area, credit)) continue;
     if (route.some((line) => lengthInside(line, padded, 1) > 0)) continue;
     // The same town can come from several tiles: the second one finds its place taken.
     taken.push(area);
@@ -222,10 +228,22 @@ function asWords(name: string): string {
 }
 
 /** Names fade out before they reach the texts on the left. `left` is where the name starts on the screen. */
-export function besideColumn(left: number, columnRight: number): number {
-  const t = Math.min(Math.max((left - columnRight - 10) / (COLUMN_FADE - 10), 0), 1);
+export const besideColumn = (left: number, columnRight: number): number => fadeIn(left - columnRight, COLUMN_FADE);
+
+/** Names also fade out before they reach the credit of the map, which must stay readable. */
+export const clearOfCredit = (name: Box, credit: Box): number => fadeIn(gapBetween(name, credit), CREDIT_FADE);
+
+/** From 0 at 10 pixels to 1 at `full`. */
+function fadeIn(gap: number, full: number): number {
+  const t = Math.min(Math.max((gap - 10) / (full - 10), 0), 1);
   return t * t * (3 - 2 * t);
 }
+
+const gapBetween = (a: Box, b: Box): number =>
+  Math.hypot(Math.max(a.left - b.right, b.left - a.right, 0), Math.max(a.top - b.bottom, b.top - a.bottom, 0));
+
+/** A name that is still fading in the final view would never be fully visible. */
+const isNearCredit = (name: Box, credit: Box): boolean => gapBetween(name, credit) < CREDIT_FADE;
 
 export const screenBox = (box: Box, dot: Point): Box => ({
   left: dot.x + box.left,

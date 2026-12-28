@@ -6,6 +6,7 @@ import {
   besideColumn,
   COLUMN_FADE,
   chooseTowns,
+  clearOfCredit,
   type Label,
   placeStops,
   screenBox,
@@ -55,7 +56,13 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
     return next ? [points, [points.at(-1) as Point, next]] : [points];
   });
   const changes = stops.filter(({ isChange }) => isChange).map(({ position }) => position);
-  const surroundings = { finalView, lines, changes, columnRight: column.right, measure };
+  const credit = {
+    left: MARGIN,
+    top: CREDIT_Y - CREDIT_STYLE.size,
+    right: MARGIN + measure(CREDIT, CREDIT_STYLE),
+    bottom: CREDIT_Y + CREDIT_STYLE.size / 4,
+  };
+  const surroundings = { finalView, lines, changes, columnRight: column.right, credit, measure };
   const stopLabels = placeStops(stops, surroundings);
   const townLabels = chooseTowns(
     towns,
@@ -72,8 +79,10 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
   return (context: Context, frame: number, view: View) => {
     const now = momentAt(trip, frame);
     const onScreen = (point: Point) => toScreen(view, point);
-    const visibility = (label: Label) =>
-      besideColumn(screenBox(label.box, onScreen(label.position)).left, column.right);
+    const visibility = (label: Label) => {
+      const name = screenBox(label.box, onScreen(label.position));
+      return besideColumn(name.left, column.right) * clearOfCredit(name, credit);
+    };
 
     for (const town of townLabels) {
       context.globalAlpha = visibility(town);

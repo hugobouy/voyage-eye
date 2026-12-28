@@ -60,14 +60,20 @@ export function viewAt(trip: Trip, frame: number): View {
   return viewWith(focus, centreOf(ACTION_AREA), zoom);
 }
 
-/** From the start of each leg straight to its end, in pixels per second. */
+/** In pixels per second: the average of all legs, from the start of each straight to its end, or the fastest crossing. */
 function speedOf({ routes, spans }: Trip, zoom: number): number {
-  const lengths = routes.map(({ points }) => {
-    const [from, to] = [points[0] as Point, points.at(-1) as Point];
-    return Math.hypot(to.x - from.x, to.y - from.y);
-  });
+  const between = (from: Point, to: Point) => Math.hypot(to.x - from.x, to.y - from.y) * scaleAt(zoom);
+  const lengths = routes.map(({ points }) => between(points[0] as Point, points.at(-1) as Point));
   const seconds = (spans.at(-1) as Span).end - (spans[0] as Span).start;
-  return (lengths.reduce((sum, length) => sum + length, 0) * scaleAt(zoom)) / seconds;
+  const average = lengths.reduce((sum, length) => sum + length, 0) / seconds;
+
+  const crossings = routes.slice(1).map(({ points }, leg) => {
+    const length = between(routes[leg]?.points.at(-1) as Point, points[0] as Point);
+    const pause = (spans[leg + 1] as Span).start - (spans[leg] as Span).end;
+    // The camera takes longer than the traveller, because it follows an average over time.
+    return length / (pause + SMOOTHING / FPS);
+  });
+  return Math.max(average, ...crossings);
 }
 
 /** An average over time, so that the camera ignores curves and turns round gently where the train reverses. */
