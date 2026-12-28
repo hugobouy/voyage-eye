@@ -53,6 +53,7 @@ function drawnAt(seconds: number, towns: Town[] = [], shown = project) {
   const texts: string[] = [];
   const places: Point[] = [];
   const icons: string[] = [];
+  const edged: string[] = [];
   const lines: boolean[] = [];
   let dashes: number[] = [];
   let hasLine = false;
@@ -70,6 +71,7 @@ function drawnAt(seconds: number, towns: Town[] = [], shown = project) {
     },
     stroke: () => hasLine && lines.push(dashes.length > 0),
     fill: (icon?: FakePath) => icon && (known.globalAlpha as number) > 0 && icons.push(icon.data),
+    strokeText: (text: string) => edged.push(text),
     fillText: (text: string, x: number, y: number) => {
       if (known.globalAlpha === 0) return;
       texts.push(text);
@@ -81,7 +83,7 @@ function drawnAt(seconds: number, towns: Town[] = [], shown = project) {
   const paint = createPainter(shown, trip, last, towns, (text, { size }) => (text.length * size) / 2);
   const frame = Math.round(seconds * 60);
   paint(context as unknown as CanvasRenderingContext2D, frame, viewAt(trip, frame));
-  return { texts, places, icons, lines };
+  return { texts, places, icons, lines, edged };
 }
 
 describe('a journey by train, then by bus', () => {
@@ -148,6 +150,13 @@ describe('hidden texts', () => {
     expect(all).toContain(text);
     expect(texts).toEqual(all.filter((other) => other !== text));
   });
+});
+
+it('gives an edge to the texts that need one over a city', () => {
+  const edgedIn = (look: VideoProject['look']) => drawnAt(trip.seconds - 1 / 60, [], { ...project, look }).edged;
+  const column = ['17 December 2026', 'Bus 2', 'About 400 km', CREDIT, MADE_WITH];
+  expect(edgedIn('blueprint')).toEqual(expect.arrayContaining(column));
+  expect(edgedIn('atlas').filter((text) => column.includes(text))).toEqual([]);
 });
 
 it('draws the same frame twice in the same way, whatever was drawn between', () => {

@@ -69,10 +69,16 @@ describe('file name', () => {
 });
 
 it('goes from 0:00 on the first frame to the full length on the last', () => {
-  expect(formatTime(0)).toBe('0:00');
-  expect(formatTime(180)).toBe('0:03');
-  expect(formatTime(479)).toBe('0:08');
-  expect(formatTime(3900)).toBe('1:05');
+  expect(formatTime(0, 479)).toBe('0:00');
+  expect(formatTime(180, 479)).toBe('0:03');
+  expect(formatTime(479, 479)).toBe('0:08');
+  expect(formatTime(3900, 9999)).toBe('1:05');
+});
+
+it('gives the half second that a short video of two legs ends with, as its length does', () => {
+  expect(formatTime(448, 449)).toBe('0:07');
+  expect(formatTime(449, 449)).toBe('0:07.5');
+  expect(formatTime(629, 629)).toBe('0:10.5');
 });
 
 it('requires a name of 60 characters at most', () => {

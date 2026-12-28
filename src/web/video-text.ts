@@ -26,10 +26,14 @@ export function changedName(
   return station && name && name !== station.name ? { name, stationId: station.id } : undefined;
 }
 
-/** The time reached once this frame has been shown: "0:08" for the last frame of an 8-second clip. */
-export function formatTime(frame: number): string {
-  const seconds = Math.floor((frame + 1) / FPS);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+/**
+ * The time reached once this frame has been shown: "0:08" for the last frame of an 8-second clip. In whole seconds, except
+ * at the end of a clip that lasts half a second more: "0:07.5".
+ */
+export function formatTime(frame: number, lastFrame: number): string {
+  const exact = (frame + 1) / FPS;
+  const seconds = frame === lastFrame ? exact : Math.floor(exact);
+  return `${Math.floor(seconds / 60)}:${seconds % 60 < 10 ? '0' : ''}${seconds % 60}`;
 }
 
 export function progressText(percent: number): string {

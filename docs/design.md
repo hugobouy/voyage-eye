@@ -95,8 +95,9 @@ same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from
 
 - Woods, farmland and grass fade out as the camera pulls back, because the map has almost none of them below zoom 7.
 - Every text must have a contrast of at least 3 with land and water. A test checks it, with each colour of the route.
-- **Limit:** this rule does not cover built-up areas. Where the distance is written over a city, its contrast can fall below 3 in
-  Countryside, Night and Blueprint. The lowest is coral on Blueprint, with 1.8.
+- **Over a city** the ground is closer to some texts. Those with a contrast below 3, or 4.5 for the two small lines at the bottom, get a
+  thin edge in the colour of the land, as names have. The others have none, because it can be seen over the sea. It concerns the small
+  lines in Countryside, Night and Blueprint, the distance in many of the colours of these looks, and date and train in Blueprint.
 
 ### Colour of the route
 
@@ -131,6 +132,8 @@ That of the look, or one of four others. The distance and the moving dot have it
 
 - Date, train, distance and "Made with Voyage Eye" can each be hidden. The texts below move up. The title and the credit of the map
   always stay.
+- What is hidden is not in the credits to paste either: someone may hide the date because it is private. The sources stay, with the day each
+  timetable was saved, which can be close to the date of travel.
 - "Made with Voyage Eye, free on GitHub" is a line of text just above the credit of the map, of the same size, and without the logo.
   Like the credit, it is too small to read on a phone held upright.
 
@@ -161,6 +164,7 @@ Timings are at the top of `src/scene/timeline.ts`.
   other stops. Stations with different names stay apart, even when they touch because the view is far, unless the traveller
   changes at both and they share the name of a town.
 - A journey that crosses the map many times, or whose legs are far apart, starts from less close, so that the camera never rushes.
+- **Limit:** a crossing much longer than all legs passes a little faster in a long video, because the camera is then still closer.
 - **Limit:** with about 20 legs in 16 seconds, the texts of a middle leg stay about 0.3 seconds, too short to read, and less in a
   short video. The line, the names and the total distance still tell the journey.
 
@@ -171,4 +175,5 @@ Timings are at the top of `src/scene/timeline.ts`.
 - Texts on the left third, the route on the right.
 - No name passes over the credit of the map, which its licence requires, or over the line above it: names fade out before
   they reach them.
+- The moving icon passes beside the names of the two ends, not over them, where there is a place for that.
 - Few town names, chosen once for the final view, so that none appears or disappears by itself.

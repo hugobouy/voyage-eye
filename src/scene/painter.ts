@@ -15,7 +15,7 @@ import {
   type Town,
   VEHICLE_RADIUS,
 } from './labels.ts';
-import { type Look, lookOf } from './looks.ts';
+import { edgeOver, type Look, lookOf, MIN_CONTRAST } from './looks.ts';
 import { type Point, SCENE_WIDTH, scaleAt, toScreen, type View } from './mercator.ts';
 import type { VideoProject } from './project.ts';
 import { lengthOf, travelled } from './route.ts';
@@ -29,7 +29,9 @@ const LINE_WIDTH = { ahead: 5, travelled: 10 };
 const DOT = { town: 4, passed: 8, change: 11, end: 11 };
 /** The moving dot, with the icon of the type of transport. */
 const VEHICLE = { radius: VEHICLE_RADIUS, icon: 43 };
+/** Around names, and around the other texts that need an edge over a city. */
 const HALO_WIDTH = 9;
+const TEXT_EDGE_WIDTH = 6;
 const CREDIT_STYLE: TextStyle = { size: 24, weight: 400 };
 /** Above the controls of the YouTube player. */
 const CREDIT_Y = 976;
@@ -43,6 +45,11 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
   const { from, to, legs, hiddenTexts, format } = project;
   const { routes, spans } = trip;
   const look = lookOf(project);
+  const edges = {
+    details: edgeOver(look, look.softText, MIN_CONTRAST.large),
+    distance: edgeOver(look, look.route, MIN_CONTRAST.large),
+    smallLines: edgeOver(look, look.softText, MIN_CONTRAST.small),
+  };
   const isShown = (text: VideoText) => !hiddenTexts.includes(text);
   const column = layoutColumn(
     {
@@ -134,9 +141,11 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
     const shown = shownLeg(spans, frame);
     context.globalAlpha = 1;
     paintVehicle(context, onScreen(now.position), icons, shown, look);
-    paintColumn(context, column, shown, counterText(trip, now.metres, format), textOpacities(frame), look);
+    paintColumn(context, column, shown, counterText(trip, now.metres, format), textOpacities(frame), look, edges);
     // Always there, from the first frame.
-    for (const { text, y } of smallLines) paintText(context, text, MARGIN, y, CREDIT_STYLE, look.softText);
+    for (const { text, y } of smallLines) {
+      paintText(context, text, MARGIN, y, CREDIT_STYLE, look.softText, edges.smallLines, TEXT_EDGE_WIDTH);
+    }
   };
 }
 
@@ -223,6 +232,7 @@ function paintColumn(
   distance: string,
   opacities: ReturnType<typeof textOpacities>,
   look: Look,
+  edges: { details?: string | undefined; distance?: string | undefined },
 ) {
   context.globalAlpha = opacities.title;
   for (const { text, y } of title.lines) paintText(context, text, MARGIN, y, title.style, look.text);
@@ -235,12 +245,12 @@ function paintColumn(
       const opacity = isKept ? 1 : isDrawn ? 0 : presence(shown, leg);
       if (opacity === 0) continue;
       context.globalAlpha = opacities.details * opacity;
-      paintText(context, text, MARGIN, y, details.style, look.softText);
+      paintText(context, text, MARGIN, y, details.style, look.softText, edges.details, TEXT_EDGE_WIDTH);
     }
   });
   if (distanceY !== undefined) {
     context.globalAlpha = opacities.distance;
-    paintText(context, distance, MARGIN, distanceY, DISTANCE, look.route);
+    paintText(context, distance, MARGIN, distanceY, DISTANCE, look.route, edges.distance, TEXT_EDGE_WIDTH);
   }
   context.globalAlpha = 1;
 }
@@ -253,11 +263,12 @@ function paintText(
   style: TextStyle,
   colour: string,
   /** For text over the map: a thin edge in this colour. */
-  haloColour?: string,
+  haloColour?: string | undefined,
+  haloWidth = HALO_WIDTH,
 ) {
   context.font = fontOf(style);
   if (haloColour) {
-    context.lineWidth = HALO_WIDTH;
+    context.lineWidth = haloWidth;
     context.lineJoin = 'round';
     context.strokeStyle = haloColour;
     context.strokeText(text, x, y);

@@ -508,7 +508,10 @@ test('length, colour of the route and texts change the video, and come back', as
 
   await test.step('all come back', async () => {
     await page.getByText('Distance', { exact: true }).click();
+    const credits = page.getByLabel('Credits to paste in the video description');
+    await expect(credits).toHaveValue(/17 December 2026/);
     await page.getByText('Date', { exact: true }).click();
+    await expect(credits).not.toHaveValue(/17 December 2026/);
     await page.reload();
     await expect(choice('Short, 6 seconds')).toBeChecked();
     await expect(choice('Mint')).toBeChecked();

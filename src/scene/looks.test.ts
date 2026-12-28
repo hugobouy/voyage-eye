@@ -1,19 +1,16 @@
 import { expect, it } from 'vitest';
-import { DEFAULT_LOOK, LOOKS, type LookId, lookFor, lookOf, routeColourFor, routeColoursOf } from './looks.ts';
-
-/** From 1 to 21, as WCAG defines it. */
-function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
-}
-
-function luminance(colour: string): number {
-  const [r, g, b] = [1, 3, 5].map((start) => {
-    const value = Number.parseInt(colour.slice(start, start + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
+import {
+  contrast,
+  DEFAULT_LOOK,
+  edgeOver,
+  LOOKS,
+  type LookId,
+  lookFor,
+  lookOf,
+  MIN_CONTRAST,
+  routeColourFor,
+  routeColoursOf,
+} from './looks.ts';
 
 /** Every look with its own colour of the route, then with each other one. */
 const combinations = (Object.keys(LOOKS) as LookId[]).flatMap((id) => [
@@ -36,6 +33,31 @@ it.each(combinations)('$name: texts can be read on land and water', ({ look }) =
       expect(contrast(colour, ground)).toBeGreaterThan(3);
     }
   }
+});
+
+it.each(combinations)('$name: texts can be read over a city, with an edge if they need one', ({ look }) => {
+  const { large, small } = MIN_CONTRAST;
+  for (const [colour, minimum] of [
+    [look.text, large],
+    [look.route, large],
+    [look.softText, large],
+    [look.softText, small],
+  ] as const) {
+    const edge = edgeOver(look, colour, minimum);
+    expect(contrast(colour, edge ?? look.urban ?? look.land)).toBeGreaterThan(minimum);
+  }
+  // The title is drawn without.
+  expect(edgeOver(look, look.text, large)).toBeUndefined();
+});
+
+it('gives an edge only where the colour needs one', () => {
+  const { large, small } = MIN_CONTRAST;
+  expect(edgeOver(LOOKS.countryside, LOOKS.countryside.route, large)).toBe(LOOKS.countryside.land);
+  expect(edgeOver(LOOKS.countryside, '#222222', large)).toBeUndefined();
+  expect(edgeOver(LOOKS.countryside, LOOKS.countryside.softText, large)).toBeUndefined();
+  expect(edgeOver(LOOKS.countryside, LOOKS.countryside.softText, small)).toBe(LOOKS.countryside.land);
+  // No cities on this one.
+  expect(edgeOver(LOOKS.atlas, LOOKS.atlas.softText, small)).toBeUndefined();
 });
 
 it.each(combinations)('$name: the icon stands out on its dot, and the dot on the map', ({ look }) => {
