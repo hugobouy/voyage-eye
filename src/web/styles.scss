@@ -37,12 +37,26 @@
 // Last, because it changes the components above.
 @use "theme" as brand;
 
+/// From this width, a journey has its column beside the map. In a narrower window, everything is below each other.
+$beside: 60rem;
+
+:root {
+  --top-bar-height: 3.8125rem;
+
+  // Nothing that has the focus may be hidden behind the bar.
+  &:has(.journey-page) {
+    scroll-padding-block-start: var(--top-bar-height);
+  }
+}
+
 .top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   border-block-end: 1px solid theme.$border-subtle-00;
+  background-color: theme.$background;
+  min-block-size: var(--top-bar-height);
   padding: $spacing-03 $spacing-05;
 
   // Level with the content below.
@@ -68,6 +82,15 @@
 
   [aria-current] {
     font-weight: 600;
+  }
+}
+
+// It stays, so that the map below it always has the same height.
+@media (min-width: $beside) {
+  :root:has(.journey-page) .top-bar {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: 0;
   }
 }
 
@@ -263,18 +286,36 @@
   }
 }
 
+// The map takes the height that is left by the text below it.
+.map-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $spacing-05;
+
+  @media (min-width: $beside) {
+    block-size: 100%;
+  }
+}
+
 .route-map {
   // The background map is light, also when the page is dark. So is everything on it.
   @include theme.theme(brand.only-colours(themes.$white));
 
   position: relative;
+  flex: none;
   block-size: 65vh;
+  inline-size: 100%;
   min-block-size: 20rem;
   // Until the map is drawn, the message about it is on this.
   background-color: theme.$background;
   overflow: hidden;
   border-radius: brand.$corner-large;
   color: theme.$text-primary;
+
+  @media (min-width: $beside) {
+    flex: 1;
+  }
 
   // Carbon's reset gives every section a display, which would show it again.
   &[hidden] {
@@ -319,7 +360,7 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: brand.$corner-large;
-  background-color: theme.$layer-01;
+  background-color: theme.$layer-accent-01;
 
   // As for the map above.
   &[hidden] {
@@ -420,13 +461,17 @@
   color: theme.$text-error;
 }
 
+// Without the margin on the right, all its buttons fit on one line beside the map.
+.leg-row .cds--contained-list-item__content {
+  padding-inline: $spacing-04 0;
+}
+
 .leg-row__actions {
   display: flex;
   flex-wrap: wrap;
   // The text of the first button starts where the text above does.
   margin-inline-start: -$spacing-04;
 
-  // All of them fit on one line, next to the map.
   .cds--btn:not(.cds--btn--icon-only) {
     padding-inline: $spacing-04;
   }
@@ -437,15 +482,89 @@
   box-shadow: inset $spacing-01 0 theme.$border-interactive;
 }
 
-@include breakpoint.breakpoint("lg") {
-  // The legs, then the route of the selected one below them, all next to the map.
-  .route-page {
-    grid-template-rows: auto auto 1fr;
+.journey-page {
+  @media (min-width: $beside) {
+    display: grid;
+    grid-template-columns: 26rem minmax(0, 1fr);
+    // The name of the journey, the tabs, a route that is missing, then the column itself.
+    grid-template-rows: auto auto auto 1fr;
+  }
+}
+
+// Its parts are placed in the grid themselves.
+.journey-page__panel:not([hidden]) {
+  display: contents;
+}
+
+.journey-page__header,
+.journey-page__tabs,
+.journey-page__status,
+.journey-page__column {
+  padding-inline: $spacing-05;
+
+  @include breakpoint.breakpoint("md") {
+    // Starts level with the logo.
+    padding-inline: $spacing-07 $spacing-06;
   }
 
-  .route-page__map {
-    grid-row: 2 / span 2;
+  @media (min-width: $beside) {
+    grid-column: 1;
   }
+}
+
+.journey-page__header {
+  padding-block: $spacing-03 $spacing-05;
+}
+
+// Its icon starts where the text below does.
+.journey-page__back.cds--btn {
+  flex-direction: row-reverse;
+  margin-inline-start: -$spacing-05;
+
+  .cds--btn__icon {
+    margin-inline: 0 $spacing-03;
+  }
+}
+
+.journey-page__status > .cds--stack-vertical > :first-child {
+  margin-block-start: $spacing-06;
+}
+
+.journey-page__column {
+  border: 0;
+  // A group of fields is otherwise as wide as its longest line.
+  min-inline-size: 0;
+  padding-block: $spacing-06;
+}
+
+// Beside the column, it stays in view while the column scrolls with the page.
+.journey-page__main {
+  padding: $spacing-05;
+
+  @include breakpoint.breakpoint("md") {
+    padding: $spacing-06 $spacing-07;
+  }
+
+  @media (min-width: $beside) {
+    position: sticky;
+    padding: $spacing-06;
+    overflow: auto;
+    block-size: calc(100dvh - var(--top-bar-height));
+    grid-column: 2;
+    grid-row: 1 / -1;
+    inset-block-start: var(--top-bar-height);
+  }
+}
+
+.journey-page__main--video {
+  background-color: theme.$layer-01;
+}
+
+// Below the preview: the file, then the credits, next to each other where there is room.
+.video-output {
+  display: grid;
+  gap: $spacing-07;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 }
 
 .add-stop {

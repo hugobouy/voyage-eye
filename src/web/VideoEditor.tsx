@@ -1,6 +1,7 @@
-import { Button, Column, FormGroup, InlineNotification, Stack, TextInput } from '@carbon/react';
+import { Button, FormGroup, InlineNotification, Stack, TextInput } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
-import type { VideoText } from '../core/video.ts';
+import type { StationRef } from '../core/journey.ts';
+import type { VideoName, VideoText } from '../core/video.ts';
 import { LOOKS, type LookId, lookFor, routeColourFor } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import type { FailureCode } from './api.ts';
@@ -20,7 +21,7 @@ import { usePreview } from './use-preview.ts';
 import { useFormat } from './use-settings.ts';
 import { useSettled } from './use-settled.ts';
 import { useStillImage } from './use-still-image.ts';
-import { useVideoExport } from './use-video-export.ts';
+import type { VideoExport } from './use-video-export.ts';
 import { useVideoFormat } from './use-video-format.ts';
 import type { VideoOptionsState } from './use-video-options.ts';
 import { VideoPreview } from './VideoPreview.tsx';
@@ -29,25 +30,30 @@ import { changedName, nameError } from './video-text.ts';
 const FROM_ID = 'video-from';
 const TO_ID = 'video-to';
 const CHOICES_ID = 'video-choices';
+const EXPORT_ID = 'video-export';
+const CREDITS_ID = 'video-credits';
 /** Always the same list: a new one would load the preview again. */
 const NOTHING_HIDDEN: VideoText[] = [];
 
 interface Props {
   legs: VideoLeg[];
   videoOptions: VideoOptionsState;
+  videoExport: VideoExport;
+  /** The tab is open. Otherwise the preview rests. */
+  isShown: boolean;
 }
 
-export function VideoEditor({ legs, videoOptions }: Props) {
+/** The choices for the video in the column. Its preview, its file and its credits next to them. */
+export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props) {
   const { options, change, saveState, retry } = videoOptions;
   const start = legs.at(0)?.leg.calls.at(0)?.station;
   const end = legs.at(-1)?.leg.calls.at(-1)?.station;
-  // What is typed, also when it cannot be a name.
-  const [from, setFrom] = useState(options.from?.name ?? start?.name ?? '');
-  const [to, setTo] = useState(options.to?.name ?? end?.name ?? '');
+  const [from, setFrom] = useTypedName(start, options.from);
+  const [to, setTo] = useTypedName(end, options.to);
   const look = lookFor(options.look);
   const routeColour = routeColourFor(look, options.routeColour);
   const { length = 'normal', hiddenTexts = NOTHING_HIDDEN } = options;
-  const { state, start: startExport, cancel } = useVideoExport();
+  const { state, start: startExport, cancel } = videoExport;
   const format = useVideoFormat(state.status);
   const fromError = nameError(from);
   const toError = nameError(to);
@@ -61,7 +67,7 @@ export function VideoEditor({ legs, videoOptions }: Props) {
   const previewProject = useSettled(project, isValid);
 
   const canvas = useRef<HTMLCanvasElement>(null);
-  const preview = usePreview(canvas, previewProject);
+  const preview = usePreview(canvas, previewProject, isShown);
   const exportChoice = exportChoiceOf(options);
   const exportSupport = useExportSupport(exportChoice);
   const stillImage = useStillImage();
@@ -107,15 +113,7 @@ export function VideoEditor({ legs, videoOptions }: Props) {
 
   return (
     <>
-      <Column sm={4} md={8} lg={11} className="page-section">
-        <VideoPreview
-          canvas={canvas}
-          preview={preview}
-          description={`The video, from ${previewProject.from} to ${previewProject.to}`}
-          isLocked={isExporting}
-        />
-      </Column>
-      <Column sm={4} md={8} lg={5} className="page-section">
+      <div className="journey-page__column">
         <Stack gap={7}>
           <h3 id={CHOICES_ID} className="journey-heading" tabIndex={-1}>
             Choices
@@ -160,30 +158,68 @@ export function VideoEditor({ legs, videoOptions }: Props) {
             disabled={isExporting}
           />
           <TextsChoice hidden={hiddenTexts} onChange={(next) => change({ hiddenTexts: next })} disabled={isExporting} />
-          <ExportChoices choice={exportChoice} onChange={change} disabled={isExporting} />
-          <ExportPanel
-            state={state}
-            choice={exportChoice}
-            support={exportSupport}
-            isBlocked={stillImage.state.status === 'working'}
-            onExport={exportVideo}
-            onCancel={cancel}
-          />
-          <StillImagePanel
-            state={stillImage.state}
-            size={exportChoice.size}
-            isExporting={isExporting}
-            hasPreview={preview.status === 'ready'}
-            onSave={saveStillImage}
-          />
-          <CreditsPanel project={project} />
         </Stack>
         <p role="status" className="cds--visually-hidden">
           {saveState.kind === 'saved-again' && 'Choices saved.'}
         </p>
-      </Column>
+      </div>
+      <div className="journey-page__main journey-page__main--video">
+        <Stack gap={7}>
+          <VideoPreview
+            canvas={canvas}
+            preview={preview}
+            description={`The video, from ${previewProject.from} to ${previewProject.to}`}
+            isLocked={isExporting}
+          />
+          <div className="video-output">
+            <section aria-labelledby={EXPORT_ID}>
+              <Stack gap={6}>
+                <h3 id={EXPORT_ID} className="journey-heading">
+                  Export
+                </h3>
+                <ExportChoices choice={exportChoice} onChange={change} disabled={isExporting} />
+                <ExportPanel
+                  state={state}
+                  choice={exportChoice}
+                  support={exportSupport}
+                  isBlocked={stillImage.state.status === 'working'}
+                  onExport={exportVideo}
+                  onCancel={cancel}
+                />
+                <StillImagePanel
+                  state={stillImage.state}
+                  size={exportChoice.size}
+                  isExporting={isExporting}
+                  hasPreview={preview.status === 'ready'}
+                  onSave={saveStillImage}
+                />
+              </Stack>
+            </section>
+            <section aria-labelledby={CREDITS_ID}>
+              <Stack gap={6}>
+                <h3 id={CREDITS_ID} className="journey-heading">
+                  Credits
+                </h3>
+                <CreditsPanel project={project} />
+              </Stack>
+            </section>
+          </div>
+        </Stack>
+      </div>
     </>
   );
+}
+
+/**
+ * What is typed for one end of the journey, also when it cannot be a name. When the journey starts or ends elsewhere, it
+ * begins again with the name of that station.
+ */
+function useTypedName(station: StationRef | undefined, saved: VideoName | undefined) {
+  const stationId = station?.id;
+  const name = (saved?.stationId === stationId ? saved?.name : undefined) ?? station?.name ?? '';
+  const [typed, setTyped] = useState({ stationId, text: name });
+  if (typed.stationId !== stationId) setTyped({ stationId, text: name });
+  return [typed.text, (text: string) => setTyped({ stationId, text })] as const;
 }
 
 function NotSaved({ code, onRetry }: { code: FailureCode; onRetry: () => void }) {

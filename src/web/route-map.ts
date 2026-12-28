@@ -36,6 +36,8 @@ interface MapContent {
   legRoutes: LegRoute[];
   /** The leg whose via points can be changed. */
   selectedId: string;
+  /** No via point can be added or moved. */
+  isLocked: boolean;
 }
 
 interface Options {
@@ -53,7 +55,7 @@ interface Options {
 export type RouteMapHandle = ReturnType<typeof createRouteMap>;
 
 export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLoad, onFail }: Options) {
-  let { legRoutes, selectedId } = content;
+  let { legRoutes, selectedId, isLocked } = content;
   /** The leg to look at, or the whole journey. */
   let legInView: string | null = null;
   // Not while the page is hidden behind another one: MapLibre then takes a size of its own.
@@ -89,14 +91,14 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
   const canEdit = () => !isRail() || map.getZoom() >= MIN_EDIT_ZOOM;
 
   function applyZoom() {
-    for (const marker of markers) marker.setDraggable(canEdit());
-    map.getCanvas().style.cursor = canEdit() ? 'crosshair' : 'zoom-in';
+    for (const marker of markers) marker.setDraggable(!isLocked && canEdit());
+    map.getCanvas().style.cursor = isLocked ? '' : canEdit() ? 'crosshair' : 'zoom-in';
     onZoom(canEdit());
   }
 
   function handleClick({ lngLat, originalEvent }: MapMouseEvent) {
     const isOnMarker = originalEvent.target instanceof Element && originalEvent.target.closest('.via-marker');
-    if (isOnMarker) return;
+    if (isOnMarker || isLocked) return;
     if (!canEdit()) map.easeTo({ around: lngLat, zoom: CLICK_ZOOM }, { originalEvent });
     // The second click of a double click would add the same point again.
     else if (originalEvent.detail < 2) onAdd(lngLat.wrap().toArray());
@@ -108,7 +110,7 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
     element.textContent = String(index + 1);
     // The list of via points says the same, and is what the keyboard uses.
     element.ariaHidden = 'true';
-    const marker = new Marker({ element, draggable: canEdit() });
+    const marker = new Marker({ element, draggable: !isLocked && canEdit() });
     marker.on('dragstart', () => {
       draggedMarker = marker;
     });
@@ -186,13 +188,13 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
         removeMarkers(0);
         draggedMarker = null;
       }
-      ({ legRoutes, selectedId } = next);
+      ({ legRoutes, selectedId, isLocked } = next);
       applyZoom();
       draw();
       if (!isFitted && areSettled(legsInView())) fitView();
     },
-    /** Moves to a leg the user has chosen, wherever the map is. */
-    goTo(legId: string) {
+    /** Moves to a leg the user has chosen or to the whole journey, wherever the map is. */
+    goTo(legId: string | null) {
       legInView = legId;
       fitView();
     },

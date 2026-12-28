@@ -1,8 +1,9 @@
-import { Button, InlineNotification, ProgressBar, Stack } from '@carbon/react';
+import { Button, InlineNotification, Stack } from '@carbon/react';
 import { useLayoutEffect, useRef } from 'react';
+import { ExportProgress, ExportResult } from './ExportNews.tsx';
 import type { ExportChoice, ExportSupport } from './export-choice.ts';
 import type { ExportState } from './use-video-export.ts';
-import { exportChoiceText, progressText } from './video-text.ts';
+import { exportChoiceText } from './video-text.ts';
 
 interface Props {
   state: ExportState;
@@ -38,7 +39,7 @@ export function ExportPanel({ state, choice, support, isBlocked, onExport, onCan
     <Stack gap={5}>
       {isWorking ? (
         <>
-          <ProgressBar label="Exporting the video" value={state.percent} helperText={progressText(state.percent)} />
+          <ExportProgress percent={state.percent} />
           <Button key="cancel" ref={cancelButton} kind="tertiary" size="md" onClick={onCancel}>
             Cancel
           </Button>
@@ -79,32 +80,7 @@ export function ExportPanel({ state, choice, support, isBlocked, onExport, onCan
           />
         </div>
       )}
-      {state.status === 'failed' && (
-        <InlineNotification
-          className="notification"
-          kind="error"
-          role="alert"
-          title="Video not exported"
-          subtitle={
-            state.cause === 'map'
-              ? 'The map could not be loaded. Check your internet connection, then export again.'
-              : 'Something went wrong while making the file. Close other tabs to free memory, then export again.'
-          }
-          lowContrast
-          hideCloseButton
-        />
-      )}
-      {state.status === 'done' && (
-        <InlineNotification
-          className="notification"
-          kind="success"
-          role="status"
-          title="Video exported"
-          subtitle={`Your browser saves it as ${state.fileName}.`}
-          lowContrast
-          hideCloseButton
-        />
-      )}
+      <ExportResult state={state} />
       <p role="status" className="cds--visually-hidden">
         {isWorking && 'Exporting the video.'}
         {state.status === 'cancelled' && 'Export cancelled.'}

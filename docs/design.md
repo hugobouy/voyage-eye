@@ -28,7 +28,7 @@ guidelines, and its default look is exactly the one associated with generated ap
 6. Say where data comes from: "Timetable from 3 November", not just a time.
 7. Meet WCAG 2.2 AA, including keyboard use.
 
-### Layout (phase 4, being built)
+### Layout
 
 Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private).
 
@@ -41,13 +41,19 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
   is said on the page of the journey. Sorted by date of travel or recently added.
 - **"Add a journey"** opens the forms in a panel at the side, as wide as the window on a phone. A saved journey opens at once. Closing the panel
   keeps what was typed. It cannot be closed while a journey is being saved, so that a failure is always seen.
-- **One page for a journey:** a column on the left, the map or the preview on the right. Two tabs, Route and Video.
-- **Map look:** a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
-- **Video:** choices in the column. Position, export and credits below the preview.
+- **One page for a journey:** a column of 416 px on the left with two tabs, Route and Video. The map or the preview fills the rest and stays in
+  view while the column scrolls with the page. The top bar stays too. Each tab has its address and stays as the user left it.
+- **Route:** the legs, "Make the video", the route of the selected leg and its via points. The form of a leg takes the place of the list. The map
+  stays, but via points wait until the form is closed, because the form counts them.
+- **Map look** (not built yet): a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
+- **Video:** choices in the column. Position, export, still image and credits below the preview, which scroll with it on their own.
+- **An export goes on** while the user looks at the tab Route, which shows its progress. Until the file is saved nothing can be changed on either
+  tab, because the page and its credits must match the file. Leaving the journey asks first, since it stops the export. "What is covered"
+  does not leave it.
 - **What is covered:** a table of countries, with the timetables that can be searched and whether routes follow the rails. It also says
   from which days this computer has copies of each timetable, because a new user has none of ours, and gives the commands to get them. It is
   a page of its own (`#coverage`), also linked from the search. The page it was opened from stays as it was.
-- On a narrow window, the column comes above the map.
+- In a window narrower than 960 px, the column comes above the map. "Show on the map" then scrolls to it.
 
 Not drawn in the mockup, but kept: deleting a journey, moving and removing legs, the list of via points, and all loading and error
 states.
@@ -59,7 +65,7 @@ states.
 - **Other legs:** grey and thinner, with smaller stations, but not pale: a pale line is one being found again.
 - Each leg is solid or dashed as in the video. No line joins two legs, because we do not know how the traveller got across.
 - The map opens on the whole journey. "Show on the map" moves it to a leg. Otherwise it stays where the user moved it.
-- A leg without a route says so in the list, and again below "Create video", which needs all of them.
+- A leg without a route says so in the list, and again below "Make the video" and on the tab Video, which need all of them.
 
 ## The video: its own identity
 
@@ -76,7 +82,7 @@ This is what viewers see, so it deserves real design work rather than a UI kit.
 
 ### Looks
 
-The user picks one on the video page. Only the colours and what the map shows change: camera, texts and layout are the
+The user picks one on the tab Video. Only the colours and what the map shows change: camera, texts and layout are the
 same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from renders of a real route.
 
 | Look | Map | Route |

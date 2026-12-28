@@ -11,6 +11,7 @@ import { describeProvenance, describeRoute } from './journey-text.ts';
 import type { LegRoute, RouteStatus } from './leg-routes.ts';
 import { legLabel, legWarnings } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
+import { MAP_ID } from './RouteMap.tsx';
 import { failureMessage, failureTitle, NOW_AS_SAVED } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useFormat } from './use-settings.ts';
@@ -24,8 +25,6 @@ interface Props {
   legRoutes: LegRoute[];
   /** The leg whose route can be corrected on the map. */
   selectedId: string;
-  /** A form is open: the legs are shown without their buttons. */
-  isLocked: boolean;
   onSelect: (legId: string) => void;
   onAdd: () => void;
   onEdit: (leg: SavedLeg) => void;
@@ -36,7 +35,7 @@ interface Props {
 
 /** The legs of a journey in travel order, and what can be done with each. */
 export function LegList(props: Props) {
-  const { journey, legRoutes, selectedId, isLocked, onSelect, onAdd, onEdit, onChanged, onOutdated } = props;
+  const { journey, legRoutes, selectedId, onSelect, onAdd, onEdit, onChanged, onOutdated } = props;
   const { legs } = journey;
   const [toRemove, setToRemove] = useState<SavedLeg | null>(null);
   const [failure, setFailure] = useState<{ title: string; code: FailureCode } | null>(null);
@@ -128,85 +127,88 @@ export function LegList(props: Props) {
           {legs.map((leg, index) => (
             <ContainedListItem
               key={leg.id}
-              className={legs.length > 1 && leg.id === selectedId && !isLocked ? 'leg-row--selected' : ''}
+              className={legs.length > 1 && leg.id === selectedId ? 'leg-row leg-row--selected' : 'leg-row'}
             >
               <LegSummary
                 leg={leg}
                 previous={legs[index - 1]}
                 number={index + 1}
-                // The only leg has its status next to the map.
+                // The only leg has its status below the list.
                 routeStatus={legs.length > 1 ? legRoutes[index]?.status : undefined}
               />
-              {!isLocked && (
-                <div className="leg-row__actions">
-                  {legs.length > 1 && (
-                    <Button
-                      kind="ghost"
-                      size="sm"
-                      aria-pressed={leg.id === selectedId}
-                      onClick={() => leaveFailure(() => onSelect(leg.id))}
-                    >
-                      Show on the map
-                      <span className="cds--visually-hidden"> {nameOf(leg, index)}</span>
-                    </Button>
-                  )}
+              <div className="leg-row__actions">
+                {legs.length > 1 && (
                   <Button
-                    id={changeButtonId(leg.id)}
                     kind="ghost"
                     size="sm"
-                    onClick={() => leaveFailure(() => onEdit(leg))}
+                    aria-pressed={leg.id === selectedId}
+                    onClick={() =>
+                      leaveFailure(() => {
+                        onSelect(leg.id);
+                        // In a narrow window the map is below the legs.
+                        document.getElementById(MAP_ID)?.scrollIntoView({ block: 'nearest' });
+                      })
+                    }
                   >
-                    Change
+                    Show on the map
                     <span className="cds--visually-hidden"> {nameOf(leg, index)}</span>
                   </Button>
-                  {/* The only leg cannot go: the user deletes the journey instead, from the list of journeys. */}
-                  {legs.length > 1 && (
-                    <>
-                      <Button
-                        id={moveButtonId(leg.id, -1)}
-                        kind="ghost"
-                        size="sm"
-                        hasIconOnly
-                        renderIcon={ArrowUp}
-                        iconDescription={`Move ${nameOf(leg, index)} up`}
-                        disabled={index === 0}
-                        onClick={() => move(index, -1)}
-                      />
-                      <Button
-                        id={moveButtonId(leg.id, 1)}
-                        kind="ghost"
-                        size="sm"
-                        hasIconOnly
-                        renderIcon={ArrowDown}
-                        iconDescription={`Move ${nameOf(leg, index)} down`}
-                        disabled={index === legs.length - 1}
-                        onClick={() => move(index, 1)}
-                      />
-                      <Button
-                        id={removeButtonId(leg.id)}
-                        kind="ghost"
-                        size="sm"
-                        hasIconOnly
-                        renderIcon={TrashCan}
-                        iconDescription={`Remove ${nameOf(leg, index)}`}
-                        tooltipAlignment="end"
-                        onClick={() => setToRemove(leg)}
-                      />
-                    </>
-                  )}
-                </div>
-              )}
+                )}
+                <Button
+                  id={changeButtonId(leg.id)}
+                  kind="ghost"
+                  size="sm"
+                  onClick={() => leaveFailure(() => onEdit(leg))}
+                >
+                  Change
+                  <span className="cds--visually-hidden"> {nameOf(leg, index)}</span>
+                </Button>
+                {/* The only leg cannot go: the user deletes the journey instead, from the list of journeys. */}
+                {legs.length > 1 && (
+                  <>
+                    <Button
+                      id={moveButtonId(leg.id, -1)}
+                      kind="ghost"
+                      size="sm"
+                      hasIconOnly
+                      renderIcon={ArrowUp}
+                      iconDescription={`Move ${nameOf(leg, index)} up`}
+                      disabled={index === 0}
+                      onClick={() => move(index, -1)}
+                    />
+                    <Button
+                      id={moveButtonId(leg.id, 1)}
+                      kind="ghost"
+                      size="sm"
+                      hasIconOnly
+                      renderIcon={ArrowDown}
+                      iconDescription={`Move ${nameOf(leg, index)} down`}
+                      disabled={index === legs.length - 1}
+                      onClick={() => move(index, 1)}
+                    />
+                    <Button
+                      id={removeButtonId(leg.id)}
+                      kind="ghost"
+                      size="sm"
+                      hasIconOnly
+                      renderIcon={TrashCan}
+                      iconDescription={`Remove ${nameOf(leg, index)}`}
+                      tooltipAlignment="end"
+                      onClick={() => setToRemove(leg)}
+                    />
+                  </>
+                )}
+              </div>
             </ContainedListItem>
           ))}
         </ContainedList>
-        {!isLocked &&
-          (legs.length < MAX_LEGS ? (
-            <Button id={ADD_LEG_ID} kind="tertiary" size="md" renderIcon={Add} onClick={() => leaveFailure(onAdd)}>
-              Add a leg
-            </Button>
-          ) : (
-            <p className="helper-text">A journey has at most {MAX_LEGS} legs.</p>
-          ))}
+        {legs.length < MAX_LEGS ? (
+          <Button id={ADD_LEG_ID} kind="tertiary" size="md" renderIcon={Add} onClick={() => leaveFailure(onAdd)}>
+            Add a leg
+          </Button>
+        ) : (
+          <p className="helper-text">A journey has at most {MAX_LEGS} legs.</p>
+        )}
       </Stack>
       <p role="status" className="cds--visually-hidden">
         {announcement}

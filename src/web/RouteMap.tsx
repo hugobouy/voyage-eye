@@ -1,5 +1,5 @@
 import { Add } from '@carbon/icons-react';
-import { Button, InlineLoading, InlineNotification, Stack } from '@carbon/react';
+import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { TextFormat } from '../core/format.ts';
 import type { LngLat, Mode } from '../core/journey.ts';
@@ -11,20 +11,22 @@ import { useFormat } from './use-settings.ts';
 import { MAX_VIA_POINTS } from './via-points.ts';
 
 const HELP_ID = 'via-help';
-const MAP_ID = 'route-map';
+export const MAP_ID = 'route-map';
 
 interface Props {
   /** All legs, in travel order. */
   legRoutes: LegRoute[];
   /** The leg whose via points can be changed. */
   selected: LegRoute;
-  /** Moves the map to a leg. A new object moves it again. */
-  zoomTo: { legId: string } | null;
+  /** Moves the map to a leg, or to the whole journey. A new object moves it again. */
+  zoomTo: { legId: string | null } | null;
+  /** Why no via point can be placed or moved now. The map itself can still be moved. */
+  lockedText: string | undefined;
   onAdd: (position: LngLat) => void;
   onMove: (index: number, position: LngLat) => void;
 }
 
-export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) {
+export function RouteMap({ legRoutes, selected, zoomTo, lockedText, onAdd, onMove }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<RouteMapHandle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -34,13 +36,14 @@ export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) 
   const focusAfterRender = useFocusAfterRender();
   const format = useFormat();
   const { mode, id: selectedId } = selected.leg;
+  const isLocked = lockedText !== undefined;
   const isFull = selected.route.via.length >= MAX_VIA_POINTS;
 
   const add = useEffectEvent((position: LngLat) => {
     if (!isFull) onAdd(position);
   });
   const move = useEffectEvent(onMove);
-  const presentContent = useEffectEvent(() => ({ legRoutes, selectedId }));
+  const presentContent = useEffectEvent(() => ({ legRoutes, selectedId, isLocked }));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt means "load the map again"
   useEffect(() => {
@@ -70,7 +73,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) 
   }, [attempt]);
 
   // One map for all legs: a new one would be blank for a moment.
-  useEffect(() => map?.show({ legRoutes, selectedId }), [map, legRoutes, selectedId]);
+  useEffect(() => map?.show({ legRoutes, selectedId, isLocked }), [map, legRoutes, selectedId, isLocked]);
   // After the line above, so that the leg is on the map.
   useEffect(() => {
     if (zoomTo) map?.goTo(zoomTo.legId);
@@ -83,7 +86,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) 
   }
 
   return (
-    <Stack gap={5}>
+    <div className="map-area">
       {status === 'failed' && (
         <>
           <InlineNotification
@@ -106,14 +109,14 @@ export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) 
         {isAiming && isCloseEnough && <Add className="route-map__centre" size={32} aria-hidden />}
       </section>
       <p id={HELP_ID} className="helper-text">
-        {helpText(mode, isCloseEnough, isFull, format)}
+        {lockedText ?? helpText(mode, isCloseEnough, isFull, format)}
       </p>
       <Button
         kind="tertiary"
         size="md"
         renderIcon={Add}
         aria-describedby={HELP_ID}
-        disabled={status !== 'ready' || !isCloseEnough || isFull}
+        disabled={status !== 'ready' || !isCloseEnough || isFull || isLocked}
         onClick={() => map && onAdd(map.centre())}
         onFocus={() => setIsAiming(true)}
         onBlur={() => setIsAiming(false)}
@@ -122,7 +125,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) 
       >
         Add at the map centre
       </Button>
-    </Stack>
+    </div>
   );
 }
 

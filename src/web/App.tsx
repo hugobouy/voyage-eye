@@ -3,27 +3,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AddJourney } from './AddJourney.tsx';
 import { COVERAGE_HEADING_ID, CoverageView } from './CoverageView.tsx';
 import { ADD_JOURNEY_ID, focusJourney, focusJourneys, JourneyList } from './JourneyList.tsx';
-import { PAGE_HEADING_ID } from './JourneyPage.tsx';
-import { RouteView } from './RouteView.tsx';
+import { JourneyPage, PAGE_HEADING_ID } from './JourneyPage.tsx';
+import { LeaveDialog } from './LeaveDialog.tsx';
 import { TopBar } from './TopBar.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useJourneys } from './use-journeys.ts';
-import { closeJourney, openJourney, openVideo, useIsCoverageOpen, useOpenJourney } from './use-open-journey.ts';
-import { VideoView } from './VideoView.tsx';
+import { useLeaveGuard } from './use-leave-guard.ts';
+import { closeJourney, showJourney, useIsCoverageOpen } from './use-open-journey.ts';
 
 export function App() {
   const { state, deletedIds, reload, forget } = useJourneys();
   const isCoverageOpen = useIsCoverageOpen();
-  const address = useOpenJourney();
-  // "What is covered" only hides the page it was opened from, to keep what was typed there.
-  const [behind, setBehind] = useState(address);
-  if (!isCoverageOpen && (behind?.id !== address?.id || behind?.view !== address?.view)) setBehind(address);
-  const open = isCoverageOpen ? behind : address;
+  const [isExporting, setIsExporting] = useState(false);
+  const { open, isAsking, stay, leave } = useLeaveGuard(isExporting);
   const openId = open?.id ?? null;
-  // The journey whose video was opened last, until the user goes back to the list.
-  const [videoId, setVideoId] = useState<string | null>(null);
-  if (!open && videoId) setVideoId(null);
-  if (open?.view === 'video' && videoId !== open.id) setVideoId(open.id);
   const [isAdding, setIsAdding] = useState(false);
   const focusAfterRender = useFocusAfterRender();
   // Saving a new journey opens it, and so can "Back".
@@ -69,9 +62,8 @@ export function App() {
   }
 
   function leaveCoverage() {
-    if (!open) closeJourney();
-    else if (open.view === 'video') openVideo(open.id);
-    else openJourney(open.id);
+    if (open) showJourney(open);
+    else closeJourney();
   }
 
   return (
@@ -82,10 +74,15 @@ export function App() {
           <CoverageView backLabel={open ? 'Back to the journey' : 'Back to journeys'} onBack={leaveCoverage} />
         )}
         <div hidden={isCoverageOpen}>
-          {open?.view === 'route' && (
-            <RouteView key={open.id} id={open.id} isBackFromVideo={videoId === open.id} onChanged={reload} />
+          {open && (
+            <JourneyPage
+              key={open.id}
+              {...open}
+              isHidden={isCoverageOpen}
+              onChanged={reload}
+              onExporting={setIsExporting}
+            />
           )}
-          {open?.view === 'video' && <VideoView key={open.id} id={open.id} onRoutesFound={reload} />}
         </div>
         {/* Hidden rather than removed, to be there at once when the user comes back, scrolled to the same place. */}
         <div hidden={isCoverageOpen || openId !== null}>
@@ -116,6 +113,7 @@ export function App() {
       </main>
       {/* On every page, to keep what was typed. It opens again after "What is covered". */}
       <AddJourney isOpen={isAdding && !isCoverageOpen} onClose={stopAdding} deletedIds={deletedIds} onSaved={reload} />
+      {isAsking && <LeaveDialog onStay={stay} onLeave={leave} />}
     </>
   );
 }

@@ -9,8 +9,8 @@ import { createLegRoutes, type LegRoute, routeToFind } from './leg-routes.ts';
 export function useLegRoutes(
   { id, legs }: SavedJourney,
   onSettled: () => void,
-  onViaSaved: (legId: string, via: ViaPoint[]) => void = () => {},
-  onOutdated: () => void = () => {},
+  onViaSaved: (legId: string, via: ViaPoint[]) => void,
+  onOutdated: () => void,
 ) {
   // The page of another journey is another component, so the id never changes.
   const [store] = useState(() =>

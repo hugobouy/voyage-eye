@@ -6,6 +6,8 @@ import { createCanvas, download } from './export-file.ts';
 import { exportSupportOf } from './use-export-support.ts';
 import { exportFileName } from './video-text.ts';
 
+export type VideoExport = ReturnType<typeof useVideoExport>;
+
 export type ExportState =
   | { status: 'idle' }
   | { status: 'working'; percent: number }
@@ -13,7 +15,7 @@ export type ExportState =
   | { status: 'done'; fileName: string }
   | { status: 'failed'; cause: 'map' | 'other' };
 
-/** Leaving the page cancels the export. */
+/** Leaving the journey cancels the export. */
 export function useVideoExport() {
   const [state, setState] = useState<ExportState>({ status: 'idle' });
   const running = useRef<AbortController>(undefined);

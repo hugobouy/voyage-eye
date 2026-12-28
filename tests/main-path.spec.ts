@@ -48,14 +48,14 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
   });
 
   await test.step('see its route, which opens by itself', async () => {
-    await expect(page.getByRole('heading', { name: 'Route of TER 1234' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Lens' })).toBeFocused();
     // The Belgian Lens has no railway near it in the fixture, so this also proves that the French one was saved.
     await expect(shownDistance(page, '29 km by rail')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Map of the route' })).toBeVisible();
   });
 
   await test.step('preview the video', async () => {
-    await page.getByRole('button', { name: 'Create video' }).click();
+    await page.getByRole('button', { name: 'Make the video' }).click();
     await expect(page.getByText('Preview ready.')).toBeAttached();
     const picture = page.getByRole('img', { name: 'The video, from Lille Flandres to Lens' });
     await expect(picture).toBeVisible();
@@ -118,13 +118,13 @@ test('enter a train and its replacement bus, export them as one video', async ({
     await expect(page.getByRole('heading', { name: '2. Bus 9' })).toBeFocused();
   });
 
-  const createVideo = page.getByRole('button', { name: 'Create video' });
+  const makeVideo = page.getByRole('button', { name: 'Make the video' });
   await test.step('see the route of each', async () => {
-    await expect(page.getByRole('heading', { name: 'Route from Lille Flandres to Arras' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Arras' })).toBeVisible();
     await expect(shownDistance(page, 'About 16 km')).toBeVisible();
     await page.getByRole('button', { name: 'Show on the map leg 1 (TER 5678)' }).click();
     await expect(shownDistance(page, '29 km by rail')).toBeVisible();
-    await expect(createVideo).toBeEnabled();
+    await expect(makeVideo).toBeEnabled();
   });
 
   await test.step('change the order, and back', async () => {
@@ -136,7 +136,7 @@ test('enter a train and its replacement bus, export them as one video', async ({
   });
 
   await test.step('preview the whole journey, then start the export', async () => {
-    await createVideo.click();
+    await makeVideo.click();
     await expect(page.getByText('Preview ready.')).toBeAttached();
     expect(
       await countColours(page.getByRole('img', { name: 'The video, from Lille Flandres to Arras' })),
@@ -206,7 +206,7 @@ test('export pressed before the browser says it cannot encode', async ({ page })
 
   await page.getByRole('button', { name: 'Export video' }).press('Enter');
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await page.evaluate(() => window.dispatchEvent(new Event('encoder-answers')));
+  await answerEncoder(page);
 
   const warning = page.getByText('This browser cannot export the video as chosen');
   await expect(warning).toBeVisible();
@@ -276,7 +276,7 @@ test('the list gives the distance once the route was found, and the new one afte
   page.on('request', (request) => request.url().endsWith('/path') && paths.push(request.url()));
 
   await item.click();
-  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Make the video' })).toBeEnabled();
   await page.getByRole('button', { name: 'Back to journeys' }).click();
   // Twice the 29 km from Lille to Lens.
   await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
@@ -284,9 +284,9 @@ test('the list gives the distance once the route was found, and the new one afte
   expect(paths).toHaveLength(2);
 
   await item.click();
-  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Make the video' })).toBeEnabled();
   await page.getByRole('region', { name: 'Map of the route' }).click({ position: { x: 100, y: 100 } });
-  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Make the video' })).toBeEnabled();
   await expect.poll(async () => (await readJourney(page, journey.id)).legs[0]?.sketch?.line.length).toBeGreaterThan(2);
   await page.getByRole('button', { name: 'Back to journeys' }).click();
   await expect(item.getByText(/^About (?!58 )\d+ km$/)).toBeVisible();
@@ -365,7 +365,7 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
 
   await test.step('when "Back" opens a journey behind it', async () => {
     await page.goBack();
-    await expect(page.getByRole('heading', { name: 'Route of Bus 10' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Lens' })).toBeFocused();
     await expect(panel).toBeHidden();
     await page.getByRole('button', { name: 'Back to journeys' }).click();
   });
@@ -393,7 +393,7 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
     await expect(page.getByRole('heading', { name: 'What is covered' })).toHaveCount(0);
     await expect(panel).toBeVisible();
     answer.resolve();
-    await expect(page.getByRole('heading', { name: 'Route of TER 4321' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Lens' })).toBeFocused();
     await expect(panel).toBeHidden();
   });
   checkPage();
@@ -551,7 +551,7 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
 
   const expectChosen = async () => {
     await expect(credits).toHaveValue(/December 17, 2026.*\n.*about 18 mi/);
-    await expect(page.getByText('December 17, 2026, Lille Flandres to Lens')).toBeVisible();
+    await expect(page.getByText('December 17, 2026, Bus 1', { exact: true })).toBeVisible();
     await expect.poll(() => backgroundOf(page)).toBe(DARK);
   };
   await expectChosen();
@@ -579,15 +579,15 @@ test('an export keeps its format when the settings change meanwhile', async ({ p
   await expect(page.getByRole('progressbar', { name: 'Exporting the video' })).toBeVisible();
   // As another tab does it: the page is too busy drawing to be clicked quickly.
   await page.evaluate(() => {
-    const settings = { theme: 'system', format: { date: 'day-first', distance: 'mi' } };
+    const settings = { theme: 'system', format: { date: 'month-first', distance: 'mi' } };
     localStorage.setItem('voyage-eye-settings', JSON.stringify(settings));
     window.dispatchEvent(new StorageEvent('storage', { key: 'voyage-eye-settings' }));
   });
-  await expect(shownDistance(page, 'About 18 mi')).toBeVisible({ timeout: 60_000 });
-  await expect(credits).toHaveValue(/about 29 km/);
+  await expect(page.getByText('December 17, 2026, Bus 1', { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(credits).toHaveValue(/17 December 2026.*\n.*about 29 km/);
   // Without a file, nothing has to match.
   await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
-  await expect(credits).toHaveValue(/about 18 mi/);
+  await expect(credits).toHaveValue(/December 17, 2026.*\n.*about 18 mi/);
   checkPage();
 });
 
@@ -660,8 +660,216 @@ test('the map shows the route from close when it was found behind "What is cover
   // Drawn behind the page.
   await expect(page.getByText('29 km by rail').first()).toBeAttached();
   await page.goBack();
-  await expect(page.getByRole('button', { name: 'Create video' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make the video' })).toBeVisible();
   await expect(isClose).toBeVisible();
+  checkPage();
+});
+
+test('the tabs of a journey follow the keyboard and the address, and keep what they show', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  const address = `${app.url}#journey/${journey.id}`;
+  await page.goto(address);
+  const route = page.getByRole('tab', { name: 'Route' });
+  const video = page.getByRole('tab', { name: 'Video' });
+  const map = page.getByRole('region', { name: 'Map of the route' });
+  const picture = page.getByRole('img', { name: /^The video/ });
+  // A via point is always at the same place of the map, so it tells whether the map has moved.
+  const marker = page.locator('.via-marker');
+
+  await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Lens' })).toBeFocused();
+  await expect(shownDistance(page, 'About 29 km')).toBeVisible();
+  await map.click({ position: { x: 100, y: 100 } });
+  await expect(shownDistance(page, /^About (?!29 )\d+ km$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.waitForTimeout(1000);
+  const place = await marker.boundingBox();
+
+  await test.step('with the arrow keys', async () => {
+    // Its preview is not made before anyone asks for it.
+    await expect(page.locator('canvas[role="img"]')).toHaveCount(0);
+    await route.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(video).toBeFocused();
+    await expect(page).toHaveURL(`${address}/video`);
+    await expect(page.getByRole('tabpanel', { name: 'Video' })).toContainText('Names in the title');
+    await expect(map).toBeHidden();
+    await expect(page.getByText('Preview ready.')).toBeAttached();
+    await page.keyboard.press('ArrowLeft');
+    await expect(route).toBeFocused();
+    await expect(page).toHaveURL(address);
+    await expect(picture).toBeHidden();
+    await expect.poll(() => marker.boundingBox()).toEqual(place);
+  });
+
+  await test.step('with the button, Back and Forward, and after a reload', async () => {
+    await page.getByRole('button', { name: 'Make the video' }).click();
+    // The button is gone.
+    await expect(video).toBeFocused();
+    await expect(picture).toBeVisible();
+    await page.getByRole('textbox', { name: 'From' }).focus();
+    await page.goBack();
+    await expect(route).toBeFocused();
+    await expect(map).toBeVisible();
+    await page.goForward();
+    await expect(video).toHaveAttribute('aria-selected', 'true');
+    await page.reload();
+    await expect(page.getByText('Preview ready.')).toBeAttached();
+    // Now it is the map that waits.
+    await expect(page.locator('.route-map')).toHaveCount(0);
+    await route.click();
+    await expect(map).toBeVisible();
+  });
+  checkPage();
+});
+
+test('the video follows a leg that changes after its tab was open', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1', 'Bus 2');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  const route = page.getByRole('tab', { name: 'Route' });
+  const video = page.getByRole('tab', { name: 'Video' });
+  const from = page.getByRole('textbox', { name: 'From' });
+  const to = page.getByRole('textbox', { name: 'To', exact: true });
+  const credits = page.getByLabel('Credits to paste in the video description');
+  await from.fill('Lille');
+  await to.fill('Lens centre');
+  await expect.poll(async () => (await readJourney(page, journey.id)).video?.to?.name).toBe('Lens centre');
+
+  await test.step('another station has its own name, and the other end keeps the one chosen', async () => {
+    await route.click();
+    await page.getByRole('button', { name: 'Change leg 2 (Bus 2)' }).click();
+    const form = page.getByRole('form', { name: 'Enter by hand' });
+    const arrival = form.getByRole('combobox', { name: 'Arrival stop' });
+    await arrival.fill('');
+    await enterStation(form, 'Arrival stop', 'Arras, France');
+    await form.getByRole('button', { name: 'Save leg' }).click();
+    await expect(page.getByRole('heading', { name: '2. Bus 2' })).toBeFocused();
+    await video.click();
+    await expect(to).toHaveValue('Arras');
+    await expect(from).toHaveValue('Lille');
+    await expect(page.getByRole('img', { name: 'The video, from Lille to Arras' })).toBeVisible();
+    await expect(credits).toHaveValue(/2\. Lille Flandres to Arras/);
+    // The next choice must not save the old name again.
+    await page.getByText('Night', { exact: true }).click();
+    await expect.poll(async () => (await readJourney(page, journey.id)).video?.look).toBe('night');
+    const saved = (await readJourney(page, journey.id)).video;
+    expect([saved?.from?.name, saved?.to]).toEqual(['Lille', undefined]);
+  });
+
+  await test.step('a leg without a route is named on both tabs, and there is no video of the old line', async () => {
+    await page.route('**/path', (path) => path.fulfill({ status: 500, body: '' }));
+    await route.click();
+    await page.getByRole('region', { name: 'Map of the route' }).click({ position: { x: 100, y: 100 } });
+    const missing = page.getByText('A video needs the route of every leg. Not available: leg 2 (Bus 2).');
+    await expect(missing).toBeVisible();
+    await video.click();
+    await expect(page.getByText('Route not found for leg 2 (Bus 2)')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export video' })).toHaveCount(0);
+    await page.unroute('**/path');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('img', { name: 'The video, from Lille to Arras' })).toBeVisible();
+    await expect(from).toHaveValue('Lille');
+  });
+  // The answer 500 was asked for.
+  checkPage([/status of 500/]);
+});
+
+test('an export goes on in the other tab, and leaving the journey asks first', async ({ page }) => {
+  // The export first waits for the browser, so that the page is not too busy drawing to be used.
+  await allowSoftwareEncoding(page, { isSlow: true });
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  const address = `${app.url}#journey/${journey.id}`;
+  await page.reload();
+  await tileOf(page, journey.id).click();
+  await expect(page.getByRole('button', { name: 'Make the video' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Make the video' }).click();
+  await expect(page.getByText('Preview ready.')).toBeAttached();
+  await page.getByRole('button', { name: 'Export video' }).click();
+  const progress = page.getByRole('progressbar', { name: 'Exporting the video' });
+  await expect(progress).toBeVisible();
+
+  await test.step('its progress is on the tab of the route, where nothing can be changed', async () => {
+    await page.getByRole('tab', { name: 'Route' }).click();
+    await expect(page).toHaveURL(address);
+    await expect(progress).toBeVisible();
+    await expect(page.getByText(/^The journey cannot be changed until the file is saved/)).toBeVisible();
+    for (const name of ['Change Bus 1', 'Add a leg', 'Add at the map centre']) {
+      await expect(page.getByRole('button', { name })).toBeDisabled();
+    }
+  });
+
+  const dialog = page.getByRole('dialog', { name: 'Stop the export?' });
+  await test.step('"Back to journeys" and the logo ask, and "Stay" changes nothing', async () => {
+    const back = page.getByRole('button', { name: 'Back to journeys' });
+    await back.click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Stay' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(back).toBeFocused();
+    await expect(page).toHaveURL(address);
+    await expect(progress).toBeVisible();
+    await page.getByRole('link', { name: 'Voyage Eye' }).click();
+    await expect(dialog).toBeVisible();
+    // Back in the browser means "Stay" here.
+    await page.evaluate(() => history.back());
+    await expect(dialog).toBeHidden();
+    await expect(progress).toBeVisible();
+  });
+
+  await test.step('"What is covered" does not leave the journey', async () => {
+    await page.getByRole('link', { name: 'What is covered' }).first().click();
+    await expect(page.getByRole('heading', { name: 'What is covered' })).toBeVisible();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Back to the journey' }).click();
+    await expect(progress).toBeVisible();
+  });
+
+  await test.step('the browser asks before it loads the page again', async () => {
+    const asked = page.waitForEvent('dialog');
+    const reload = page.evaluate(() => location.reload());
+    const question = await asked;
+    expect(question.type()).toBe('beforeunload');
+    await question.dismiss();
+    await reload;
+    await expect(progress).toBeVisible();
+  });
+
+  await test.step('the video is made there too, and "Stop and leave" stops it', async () => {
+    const isMade = untilAboveZero(progress);
+    await answerEncoder(page);
+    await isMade;
+    // The page is slow to answer while it draws: see startAndCancelExport.
+    const slowly = { timeout: 60_000 };
+    await page.getByRole('button', { name: 'Back to journeys' }).press('Enter', slowly);
+    await dialog.getByRole('button', { name: 'Stop and leave' }).press('Enter', slowly);
+    const tile = tileOf(page, journey.id);
+    await expect(tile).toBeFocused(slowly);
+    // Nothing asks any more, and the journey can be changed again.
+    await tile.click();
+    await expect(page.getByRole('button', { name: 'Add a leg' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Back to journeys' }).click();
+    await expect(tile).toBeFocused();
+  });
+  checkPage();
+});
+
+test('when the export ends before the answer, the page stays and says how', async ({ page }) => {
+  await allowSoftwareEncoding(page, { largestWidth: 2560, isSlow: true });
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  const address = `${app.url}#journey/${journey.id}/video`;
+  await page.goto(address);
+  await page.getByRole('button', { name: 'Export video' }).click();
+  await page.goBack();
+  const dialog = page.getByRole('dialog', { name: 'Stop the export?' });
+  await expect(dialog).toBeVisible();
+  await answerEncoder(page);
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(address);
+  await expect(page.getByText('This browser cannot export the video as chosen')).toBeVisible();
+  await expect(page.locator('body')).not.toBeFocused();
   checkPage();
 });
 
@@ -709,8 +917,8 @@ test('names, look and sorting come back, also when the page is left at once', as
 
   await test.step('after going back to the route', async () => {
     await page.getByText('Night', { exact: true }).click();
-    await page.getByRole('button', { name: 'Back to route' }).click();
-    await page.getByRole('button', { name: 'Create video' }).click();
+    await page.getByRole('tab', { name: 'Route' }).click();
+    await page.getByRole('button', { name: 'Make the video' }).click();
     await expect(night).toBeChecked();
     await expect(from).toHaveValue('Lille');
   });
@@ -721,8 +929,8 @@ test('names, look and sorting come back, also when the page is left at once', as
       await route.continue();
     });
     await from.fill('Lille centre');
-    await page.getByRole('button', { name: 'Back to route' }).click();
-    await page.getByRole('button', { name: 'Create video' }).click();
+    await page.getByRole('tab', { name: 'Route' }).click();
+    await page.getByRole('button', { name: 'Make the video' }).click();
     await expect(from).toHaveValue('Lille centre');
     await page.unroute('**/video');
   });
@@ -779,14 +987,18 @@ async function readJourney(page: Page, id: string): Promise<SavedJourney> {
   return (await (await page.request.get(`${app.url}api/journeys/${id}`)).json()) as SavedJourney;
 }
 
-/** Opens the app without the internet. Call the function it returns at the end: it checks that nothing went wrong. */
+/**
+ * Opens the app without the internet. Call the function it returns at the end: it checks that nothing went wrong, besides what
+ * the test expects.
+ */
 async function openApp(page: Page) {
   const problems = watchProblems(page);
   const blocked = await replaceInternet(page);
   await page.goto(app.url);
-  return () => {
+  return (expected: RegExp[] = []) => {
     expect(blocked, 'requests to the internet').toEqual([]);
-    expect(problems, 'errors in the page').toEqual([]);
+    const others = problems.filter((problem) => !expected.some((text) => text.test(problem)));
+    expect(others, 'errors in the page').toEqual([]);
   };
 }
 
@@ -868,6 +1080,9 @@ async function allowSoftwareEncoding(page: Page, { largestWidth = 3840, isSlow =
     { largestWidth, isSlow },
   );
 }
+
+/** For `isSlow`. */
+const answerEncoder = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('encoder-answers')));
 
 /** Waits inside the page: drawing in 4K without a graphics card keeps it too busy to be asked again and again. */
 async function untilAboveZero(progress: Locator) {

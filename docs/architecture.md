@@ -44,9 +44,17 @@ shows all of them on one map. A video needs the path of every leg.
 the via points: one request at a time for each leg, ignoring answers for a leg that was changed or removed meanwhile.
 What has started goes on after leaving the page. Once all of it has ended, the list of journeys is read again, for the distances.
 
+The page of a journey is `web/JourneyPage.tsx`. `web/JourneyTabs.tsx` holds what its two tabs share: the paths, the options of the video and the
+export. A tab is made when it is first opened, and then only hidden. So the map keeps its view, and an export goes on. A hidden
+preview does not play, and loads its new scene only when it is seen again. The address says which tab is open (`web/use-open-journey.ts`).
+
+During an export, the tab of the route is disabled as a whole. A change that still arrives, such as a leg saved just before, waits
+on the tab of the video until the export has ended (`web/use-held.ts`). `web/use-leave-guard.ts` keeps the journey on the page until the user agrees to
+stop the export: the address has changed by then, and "Stay" puts it back.
+
 The options of the video are saved with the journey (`web/use-video-options.ts`): half a second after the last change, one request at a
 time, and at once when the user leaves the page. The server keeps them when the legs change, and forgets a name of the title when that end
-of the journey gets another station. It does not know the looks and colours, which belong to `scene`.
+of the journey gets another station. So does the open page. The server does not know the looks and colours, which belong to `scene`.
 
 The forms for a new journey are in a panel (`web/SidePanel.tsx`), because Carbon has no stable one. It is the browser's own `<dialog>`, which keeps
 the focus inside and gives it back. It stays on the page when closed, on every page, so that nothing typed is lost.
@@ -147,7 +155,7 @@ wait. Measured 2026-12-27.
 `providers/missing.ts` lists the known gaps. `modes/rail/regions.ts` lists the regions of `scripts/rail-network.sh`: a test compares them.
 Neither the timetables nor the rail network are read for it.
 
-The page only hides the one it was opened from (`web/App.tsx`), which stays mounted: forms and maps are as they were when it closes. The side panel closes meanwhile, and
+The page only hides the one it was opened from (`web/App.tsx`, `web/use-leave-guard.ts`), which stays mounted: forms and maps are as they were when it closes. The side panel closes meanwhile, and
 opens again on coming back.
 
 ## Stack
