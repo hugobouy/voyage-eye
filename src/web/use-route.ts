@@ -1,20 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { SavedLeg } from '../core/api.ts';
+import type { ViaPoint } from '../core/path.ts';
 import { ApiFailure, failureCode, findPath, saveViaPoints } from './api.ts';
 import type { RouteFailure } from './route-text.ts';
 import type { Route } from './via-points.ts';
 
 export type RouteStatus = { kind: 'finding' } | { kind: 'found' } | { kind: 'failed'; failure: RouteFailure };
 
+interface Options {
+  /** By leg: via points not saved yet. They are saved when the route of the leg is opened again. */
+  unsavedVia?: Map<string, ViaPoint[]>;
+  onViaSaved?: (via: ViaPoint[]) => void;
+}
+
 /** The route of a leg. A change shows at once, then is saved, then the new line is asked for. */
-export function useRoute(journeyId: string, { id: legId, via }: SavedLeg) {
-  const [route, setRoute] = useState<Route>({ via, path: null });
+export function useRoute(journeyId: string, { id: legId, via }: SavedLeg, { unsavedVia, onViaSaved }: Options = {}) {
+  const [route, setRoute] = useState<Route>(() => ({ via: unsavedVia?.get(legId) ?? via, path: null }));
   const [status, setStatus] = useState<RouteStatus>({ kind: 'finding' });
-  const wanted = useRef(via);
+  const wanted = useRef(route.via);
   const saved = useRef(via);
   const isSaving = useRef(false);
   const isOpen = useRef(false);
   const search = useRef<AbortController>(undefined);
+  const finishSaving = useEffectEvent((sent: ViaPoint[]) => {
+    if (unsavedVia?.get(legId) === sent) unsavedVia.delete(legId);
+    onViaSaved?.(sent);
+  });
 
   const find = useCallback(async () => {
     const controller = new AbortController();
@@ -44,6 +55,7 @@ export function useRoute(journeyId: string, { id: legId, via }: SavedLeg) {
       try {
         await saveViaPoints(journeyId, legId, sent);
         saved.current = sent;
+        finishSaving(sent);
       } catch (error) {
         if (sent !== wanted.current) continue;
         isSaving.current = false;
@@ -67,6 +79,7 @@ export function useRoute(journeyId: string, { id: legId, via }: SavedLeg) {
   function change(next: Route) {
     setRoute(next);
     wanted.current = next.via;
+    unsavedVia?.set(legId, next.via);
     update();
   }
 

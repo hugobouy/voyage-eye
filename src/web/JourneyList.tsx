@@ -1,11 +1,20 @@
 import { TrashCan } from '@carbon/icons-react';
 import { Button, ContainedList, ContainedListItem, InlineNotification, SkeletonText, Stack } from '@carbon/react';
 import { useState } from 'react';
-import type { SavedJourney } from '../core/api.ts';
+import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import { firstLeg } from '../core/journey.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
-import { describeProvenance, describeRoute, describeStops, formatDate } from './journey-text.ts';
+import {
+  describeDates,
+  describeLegs,
+  describeProvenance,
+  describeRoute,
+  describeSource,
+  describeStops,
+  formatDate,
+  journeyName,
+} from './journey-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import type { JourneysState } from './use-journeys.ts';
@@ -35,7 +44,7 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
     const neighbour = journeys[index + 1] ?? journeys[index - 1];
     setToDelete(null);
     onDeleted(journey.id);
-    setAnnouncement(`${firstLeg(journey).serviceName} deleted.`);
+    setAnnouncement(`${journeyName(journey)} deleted.`);
     focusAfterRender(neighbour ? deleteButtonId(neighbour) : HEADING_ID);
   }
 
@@ -115,21 +124,13 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
 
 /** Tells the buttons of the list apart. */
 function nameAndDate(journey: SavedJourney): string {
-  const { serviceName, serviceDate } = firstLeg(journey);
-  return `${serviceName}, ${formatDate(serviceDate)}`;
+  return `${journeyName(journey)}, ${describeDates(journey)}`;
 }
 
 function JourneySummary({ journey }: { journey: SavedJourney }) {
-  const leg = firstLeg(journey);
   return (
     <>
-      <h3 className="journey-heading">{trainTexts(leg).join(', ')}</h3>
-      <p className="journey-line">
-        {MODE_TEXTS[leg.mode].label}, {formatDate(leg.serviceDate)}
-      </p>
-      <p className="journey-line">{describeRoute(leg)}</p>
-      <p className="journey-line">{describeStops(leg)}</p>
-      <p className="helper-text">{describeProvenance(leg.provenance)}</p>
+      {journey.legs.length === 1 ? <OneLeg leg={firstLeg(journey)} /> : <SeveralLegs journey={journey} />}
       <Button
         id={routeButtonId(journey.id)}
         className="show-route"
@@ -140,6 +141,41 @@ function JourneySummary({ journey }: { journey: SavedJourney }) {
         Show route
         <span className="cds--visually-hidden"> of {nameAndDate(journey)}</span>
       </Button>
+    </>
+  );
+}
+
+function OneLeg({ leg }: { leg: SavedLeg }) {
+  return (
+    <>
+      <h3 className="journey-heading">{trainTexts(leg).join(', ')}</h3>
+      <p className="journey-line">
+        {MODE_TEXTS[leg.mode].label}, {formatDate(leg.serviceDate)}
+      </p>
+      <p className="journey-line">{describeRoute(leg)}</p>
+      <p className="journey-line">{describeStops(leg)}</p>
+      <p className="helper-text">{describeProvenance(leg.provenance)}</p>
+    </>
+  );
+}
+
+function SeveralLegs({ journey }: { journey: SavedJourney }) {
+  const { legs } = journey;
+  return (
+    <>
+      <h3 className="journey-heading">{journeyName(journey)}</h3>
+      <p className="journey-line">{describeDates(journey)}</p>
+      <p className="journey-line">{describeLegs(journey)}</p>
+      <ol>
+        {legs.map((leg) => (
+          <li key={leg.id} className="helper-text">
+            {leg.serviceName}: {describeSource(leg.provenance)}
+          </li>
+        ))}
+      </ol>
+      {legs.some(({ provenance }) => provenance.kind === 'scheduled') && (
+        <p className="helper-text">A timetable is what was planned, not proof that a train ran.</p>
+      )}
     </>
   );
 }

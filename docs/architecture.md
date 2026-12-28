@@ -37,8 +37,12 @@ missing: its icon (`scene/icons.ts`) and its words (`web/mode-text.ts`). Neither
 icon from the mode, but dashes a line only because its path says `isIndicative`.
 
 A journey is a list of legs, each with its own mode, stops, provenance, via points and path. `scene` draws them all: `trip.ts`
-joins their paths and says where the traveller is on each frame. For now the app only creates and shows journeys of one leg
-([plan](phase-3.md)): the code that relies on it calls `firstLeg` (`core/journey.ts`).
+joins their paths and says where the traveller is on each frame. The journey's page adds, changes, moves and removes legs. For
+now it shows one leg at a time on the map, and offers a video only for a journey of one leg ([plan](phase-3.md)): the code that
+relies on it calls `firstLeg` (`core/journey.ts`).
+
+The page warns, without refusing, when a leg starts more than 20 km from the end of the one before, or is dated before it
+(`web/leg-text.ts`). Changing trains across a city or walking to a port is less than that: Caen station is 14 km from its port.
 
 ## Common model
 
@@ -185,7 +189,8 @@ The [4K export test](../experiments/export-4k/README.md) proved these steps and 
 ## Saved journeys
 
 `src/server/journey-store.ts` keeps them in `voyage-eye.sqlite`, in the data folder: one row per journey, with its legs as
-JSON. The date of the first leg has its own column, to sort the list. The file says which version wrote it (`user_version`):
+JSON. The date of the first leg has its own column, to sort the list. Each change of the legs is read and written in one
+transaction. The file says which version wrote it (`user_version`):
 
 | Version | Content |
 |---|---|

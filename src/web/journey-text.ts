@@ -1,6 +1,7 @@
-import type { Call, Leg, Provenance } from '../core/journey.ts';
+import type { Call, Journey, Leg, Provenance } from '../core/journey.ts';
+import { MODE_TEXTS } from './mode-text.ts';
 
-// How a leg is put into words.
+// How a leg and a journey are put into words.
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
@@ -20,6 +21,33 @@ export function describeRoute({ calls }: Leg): string {
   const first = calls.at(0)?.station.name ?? '';
   const last = calls.at(-1)?.station.name ?? '';
   return `${first} to ${last}`;
+}
+
+/** The date when a leg ends, at its last station. Without times, the date it starts. */
+export function endDate({ calls, serviceDate }: Leg): string {
+  return calls.at(-1)?.arrival?.slice(0, 'YYYY-MM-DD'.length) ?? serviceDate;
+}
+
+/** The train of a journey with one leg, or "Paris to Dublin" for several. */
+export function journeyName({ legs }: Journey): string {
+  const [first, ...others] = legs;
+  if (first && others.length === 0) return first.serviceName;
+  const start = first?.calls.at(0)?.station.name ?? '';
+  const end = others.at(-1)?.calls.at(-1)?.station.name ?? '';
+  return `${start} to ${end}`;
+}
+
+/** "17 December 2026", or "17 – 18 December 2026" for legs on several days, whatever their order. */
+export function describeDates({ legs }: Journey): string {
+  const dates = legs.flatMap((leg) => (legs.length === 1 ? [leg.serviceDate] : [leg.serviceDate, endDate(leg)])).sort();
+  const [first, last] = [dates.at(0) ?? '', dates.at(-1) ?? ''];
+  if (first === last) return formatDate(first);
+  return dateFormat.formatRange(new Date(`${first}T00:00:00Z`), new Date(`${last}T00:00:00Z`));
+}
+
+/** "3 legs: train, bus, train" */
+export function describeLegs({ legs }: Journey): string {
+  return `${legs.length} legs: ${legs.map(({ mode }) => MODE_TEXTS[mode].label.toLowerCase()).join(', ')}`;
 }
 
 export function describeStops({ calls }: Leg): string {
@@ -56,13 +84,19 @@ export function countTrains(count: number): string {
 }
 
 /** A timetable is a plan: never word it as proof that the train ran. */
-export function describeProvenance({ kind, snapshotDate }: Provenance): string {
+export function describeProvenance(provenance: Provenance): string {
+  const source = describeSource(provenance);
+  return provenance.kind === 'scheduled' ? `${source}: what was planned, not proof that the train ran` : source;
+}
+
+/** For lists of legs, which say once for all that a timetable is a plan. */
+export function describeSource({ kind, snapshotDate }: Provenance): string {
   const date = snapshotDate ? ` of ${formatDate(snapshotDate)}` : '';
   switch (kind) {
     case 'manual':
       return 'Entered by hand';
     case 'scheduled':
-      return `From the timetable${date}: what was planned, not proof that the train ran`;
+      return `From the timetable${date}`;
     case 'observed':
       return `From records${date} of the train running`;
   }

@@ -9,8 +9,8 @@ export interface Station extends StationRef {
   country: string;
 }
 
-/** A journey of one leg, typed in by the user. */
-export interface NewJourney {
+/** A leg typed in by the user: the first one of a new journey, one more, or one that replaces another. */
+export interface NewLeg {
   /** "rail" when missing. */
   mode?: Mode;
   /** YYYY-MM-DD, local date of departure. */
@@ -57,7 +57,7 @@ export interface SearchedTimetable {
 }
 
 /** A train chosen from a search. The search is repeated, so that the leg comes from the timetable itself. */
-export interface NewTrainJourney extends TrainQuery {
+export interface NewTrainLeg extends TrainQuery {
   trainId: string;
 }
 
@@ -74,6 +74,11 @@ export interface SavedJourney {
   legs: SavedLeg[];
 }
 
+/** All legs of a journey in their new order, each exactly once. */
+export interface NewLegOrder {
+  legIds: string[];
+}
+
 /** Replaces all via points of a leg. */
 export interface NewViaPoints {
   via: ViaPoint[];
@@ -83,6 +88,7 @@ export type ApiErrorCode =
   | 'invalid-request'
   | 'forbidden'
   | 'not-found'
+  | 'conflict'
   | 'path-not-found'
   | 'stations-unavailable'
   | 'rail-network-unavailable'

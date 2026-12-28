@@ -1,15 +1,17 @@
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import type { ApiError, ApiErrorCode, StopsWithoutTrack } from '../core/api.ts';
-import type { Mode } from '../core/journey.ts';
+import type { ApiError, ApiErrorCode, SavedJourney, SavedLeg, StopsWithoutTrack } from '../core/api.ts';
+import type { Leg, Mode } from '../core/journey.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
 import { type LazyRailPathFinder, RailNetworkUnavailableError } from './lazy-path-finder.ts';
+import { addLeg, ConflictError, orderLegs, removeLeg, replaceLeg } from './legs.ts';
 import {
   InvalidRequestError,
   parseMode,
-  parseNewJourney,
-  parseNewTrainJourney,
+  parseNewLeg,
+  parseNewLegOrder,
+  parseNewTrainLeg,
   parseTrainQuery,
   toLeg,
 } from './new-journey.ts';
@@ -22,6 +24,7 @@ const STATUS = {
   'invalid-request': 400,
   forbidden: 403,
   'not-found': 404,
+  conflict: 409,
   'path-not-found': 422,
   'stations-unavailable': 503,
   'rail-network-unavailable': 503,
@@ -39,6 +42,8 @@ interface Services {
   paths: Record<Mode, PathFinder> & { rail: LazyRailPathFinder };
   trains: TrainSearch;
 }
+
+class NoSuchTrainError extends Error {}
 
 /** The API described in docs/api.md. */
 export function createApp({ stations, journeys, paths, trains }: Services): Hono {
@@ -79,16 +84,24 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     maxSize: MAX_BODY_BYTES,
     onError: (c) => fail(c, 'invalid-request', 'The body is too large'),
   });
-  app.post('/api/journeys', limit, async (c) => {
-    const request = parseNewJourney(await readJson(c));
-    return c.json(journeys.add({ legs: [await toLeg(request, stations)] }), 201);
-  });
 
-  app.post('/api/journeys/from-train', limit, async (c) => {
-    const { trainId, ...query } = parseNewTrainJourney(await readJson(c));
+  /** The leg typed in the request. `journey` is the one it is for, unless it is new. */
+  async function readLeg(c: Context, journey?: SavedJourney): Promise<Leg> {
+    const saved = journey?.legs.flatMap(({ calls }) => calls.map(({ station }) => station));
+    return toLeg(parseNewLeg(await readJson(c)), stations, saved);
+  }
+
+  /** The train chosen in the request, from the timetable itself. */
+  async function readTrain(c: Context): Promise<Leg> {
+    const { trainId, ...query } = parseNewTrainLeg(await readJson(c));
     const found = (await trains.search(query)).trains.find(({ id }) => id === trainId);
-    return found ? c.json(journeys.add({ legs: [found.leg] }), 201) : fail(c, 'not-found', 'No such train');
-  });
+    if (!found) throw new NoSuchTrainError('No such train');
+    return found.leg;
+  }
+
+  app.post('/api/journeys', limit, async (c) => c.json(journeys.add({ legs: [await readLeg(c)] }), 201));
+
+  app.post('/api/journeys/from-train', limit, async (c) => c.json(journeys.add({ legs: [await readTrain(c)] }), 201));
 
   app.get('/api/journeys/:id', (c) => {
     const journey = journeys.get(c.req.param('id'));
@@ -114,6 +127,54 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     return c.json(await paths[leg.mode].find(leg.calls, { via: leg.via }));
   });
 
+  // The legs are read again when they are changed: the journey may have changed while the request was read.
+  const add = (c: Context, id: string, leg: Leg) => {
+    const saved = journeys.change(id, (legs) => addLeg(legs, leg));
+    return saved ? c.json(saved, 201) : noSuchJourney(c);
+  };
+  const change = (c: Context, id: string, changeLegs: (legs: SavedLeg[]) => SavedLeg[] | undefined) => {
+    const saved = journeys.change(id, changeLegs);
+    return saved ? c.json(saved) : noSuchLeg(c);
+  };
+
+  app.post('/api/journeys/:id/legs', limit, async (c) => {
+    const { id } = c.req.param();
+    const journey = journeys.get(id);
+    return journey ? add(c, id, await readLeg(c, journey)) : noSuchJourney(c);
+  });
+
+  app.post('/api/journeys/:id/legs/from-train', limit, async (c) => {
+    const { id } = c.req.param();
+    return journeys.get(id) ? add(c, id, await readTrain(c)) : noSuchJourney(c);
+  });
+
+  // Before the address of a leg, which would take "order" for an id.
+  app.put('/api/journeys/:id/legs/order', limit, async (c) => {
+    const { id } = c.req.param();
+    if (!journeys.get(id)) return noSuchJourney(c);
+    const { legIds } = parseNewLegOrder(await readJson(c));
+    return change(c, id, (legs) => orderLegs(legs, legIds));
+  });
+
+  app.put('/api/journeys/:id/legs/:legId', limit, async (c) => {
+    const { id, legId } = c.req.param();
+    if (!findLeg(id, legId)) return noSuchLeg(c);
+    const leg = await readLeg(c, journeys.get(id));
+    return change(c, id, (legs) => replaceLeg(legs, legId, leg));
+  });
+
+  app.put('/api/journeys/:id/legs/:legId/from-train', limit, async (c) => {
+    const { id, legId } = c.req.param();
+    if (!findLeg(id, legId)) return noSuchLeg(c);
+    const leg = await readTrain(c);
+    return change(c, id, (legs) => replaceLeg(legs, legId, leg));
+  });
+
+  app.delete('/api/journeys/:id/legs/:legId', (c) => {
+    const { id, legId } = c.req.param();
+    return change(c, id, (legs) => removeLeg(legs, legId));
+  });
+
   app.delete('/api/journeys/:id', (c) => (journeys.remove(c.req.param('id')) ? c.body(null, 204) : noSuchJourney(c)));
 
   app.notFound((c) => fail(c, 'not-found', 'No such address'));
@@ -122,6 +183,8 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     if (error instanceof InvalidRequestError) {
       return fail(c, 'invalid-request', error.message, error.field ? { field: error.field } : {});
     }
+    if (error instanceof NoSuchTrainError) return fail(c, 'not-found', error.message, { field: 'trainId' });
+    if (error instanceof ConflictError) return fail(c, 'conflict', error.message);
     if (error instanceof PathNotFoundError) {
       return fail(c, 'path-not-found', error.message, { failure: error.failure });
     }

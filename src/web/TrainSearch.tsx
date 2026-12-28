@@ -1,32 +1,33 @@
 import { Button, Form, InlineLoading, InlineNotification, Stack, TextInput } from '@carbon/react';
 import { type FormEvent, useState } from 'react';
-import type { FailureCode } from './api.ts';
+import type { FailureCode, SaveTarget } from './api.ts';
 import {
   emptyTrainForm,
   type FormErrors,
   firstWrongField,
   type StationEntry,
   stationLabel,
+  type TrainForm,
+  trainFormAfter,
+  trainFormOf,
   updateStation,
   validateTrainForm,
 } from './journey-form.ts';
 import { localDate } from './journey-text.ts';
+import type { LegFormProps } from './LegForms.tsx';
 import { StationField } from './StationField.tsx';
 import { TrainResults } from './TrainResults.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useTrainSearch } from './use-train-search.ts';
 
-/** The other form has a field "serviceDate" too, and ids are unique on a page. */
-const DATE_ID = 'train-date';
-
-interface Props {
-  deletedIds: ReadonlySet<string>;
-  onSaved: () => void;
+interface Props extends LegFormProps {
+  deletedIds: ReadonlySet<string> | undefined;
   onEnterByHand: () => void;
 }
 
-export function TrainSearch({ deletedIds, onSaved, onEnterByHand }: Props) {
-  const [form, setForm] = useState(emptyTrainForm);
+export function TrainSearch({ id, target, saveLock, deletedIds, onSaved, onEnterByHand }: Props) {
+  const [form, setForm] = useState(() => startForm(target));
+  const dateId = `${id}-train-date`;
   const [errors, setErrors] = useState<FormErrors>({});
   const { state, start } = useTrainSearch();
   const focusAfterRender = useFocusAfterRender();
@@ -41,16 +42,20 @@ export function TrainSearch({ deletedIds, onSaved, onEnterByHand }: Props) {
     setErrors(({ [key]: _, ...others }) => others);
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const found = validateTrainForm(form, localDate(new Date()));
     setErrors(found);
     const wrong = firstWrongField(form, found);
-    if (wrong) return focusAfterRender(wrong === 'serviceDate' ? DATE_ID : wrong);
+    if (wrong) return focusAfterRender(wrong === 'serviceDate' ? dateId : wrong);
 
     const from = form.stations.at(0)?.station;
     const to = form.stations.at(-1)?.station;
-    if (from && to) start({ query: { date: form.serviceDate, from: from.id, to: to.id }, from, to });
+    if (!from || !to) return;
+    const field = await start({ query: { date: form.serviceDate, from: from.id, to: to.id }, from, to });
+    // A saved leg can have a station that is not in the list. It is filled in, but trains cannot be searched there.
+    const unknown = field === 'from' ? form.stations.at(0) : field === 'to' ? form.stations.at(-1) : undefined;
+    if (unknown) setErrors({ [unknown.key]: 'This station is not in the station list. Choose another one nearby.' });
   }
 
   return (
@@ -58,7 +63,7 @@ export function TrainSearch({ deletedIds, onSaved, onEnterByHand }: Props) {
       <Form noValidate onSubmit={submit} aria-label="Find a train">
         <Stack gap={7}>
           <TextInput
-            id={DATE_ID}
+            id={dateId}
             type="date"
             labelText="Date of departure"
             value={form.serviceDate}
@@ -94,6 +99,9 @@ export function TrainSearch({ deletedIds, onSaved, onEnterByHand }: Props) {
         <TrainResults
           // Another answer starts afresh: nothing of it is saved yet.
           key={Object.values(state.search.query).join(' ')}
+          headingId={`${id}-trains-found`}
+          target={target}
+          saveLock={saveLock}
           search={state.search}
           result={state.result}
           deletedIds={deletedIds}
@@ -103,6 +111,17 @@ export function TrainSearch({ deletedIds, onSaved, onEnterByHand }: Props) {
       )}
     </Stack>
   );
+}
+
+function startForm(target: SaveTarget): TrainForm {
+  switch (target.kind) {
+    case 'new-journey':
+      return emptyTrainForm();
+    case 'new-leg':
+      return trainFormAfter(target.previous);
+    case 'change':
+      return trainFormOf(target.leg);
+  }
 }
 
 function failureMessage(code: FailureCode): string {

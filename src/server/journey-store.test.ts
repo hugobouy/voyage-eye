@@ -71,6 +71,34 @@ test('replaces the via points of one leg, and its journey keeps its place in the
   expect(store.list()).toEqual([second, changed]);
 });
 
+test('changes all legs at once, and the date in the list follows the first one', () => {
+  const store = openJourneyStore(file);
+  const changed = store.add({ legs: [leg('2026-05-03', 'bus'), leg('2026-05-01', 'train')] });
+  const other = store.add(journey('2026-05-02', 'other'));
+  expect(names(store.list())).toEqual(['bus', 'other']);
+  const reversed = { ...changed, legs: changed.legs.toReversed() };
+  expect(store.change(changed.id, (legs) => legs.toReversed())).toEqual(reversed);
+  expect(store.list()).toEqual([other, reversed]);
+  store.close();
+  const again = openJourneyStore(file);
+  expect(again.list()).toEqual([other, reversed]);
+  again.close();
+});
+
+test('saves nothing when a change is refused, and can still save after it', () => {
+  const store = openJourneyStore(':memory:');
+  const saved = store.add(journey('2026-05-01'));
+  const refuse = () => {
+    throw new Error('refused');
+  };
+  expect(() => store.change(saved.id, refuse)).toThrow('refused');
+  expect(() => store.change(saved.id, () => [])).toThrow('at least one leg');
+  expect(store.change(saved.id, () => undefined)).toBeUndefined();
+  expect(store.change('none', (legs) => legs)).toBeUndefined();
+  expect(store.list()).toEqual([saved]);
+  expect(store.change(saved.id, (legs) => [...legs, ...legs])?.legs).toHaveLength(2);
+});
+
 test('removes one journey only', () => {
   const store = openJourneyStore(':memory:');
   const gone = store.add(journey('2026-05-01'));
