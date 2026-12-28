@@ -2,6 +2,7 @@ import { InlineNotification, Stack, Tab, TabList, TabPanel, TabPanels, Tabs } fr
 import { useEffect, useRef, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
 import type { ViaPoint } from '../core/path.ts';
+import { ChoicesNotSaved } from './ChoicesNotSaved.tsx';
 import { ExportNews } from './ExportNews.tsx';
 import { RouteTab } from './RouteTab.tsx';
 import { NOW_AS_SAVED } from './route-text.ts';
@@ -38,7 +39,8 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
   const [notice, setNotice] = useState<Notice | null>(null);
   // The first functions given are kept, which is fine: what they call does not change.
   const { legRoutes, change, retry } = useLegRoutes(journey, onChanged, showVia, refuseVia);
-  const videoOptions = useVideoOptions(journey);
+  const videoOptions = useVideoOptions(journey, onChanged);
+  const { saveState } = videoOptions;
   const videoExport = useVideoExport();
   const isExporting = videoExport.state.status === 'working';
   const tabs = useRef<HTMLDivElement>(null);
@@ -91,6 +93,16 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
             <Tab>Video</Tab>
           </TabList>
           {view === 'route' && <ExportNews state={videoExport.state} />}
+          {view === 'route' && saveState.kind === 'failed' && (
+            <ChoicesNotSaved
+              code={saveState.code}
+              onRetry={() => {
+                videoOptions.retry();
+                // The button is gone until the answer.
+                focusTab();
+              }}
+            />
+          )}
           {notice && (
             <InlineNotification
               className="notification"
@@ -106,6 +118,9 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
             />
           )}
         </Stack>
+        <p role="status" className="cds--visually-hidden">
+          {view === 'route' && saveState.kind === 'saved-again' && 'Choices saved.'}
+        </p>
       </div>
       <TabPanels>
         <TabPanel className="journey-page__panel">

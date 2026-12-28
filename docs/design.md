@@ -45,7 +45,8 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
   view while the column scrolls with the page. The top bar stays too. Each tab has its address and stays as the user left it.
 - **Route:** the legs, "Make the video", the route of the selected leg and its via points. The form of a leg takes the place of the list. The map
   stays, but via points wait until the form is closed, because the form counts them.
-- **Map look** (not built yet): a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
+- **Map look:** a button on the map opens the five looks, as small maps. It is the same choice as on the tab Video, and is saved with the journey. If it
+  cannot be saved, both tabs say so.
 - **Video:** choices in the column. Position, export, still image and credits below the preview, which scroll with it on their own.
 - **An export goes on** while the user looks at the tab Route, which shows its progress. Until the file is saved nothing can be changed on either
   tab, because the page and its credits must match the file. Leaving the journey asks first, since it stops the export. "What is covered"
@@ -74,11 +75,12 @@ alone, and every line has an edge in the colour of the stops:
 
 - The via points are those of the selected leg, and a click on the map always concerns it. The list of legs says which one it is, with a
   bar and a pressed button.
-- **Built-up areas are paler than in the video,** and so are the woods of Countryside: from close, a city fills the map, and lines and names could not
-  be read on it. This is the only difference in the ground.
+- **Built-up areas are closer to the land than in the video:** from close, a city fills the map, and lines and names could not be read
+  on it. Atlas has them on this map only. The woods and rivers of Countryside are a little paler too. Nothing else in the ground differs.
 - A test checks each look with each colour of the route: names have a contrast of 4.5 with their edge, lines and railways 3 with the
   ground. Looked at on 2026-12-28 at zooms 6, 9 and 13, over a city, a coast and mountains.
-- Changing the look changes only colours: the view, the lines and a via point being moved stay.
+- **"Map look"** opens the five looks as small maps, in the colours of the present one. Changing the look changes only colours: the view, the
+  lines and a via point being moved stay. A click on the map closes the choice, without adding a via point. The button is disabled during an export.
 - Buttons (36 px), focus and the credit of the map have the colours of the look too, whatever the theme of the page.
 - Each leg is solid or dashed as in the video. No line joins two legs, because we do not know how the traveller got across.
 - The map opens on the whole journey. "Show on the map" moves it to a leg. Otherwise it stays where the user moved it.

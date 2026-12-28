@@ -6,7 +6,14 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 
 const src = join(import.meta.dirname, '../src');
-const server = await createServer({ root: src, configFile: false, logLevel: 'warn', server: { host: '127.0.0.1' } });
+const server = await createServer({
+  root: src,
+  configFile: false,
+  // Not the one of the app, which may be running from the same folder.
+  cacheDir: join(src, '../node_modules/.cache/vite-map-looks'),
+  logLevel: 'warn',
+  server: { host: '127.0.0.1' },
+});
 await server.listen();
 const browser = await chromium.launch();
 try {

@@ -3,8 +3,9 @@ import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { TextFormat } from '../core/format.ts';
 import type { LngLat, Mode } from '../core/journey.ts';
-import { type LookChoice, routeMapLookOf } from '../scene/looks.ts';
+import { type LookChoice, type LookId, routeMapLookOf } from '../scene/looks.ts';
 import type { LegRoute } from './leg-routes.ts';
+import { MapLook } from './MapLook.tsx';
 import type { RouteMapHandle } from './route-map.ts';
 import { mapColours } from './route-map-style.ts';
 import { NEAR_RAILWAY } from './route-text.ts';
@@ -22,6 +23,8 @@ interface Props {
   selected: LegRoute;
   /** Those of the video. */
   colours: LookChoice;
+  /** Missing while the look cannot be changed. */
+  onChangeLook: ((look: LookId) => void) | undefined;
   /** Moves the map to a leg, or to the whole journey. A new object moves it again. */
   zoomTo: { legId: string | null } | null;
   /** Why no via point can be placed or moved now. The map itself can still be moved. */
@@ -30,7 +33,7 @@ interface Props {
   onMove: (index: number, position: LngLat) => void;
 }
 
-export function RouteMap({ legRoutes, selected, colours, zoomTo, lockedText, onAdd, onMove }: Props) {
+export function RouteMap({ legRoutes, selected, colours, onChangeLook, zoomTo, lockedText, onAdd, onMove }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<RouteMapHandle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -117,6 +120,7 @@ export function RouteMap({ legRoutes, selected, colours, zoomTo, lockedText, onA
         style={mapColours(routeMapLookOf(colours))}
         hidden={status === 'failed'}
       >
+        <MapLook look={look} onChange={onChangeLook} />
         <div ref={container} className="route-map__canvas" />
         {status === 'loading' && <InlineLoading className="route-map__loading" description="Loading the map…" />}
         {isAiming && isCloseEnough && <Add className="route-map__centre" size={32} aria-hidden />}

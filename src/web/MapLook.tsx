@@ -13,12 +13,14 @@ const PICTURES: Record<LookId, string> = { atlas, countryside, night, paper, blu
 
 interface Props {
   look: LookId;
-  onChange: (look: LookId) => void;
+  /** Missing while the look cannot be changed. */
+  onChange: ((look: LookId) => void) | undefined;
 }
 
 /** A button on the map that opens the five looks. Its parent is the map: a click there only closes the choice. */
 export function MapLook({ look, onChange }: Props) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [wantsOpen, setIsOpen] = useState(false);
+  const isOpen = wantsOpen && onChange !== undefined;
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -62,6 +64,7 @@ export function MapLook({ look, onChange }: Props) {
         kind="tertiary"
         size="sm"
         renderIcon={ColorPalette}
+        disabled={!onChange}
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
         onClick={() => setIsOpen(!isOpen)}
@@ -74,7 +77,7 @@ export function MapLook({ look, onChange }: Props) {
             legendText="Look of the map and of the video"
             name="map-look"
             valueSelected={look}
-            onChange={(value) => onChange(value as LookId)}
+            onChange={(value) => onChange?.(value as LookId)}
           >
             {(Object.keys(LOOKS) as LookId[]).map((id) => (
               <RadioButton

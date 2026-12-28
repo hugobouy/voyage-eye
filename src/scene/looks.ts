@@ -218,7 +218,7 @@ export interface RouteMapLook extends Look {
  */
 const ROUTE_MAP_COLOURS = {
   atlas: { urban: '#e6dac2', rail: '#75654a', road: '#fffaf0' },
-  countryside: { urban: '#d3d6cc', wood: '#b2cd99', rail: '#5a6650', road: '#ffffff' },
+  countryside: { urban: '#d3d6cc', wood: '#b2cd99', river: '#9cc6dc', rail: '#5a6650', road: '#ffffff' },
   night: { urban: '#2b2722', rail: '#7787a0', road: '#34405a' },
   paper: { urban: '#ededea', rail: '#7c7c79', road: '#d6d6d2' },
   blueprint: { urban: '#29598f', rail: '#a5c3e2', road: '#4377b0' },

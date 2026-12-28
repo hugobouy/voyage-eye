@@ -1,11 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { SavedJourney } from '../src/core/api.ts';
+import { LOOKS } from '../src/scene/looks.ts';
 import { startApp } from './app.ts';
 import { replaceInternet } from './internet.ts';
 
 // The main path, from an empty app to the start of an export. Things are found by their role and visible name, so that
 // a change of layout does not break the test. What it does not cover is listed in CONTRIBUTING.md.
+
+const LAND = { atlas: LOOKS.atlas.land, night: LOOKS.night.land, paper: LOOKS.paper.land };
 
 let app: Awaited<ReturnType<typeof startApp>>;
 test.beforeAll(async () => {
@@ -795,7 +798,7 @@ test('an export goes on in the other tab, and leaving the journey asks first', a
     await expect(page).toHaveURL(address);
     await expect(progress).toBeVisible();
     await expect(page.getByText(/^The journey cannot be changed until the file is saved/)).toBeVisible();
-    for (const name of ['Change Bus 1', 'Add a leg', 'Add at the map centre']) {
+    for (const name of ['Change Bus 1', 'Add a leg', 'Add at the map centre', 'Map look']) {
       await expect(page.getByRole('button', { name })).toBeDisabled();
     }
   });
@@ -895,6 +898,92 @@ const DARK = 'rgb(23, 21, 26)';
 
 const backgroundOf = (page: Page): Promise<string> =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+test('the look chosen on the map is the one of the video, and leaves the route as it was', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 8');
+  await page.goto(`${app.url}#journey/${journey.id}`);
+  const map = page.getByRole('region', { name: 'Map of the route' });
+  const mapLook = page.getByRole('button', { name: 'Map look' });
+  const viaPoint = page.locator('.via-marker');
+  const night = page.getByRole('radio', { name: 'Night', exact: true });
+  const savedLook = async () => (await readJourney(page, journey.id)).video?.look;
+  const land = async () => (await routeOnMap(map)).land;
+
+  await test.step('with a via point, which stays in place like the line and the view', async () => {
+    const makeVideo = page.getByRole('button', { name: 'Make the video' });
+    await expect(makeVideo).toBeEnabled();
+    // The map only shows the whole route again as long as the user has not moved it.
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    await map.click({ position: { x: 300, y: 300 } });
+    await expect(viaPoint).toHaveCount(1);
+    await expect(makeVideo).toBeEnabled();
+    await expect.poll(land).toBe(LAND.atlas);
+    const place = await viaPoint.boundingBox();
+    const before = await routeOnMap(map);
+    expect(before.right - before.left).toBeGreaterThan(100);
+
+    await mapLook.click();
+    await expect(page.getByRole('radio', { name: 'Atlas' })).toBeFocused();
+    await page.getByText('Night', { exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(mapLook).toBeFocused();
+    await expect.poll(land).toBe(LAND.night);
+    const after = await routeOnMap(map);
+    for (const side of ['left', 'right', 'top', 'bottom'] as const) {
+      expect(Math.abs(after[side] - before[side]), side).toBeLessThan(3);
+    }
+    expect(await viaPoint.boundingBox()).toEqual(place);
+  });
+
+  await test.step('a click on the map only closes the choice', async () => {
+    await mapLook.click();
+    // By force, because something else over the map receives it.
+    await map.click({ position: { x: 400, y: 350 }, force: true });
+    await expect(night).toBeHidden();
+    await expect(mapLook).toBeFocused();
+    await expect(viaPoint).toHaveCount(1);
+  });
+
+  await test.step('it is the look of the tab Video, also after a reload', async () => {
+    await expect.poll(savedLook).toBe('night');
+    await page.getByRole('tab', { name: 'Video' }).click();
+    await expect(night).toBeChecked();
+    await page.reload();
+    await expect(night).toBeChecked();
+    await page.getByRole('tab', { name: 'Route' }).click();
+    await expect(viaPoint).toHaveCount(1);
+    await expect.poll(land).toBe(LAND.night);
+  });
+
+  await test.step('and the other way round, on the map that is already there', async () => {
+    await page.getByRole('tab', { name: 'Video' }).click();
+    await page.getByText('Paper', { exact: true }).click();
+    await page.getByRole('tab', { name: 'Route' }).click();
+    await expect.poll(land).toBe(LAND.paper);
+    await expect(viaPoint).toHaveCount(1);
+  });
+
+  await test.step('the tab Route says when it was not saved', async () => {
+    await page.route('**/video', (route) => route.fulfill({ status: 500, body: '' }));
+    await mapLook.click();
+    await page.getByRole('tabpanel', { name: 'Route' }).getByText('Blueprint', { exact: true }).click();
+    const notSaved = page.getByText('Choices not saved', { exact: true }).filter({ visible: true });
+    await expect(notSaved).toBeVisible();
+    await page.unroute('**/video');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(savedLook).toBe('blueprint');
+    await expect(notSaved).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'Route' })).toBeFocused();
+  });
+
+  await test.step('the tile of the journey has it too, after going back', async () => {
+    await page.getByRole('button', { name: 'Back to journeys' }).click();
+    const tile = page.getByRole('listitem').filter({ has: tileOf(page, journey.id) });
+    await expect(tile.locator('svg rect').first()).toHaveAttribute('fill', LOOKS.blueprint.land);
+  });
+  checkPage([/500/]);
+});
 
 test('names, look and sorting come back, also when the page is left at once', async ({ page }) => {
   const blocked = await replaceInternet(page);
@@ -1030,6 +1119,35 @@ async function enterStation(form: Locator, label: string, name: string) {
   const field = form.getByRole('combobox', { name: label });
   await field.pressSequentially(name.slice(0, 4));
   await choose(field, name);
+}
+
+/** The colour of the land on the map of the route, and the pixels between which the route and its via points are. */
+async function routeOnMap(map: Locator) {
+  const picture = (await map.screenshot()).toString('base64');
+  return map.evaluate(async (element, data) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const { width, height } = bitmap;
+    const context = new OffscreenCanvas(width, height).getContext('2d');
+    if (!context) throw new Error('No canvas');
+    context.drawImage(bitmap, 0, 0);
+    const pixels = context.getImageData(0, 0, width, height).data;
+    const route = getComputedStyle(element).getPropertyValue('--map-route');
+    const counts = new Map<string, number>();
+    const found = { left: width, right: 0, top: height, bottom: 0 };
+    for (let index = 0; index < width * height; index++) {
+      const rgb = pixels.subarray(index * 4, index * 4 + 3);
+      const colour = `#${[...rgb].map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+      counts.set(colour, (counts.get(colour) ?? 0) + 1);
+      if (colour !== route) continue;
+      const [x, y] = [index % width, Math.floor(index / width)];
+      found.left = Math.min(found.left, x);
+      found.right = Math.max(found.right, x);
+      found.top = Math.min(found.top, y);
+      found.bottom = Math.max(found.bottom, y);
+    }
+    const [land] = [...counts].reduce((most, next) => (next[1] > most[1] ? next : most));
+    return { land, ...found };
+  }, picture);
 }
 
 async function startAndCancelExport(page: Page) {

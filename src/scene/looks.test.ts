@@ -66,8 +66,8 @@ it.each(combinations)('$name: names and lines can be read on the route map', ({ 
   for (const colour of [look.text, look.softText, look.route]) {
     expect(contrast(colour, look.stop)).toBeGreaterThan(4.5);
   }
-  const { land, water, wood, farmland, grass, ice, urban } = look;
-  const grounds = [land, water, wood, farmland, grass, ice, urban].filter((colour) => colour !== undefined);
+  const { land, water, wood, farmland, grass, ice, urban, river } = look;
+  const grounds = [land, water, wood, farmland, grass, ice, urban, river].filter((colour) => colour !== undefined);
   for (const ground of grounds) {
     for (const colour of [look.route, look.softText, look.rail]) expect(contrast(colour, ground)).toBeGreaterThan(3);
     // A road must not be taken for a railway.

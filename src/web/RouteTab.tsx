@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
-import { lookFor, routeColourFor } from '../scene/looks.ts';
+import { lookFor, routeColourFor, withLook } from '../scene/looks.ts';
 import type { SaveTarget } from './api.ts';
 import type { Notice } from './JourneyTabs.tsx';
 import { LegEditor } from './LegEditor.tsx';
@@ -99,15 +99,17 @@ export function RouteTab(props: Props) {
 
   if (!selected) return null;
 
-  const look = lookFor(videoOptions.options.look);
-  const routeColour = routeColourFor(look, videoOptions.options.routeColour);
+  const { options, change } = videoOptions;
+  const look = lookFor(options.look);
+  const colours = { look, routeColour: routeColourFor(look, options.routeColour) };
 
   return (
     <RouteEditor
       journeyId={journey.id}
       legRoutes={legRoutes}
       selected={selected}
-      colours={{ look, routeColour }}
+      colours={colours}
+      onChangeLook={(next) => change(withLook(colours, next))}
       zoomTo={zoomTo}
       isFormOpen={editing !== null}
       isExporting={isExporting}

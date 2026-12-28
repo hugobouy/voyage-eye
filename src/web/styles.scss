@@ -338,9 +338,8 @@ $beside: 60rem;
 
 .route-map__loading {
   position: absolute;
-  inset-block-start: $spacing-03;
-  inset-inline-start: $spacing-05;
-  inline-size: auto;
+  inset: 0;
+  justify-content: center;
 }
 
 .route-map__centre {
@@ -383,7 +382,8 @@ $beside: 60rem;
   .cds--radio-button-group {
     display: grid;
     gap: $spacing-03;
-    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 7.5rem));
+    grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+    // Five small maps in a row, where there is room.
     inline-size: 41rem;
     max-inline-size: 100%;
   }
@@ -417,6 +417,12 @@ $beside: 60rem;
     border-radius: brand.$corner;
     grid-column: 1 / -1;
     inline-size: 100%;
+
+    // On a phone, all five fit on the map without scrolling.
+    @include breakpoint.breakpoint-down("md") {
+      block-size: 3rem;
+      object-fit: cover;
+    }
   }
 
   .cds--radio-button:checked + .cds--radio-button__label img {

@@ -1,7 +1,7 @@
 import { Button, Stack } from '@carbon/react';
 import { type ReactNode, useState } from 'react';
 import type { LngLat } from '../core/journey.ts';
-import type { LookChoice } from '../scene/looks.ts';
+import type { LookChoice, LookId } from '../scene/looks.ts';
 import type { LegRoute } from './leg-routes.ts';
 import { describeMissingRoutes, legLabel } from './leg-text.ts';
 import { RouteMap } from './RouteMap.tsx';
@@ -19,6 +19,7 @@ interface Props {
   selected: LegRoute;
   /** Those of the video. */
   colours: LookChoice;
+  onChangeLook: (look: LookId) => void;
   zoomTo: { legId: string | null } | null;
   /** The form of a leg has the whole column. The map stays, but only to look at: the form counts the via points. */
   isFormOpen: boolean;
@@ -32,8 +33,19 @@ interface Props {
 
 /** The map of a journey, with the via points that correct the route of the selected leg. */
 export function RouteEditor(props: Props) {
-  const { journeyId, legRoutes, selected, colours, zoomTo, isFormOpen, isExporting, onChange, onRetry, children } =
-    props;
+  const {
+    journeyId,
+    legRoutes,
+    selected,
+    colours,
+    onChangeLook,
+    zoomTo,
+    isFormOpen,
+    isExporting,
+    onChange,
+    onRetry,
+    children,
+  } = props;
   const { leg, route, status } = selected;
   const { calls } = leg;
   const [announcement, setAnnouncement] = useState('');
@@ -105,6 +117,7 @@ export function RouteEditor(props: Props) {
           legRoutes={legRoutes}
           selected={selected}
           colours={colours}
+          onChangeLook={isExporting ? undefined : onChangeLook}
           zoomTo={zoomTo}
           lockedText={lockedText}
           onAdd={add}
