@@ -46,8 +46,8 @@ it('gives the distance of a journey only when it is known for each leg', () => {
   expect(describeTotalDistance(journey({}))).toBe('100 km by rail');
   expect(describeTotalDistance(journey({}, {}))).toBe('201 km by rail');
   expect(describeTotalDistance(journey({}, { isIndicative: true }))).toBe('About 201 km');
-  expect(describeTotalDistance(journey(undefined))).toBe('Open it to find its route');
-  expect(describeTotalDistance(journey({}, undefined))).toBe('Open it to find its route');
+  expect(describeTotalDistance(journey(undefined))).toBe('No distance yet: its route is not found');
+  expect(describeTotalDistance(journey({}, undefined))).toBe('No distance yet: its route is not found');
 });
 
 it('says between which stops a via point is', () => {

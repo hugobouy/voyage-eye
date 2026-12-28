@@ -34,7 +34,7 @@ export function describeDistance({ distance, isIndicative }: Pick<Path, 'distanc
 /** Of the whole journey, from what is saved. A part of the distance must not pass for all of it. */
 export function describeTotalDistance({ legs }: SavedJourney): string {
   const sketches = legs.flatMap(({ sketch }) => sketch ?? []);
-  if (sketches.length < legs.length) return 'Open it to find its route';
+  if (sketches.length < legs.length) return 'No distance yet: its route is not found';
   return describeDistance({
     distance: sketches.reduce((sum, { distance }) => sum + distance, 0),
     isIndicative: sketches.some(({ isIndicative }) => isIndicative),

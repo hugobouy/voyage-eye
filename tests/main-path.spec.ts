@@ -217,7 +217,7 @@ test('the list gives the distance once the route was found, and the new one afte
   const journey = await createJourney(page, 'Bus 6', 'Bus 7');
   await page.goto(app.url);
   const item = page.getByRole('listitem').filter({ has: page.locator(`[id="route-${journey.id}"]`) });
-  await expect(item.getByText('Open it to find its route')).toBeVisible();
+  await expect(item.getByText('No distance yet: its route is not found')).toBeVisible();
   const paths: string[] = [];
   page.on('request', (request) => request.url().endsWith('/path') && paths.push(request.url()));
 
@@ -236,6 +236,34 @@ test('the list gives the distance once the route was found, and the new one afte
   await expect.poll(async () => (await readJourney(page, journey.id)).legs[0]?.sketch?.line.length).toBeGreaterThan(2);
   await page.getByRole('button', { name: 'Back to journeys' }).click();
   await expect(item.getByText(/^About (?!58 )\d+ km$/)).toBeVisible();
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('the list gives the distance of a route found after the user went back', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 8', 'Bus 9');
+  await page.goto(app.url);
+  const item = page.getByRole('listitem').filter({ has: page.locator(`[id="route-${journey.id}"]`) });
+  const noDistance = item.getByText('No distance yet: its route is not found');
+  await expect(noDistance).toBeVisible();
+  const answer = Promise.withResolvers<void>();
+  let asked = 0;
+  await page.route('**/path', async (route) => {
+    asked += 1;
+    await answer.promise;
+    await route.continue();
+  });
+  await item.getByRole('button', { name: /^Show route/ }).click();
+  await expect.poll(() => asked).toBe(2);
+  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  await expect(noDistance).toBeVisible();
+  let lists = 0;
+  page.on('request', (request) => {
+    if (request.url().includes('/api/journeys?')) lists += 1;
+  });
+  answer.resolve();
+  await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
+  expect(lists).toBe(1);
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 

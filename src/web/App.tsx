@@ -18,13 +18,9 @@ export function App() {
   const lastOpenId = useRef(openId);
 
   useEffect(() => {
-    if (!openId && lastOpenId.current) {
-      focusJourney(lastOpenId.current);
-      // Its route may have been found meanwhile, which gives its distance.
-      reload();
-    }
+    if (!openId && lastOpenId.current) focusJourney(lastOpenId.current);
     lastOpenId.current = openId;
-  }, [openId, reload]);
+  }, [openId]);
 
   return (
     <main className="page">
@@ -36,7 +32,7 @@ export function App() {
       {open?.view === 'route' && (
         <RouteView key={open.id} id={open.id} isBackFromVideo={videoId === open.id} onChanged={reload} />
       )}
-      {open?.view === 'video' && <VideoView key={open.id} id={open.id} />}
+      {open?.view === 'video' && <VideoView key={open.id} id={open.id} onRoutesFound={reload} />}
       {/* Hidden rather than removed, to keep what was typed in the forms. */}
       <div hidden={openId !== null}>
         <Grid>

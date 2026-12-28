@@ -20,6 +20,8 @@ export interface LegRoutesOptions {
   onViaSaved: (legId: string, via: ViaPoint[]) => void;
   /** Via points were refused, because their leg was changed or removed in another tab. */
   onOutdated: () => void;
+  /** No request is running any more, so the server has the sketch of each route it found. Also after `close`. */
+  onSettled: () => void;
 }
 
 interface Entry {
@@ -36,9 +38,10 @@ interface Entry {
  * The routes of all legs of a journey, without React. Each is found once, then again only when that leg changes. A change
  * of via points shows at once, then is saved, then the new line is asked for.
  */
-export function createLegRoutes({ findPath, saveVia, onViaSaved, onOutdated }: LegRoutesOptions) {
+export function createLegRoutes({ findPath, saveVia, onViaSaved, onOutdated, onSettled }: LegRoutesOptions) {
   const entries = new Map<string, Entry>();
   const listeners = new Set<() => void>();
+  let running = 0;
   let snapshot: ReadonlyMap<string, LegRoute> = new Map();
 
   const isKept = (entry: Entry) => entries.get(entry.current.leg.id) === entry;
@@ -74,8 +77,15 @@ export function createLegRoutes({ findPath, saveVia, onViaSaved, onOutdated }: L
     }
   }
 
-  /** Saves what is not saved yet, then finds the line. Also used to try again. */
   async function update(entry: Entry) {
+    running += 1;
+    await saveAndFind(entry);
+    running -= 1;
+    if (running === 0) onSettled();
+  }
+
+  /** Saves what is not saved yet, then finds the line. Also used to try again. */
+  async function saveAndFind(entry: Entry) {
     entry.search?.abort();
     set(entry, { status: { kind: 'finding' } });
     // One request at a time, so that they arrive in order. The loop already running will send the newest points.
@@ -98,7 +108,7 @@ export function createLegRoutes({ findPath, saveVia, onViaSaved, onOutdated }: L
       }
     }
     entry.isSaving = false;
-    if (isKept(entry)) await find(entry);
+    if (!entry.isDropped) await find(entry);
   }
 
   function drop(entry: Entry) {
@@ -133,9 +143,8 @@ export function createLegRoutes({ findPath, saveVia, onViaSaved, onOutdated }: L
     retry() {
       for (const entry of [...entries.values()]) if (canRetry(entry.current.status)) update(entry);
     },
-    /** Via points still being saved are saved to the end. */
+    /** What has started goes on to the end: the via points are saved, and the list of journeys needs the routes. */
     close() {
-      for (const entry of entries.values()) entry.search?.abort();
       entries.clear();
       publish();
     },

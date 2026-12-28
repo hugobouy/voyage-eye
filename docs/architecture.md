@@ -42,6 +42,7 @@ shows all of them on one map. A video needs the path of every leg.
 
 `web/leg-routes.ts` keeps the path of each leg while the page is open, and asks again only for the leg that changed. It also saves
 the via points: one request at a time for each leg, ignoring answers for a leg that was changed or removed meanwhile.
+What has started goes on after leaving the page. Once all of it has ended, the list of journeys is read again, for the distances.
 
 The options of the video are saved with the journey (`web/use-video-options.ts`): half a second after the last change, one request at a
 time, and at once when the user leaves the page. The server keeps them when the legs change, and forgets a name of the title when that end

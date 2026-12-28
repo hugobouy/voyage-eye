@@ -18,7 +18,7 @@ interface Props {
   id: string;
   /** The user comes back from the video, and expects to be on the button that opened it. */
   isBackFromVideo: boolean;
-  /** The legs changed, so the list of journeys is out of date. */
+  /** The legs or their routes changed, so the list of journeys is out of date. Also called after leaving the page. */
   onChanged: () => void;
 }
 
@@ -57,7 +57,7 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
   const focusAfterRender = useFocusAfterRender();
   // Here rather than next to the map, so that no route is asked for again after a form was open.
   // The first functions given are kept, which is fine: what they call does not change.
-  const { legRoutes, change, retry } = useLegRoutes(journey, showVia, refuseVia);
+  const { legRoutes, change, retry } = useLegRoutes(journey, onChanged, showVia, refuseVia);
   const [zoomTo, setZoomTo] = useState<{ legId: string } | null>(null);
   const selected = legRoutes.find(({ leg }) => leg.id === selectedId) ?? legRoutes[0];
   // Kept even when the user has not chosen it: otherwise moving the first leg would select another one.
