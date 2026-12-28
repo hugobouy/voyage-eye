@@ -48,6 +48,8 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
   const { legRoutes, change, retry } = useLegRoutes(journey, update.setVia);
   const [zoomTo, setZoomTo] = useState<{ legId: string } | null>(null);
   const selected = legRoutes.find(({ leg }) => leg.id === selectedId) ?? legRoutes[0];
+  // Kept even when the user has not chosen it: otherwise moving the first leg would select another one.
+  if (selected && selected.leg.id !== selectedId) setSelectedId(selected.leg.id);
 
   // A leg removed in another tab takes its buttons with it, and the focus if one of them had it.
   const legIds = journey.legs.map(({ id }) => id).join(' ');

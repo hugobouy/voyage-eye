@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { SavedJourney } from '../src/core/api.ts';
 import { startApp } from './app.ts';
 import { replaceInternet } from './internet.ts';
 
@@ -160,6 +161,41 @@ test('enter a train and its replacement bus, export them as one video', async ({
 
   checkPage();
 });
+
+test('via points stay with the leg they were placed on', async ({ page }) => {
+  await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 1', 'Bus 2');
+  await page.goto(`${app.url}#journey/${journey.id}`);
+  const map = page.getByRole('region', { name: 'Map of the route' });
+  const viaCounts = async () =>
+    (await readJourney(page, journey.id)).legs.map((leg) => [leg.serviceName, leg.via.length]);
+
+  await test.step('after the leg was moved, without having been chosen', async () => {
+    await expect(page.getByRole('heading', { name: 'Route of leg 1 (Bus 1)' })).toBeVisible();
+    await page.getByRole('button', { name: 'Move leg 1 (Bus 1) down' }).click();
+    await expect(page.getByRole('heading', { name: 'Route of leg 2 (Bus 1)' })).toBeVisible();
+    await map.click({ position: { x: 100, y: 100 } });
+    await expect.poll(viaCounts).toEqual([
+      ['Bus 2', 0],
+      ['Bus 1', 1],
+    ]);
+  });
+});
+
+/** By bus from Lille to Lens, once for each name. */
+async function createJourney(page: Page, ...names: string[]): Promise<SavedJourney> {
+  const [first, ...others] = names.map((serviceName) => ({ ...busFrom('trainline:1', 'trainline:2'), serviceName }));
+  const created = await page.request.post(`${app.url}api/journeys`, { data: first });
+  const journey = (await created.json()) as SavedJourney;
+  for (const data of others) await page.request.post(`${app.url}api/journeys/${journey.id}/legs`, { data });
+  return journey;
+}
+
+const busFrom = (...stationIds: string[]) => ({ mode: 'bus', serviceDate: '2026-12-17', stationIds });
+
+async function readJourney(page: Page, id: string): Promise<SavedJourney> {
+  return (await (await page.request.get(`${app.url}api/journeys/${id}`)).json()) as SavedJourney;
+}
 
 /** Opens the app without the internet. Call the function it returns at the end: it checks that nothing went wrong. */
 async function openApp(page: Page) {
