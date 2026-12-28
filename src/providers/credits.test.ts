@@ -19,5 +19,5 @@ test.each(feeds)('the page of full credits has all of the credit of $name', asyn
 test('the short credit of Renfe keeps the words that its sources ask for', () => {
   const short = feeds.find(({ name }) => name === 'Renfe')?.shortCredit;
   expect(short).toContain('Origen de los datos: Renfe Operadora');
-  expect(short).toContain('Powered by MITRAMS, https://nap.transportes.gob.es');
+  expect(short).toContain('data processed: Powered by MITRAMS, https://www.transportes.gob.es');
 });

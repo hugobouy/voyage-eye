@@ -10,8 +10,8 @@ None of the organisations below made, checked or endorsed the videos.
 - Solid lines are the most likely route. They were calculated, and are not a record of where the trains ran.
 - Dashed lines are only indicative. They join the stops, and are not the real route. Ferries and buses always have one.
 
-A timetable says what was planned. It is not proof that a train ran, or that it was on time. Journeys that are in no
-timetable were entered by hand by the author of the video. Distances are measured along the lines shown.
+A timetable says what was planned. It is not proof that a train ran, or that it was on time. Some journeys
+were entered by hand by the author of the video, without a timetable. Distances are measured along the lines shown.
 
 ## Map and railways
 
@@ -35,7 +35,7 @@ Only the part of the train's journey shown in the video is used, with the names 
 | SNCF | SNCF, ODbL, <https://transport.data.gouv.fr/datasets/horaires-sncf> |
 | Trenitalia in France | Trenitalia France, Licence Ouverte 2.0, <https://transport.data.gouv.fr/datasets/horaires-des-trains-trenitalia-france> |
 | Eurostar | Eurostar, Licence Ouverte 2.0, <https://transport.data.gouv.fr/datasets/eurostar-gtfs-plan-de-transport-et-temps-reel> |
-| Renfe | Origen de los datos: Renfe Operadora, CC BY 4.0, <https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia>. Older timetables are copies from the Transitous archive: Powered by MITRAMS, <https://nap.transportes.gob.es>, the access point of the [Spanish Ministry of Transport](https://www.transportes.gob.es) |
+| Renfe | Origen de los datos: Renfe Operadora, CC BY 4.0, <https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia>. Older timetables are copies from the Transitous archive, data processed: Powered by MITRAMS, <https://www.transportes.gob.es>. They were published on the [Spanish National Access Point](https://nap.transportes.gob.es) |
 | Renfe between Spain and France | Renfe, Licence Ouverte 2.0, <https://transport.data.gouv.fr/datasets/horaires-ave-espagne-france> |
 | Trenitalia in Italy | Trenitalia, from the Italian National Access Point (CCISS), <https://www.cciss.it/nap/mmtis/public/en/catalog/Dataset/1077621> |
 | Italo | Italo, from the Italian National Access Point (CCISS), <https://www.cciss.it/nap/mmtis/public/en/catalog/Asset/1814124> |
@@ -45,4 +45,4 @@ Only the part of the train's journey shown in the video is used, with the names 
 - ODbL: [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/)
 - CC BY 4.0: [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
 - CC0: [Creative Commons public domain dedication](https://creativecommons.org/publicdomain/zero/1.0/)
-- Licence Ouverte 2.0: [open licence of the French State](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
+- Licence Ouverte 2.0: [open licence of the French State](https://github.com/etalab/licence-ouverte/blob/master/LO.md)

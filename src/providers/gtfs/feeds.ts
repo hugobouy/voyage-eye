@@ -115,12 +115,13 @@ export const FEEDS: Feed[] = [
   {
     id: 'es-renfe',
     name: 'Renfe',
-    // The older copies come from the Spanish national access point, whose licence asks for the last part.
+    // The older copies come from the Spanish national access point. Its licence asks for the last part: these words, the
+    // address of the ministry, and whether the data is raw or processed.
     credit:
-      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies from the Transitous archive: Powered by MITRAMS, https://nap.transportes.gob.es)',
-    // Both ask for these words, and the access point for a link.
+      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
+    // Renfe and the access point ask for these words.
     shortCredit:
-      'Origen de los datos: Renfe Operadora (copies from the Transitous archive: Powered by MITRAMS, https://nap.transportes.gob.es)',
+      'Origen de los datos: Renfe Operadora (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
     ...RENFE,
   },
   {
