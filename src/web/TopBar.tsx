@@ -2,12 +2,14 @@ import { Button } from '@carbon/react';
 import { useState } from 'react';
 import { SettingsDialog } from './SettingsDialog.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
+import { COVERAGE_ADDRESS, useIsCoverageOpen } from './use-open-journey.ts';
 
 const SETTINGS_ID = 'open-settings';
 
 /** On every page. */
 export function TopBar() {
   const [isOpen, setIsOpen] = useState(false);
+  const isCoverageOpen = useIsCoverageOpen();
   const focusAfterRender = useFocusAfterRender();
   return (
     <header className="top-bar">
@@ -17,9 +19,14 @@ export function TopBar() {
           <span className="cds--visually-hidden">Voyage Eye</span>
         </a>
       </h1>
-      <Button id={SETTINGS_ID} className="top-bar__settings" kind="ghost" size="md" onClick={() => setIsOpen(true)}>
-        Settings
-      </Button>
+      <div className="top-bar__actions">
+        <Button kind="ghost" size="md" href={COVERAGE_ADDRESS} aria-current={isCoverageOpen ? 'page' : undefined}>
+          What is covered
+        </Button>
+        <Button id={SETTINGS_ID} kind="ghost" size="md" onClick={() => setIsOpen(true)}>
+          Settings
+        </Button>
+      </div>
       {isOpen && (
         <SettingsDialog
           onClose={() => {

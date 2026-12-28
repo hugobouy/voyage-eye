@@ -19,6 +19,9 @@ export interface Feed {
   credit: string;
   /** See `TimetableSource`. */
   shortCredit?: string;
+  /** See `TimetableSource`. Checked in copies of February to December 2026, see docs/data-sources.md. */
+  domesticIn: string[];
+  internationalIn: string[];
   /** How to call the train. Undefined when it is not a train. */
   describe(trip: Trip): { serviceName: string; operator?: string } | undefined;
   /** The station code of a stop, when the feed has it. */
@@ -82,6 +85,8 @@ export const FEEDS: Feed[] = [
     name: 'SNCF',
     credit: 'SNCF, ODbL, https://transport.data.gouv.fr/datasets/horaires-sncf',
     shortCredit: 'SNCF',
+    domesticIn: ['FR'],
+    internationalIn: ['BE', 'CH', 'DE', 'ES', 'IT', 'LU'],
     describe({ headsign, agencyName, firstStopId }) {
       const kind = SNCF_STOP.exec(firstStopId)?.[1] ?? 'Train';
       // Coaches. The type of the route does not tell: many coaches are listed on railway routes.
@@ -99,6 +104,8 @@ export const FEEDS: Feed[] = [
     credit:
       'Trenitalia France, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-des-trains-trenitalia-france',
     shortCredit: 'Trenitalia France',
+    domesticIn: ['FR'],
+    internationalIn: ['IT'],
     // This feed has no train numbers.
     describe: () => ({ serviceName: 'Trenitalia', operator: 'Trenitalia' }),
     uic: ({ id }) => TRENITALIA_TGV_STATIONS[id],
@@ -109,6 +116,8 @@ export const FEEDS: Feed[] = [
     credit:
       'Eurostar, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/eurostar-gtfs-plan-de-transport-et-temps-reel',
     shortCredit: 'Eurostar',
+    domesticIn: [],
+    internationalIn: ['BE', 'DE', 'FR', 'GB', 'NL'],
     describe: ({ shortName }) => ({ serviceName: `Eurostar ${shortName}`.trim(), operator: 'Eurostar' }),
     uic: ({ code }) => code || undefined,
   },
@@ -122,6 +131,8 @@ export const FEEDS: Feed[] = [
     // Renfe and the access point ask for these words.
     shortCredit:
       'Origen de los datos: Renfe Operadora (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
+    domesticIn: ['ES'],
+    internationalIn: ['FR', 'PT'],
     ...RENFE,
   },
   {
@@ -129,6 +140,8 @@ export const FEEDS: Feed[] = [
     name: 'Renfe international',
     credit: 'Renfe, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-ave-espagne-france',
     shortCredit: 'Renfe',
+    domesticIn: ['ES'],
+    internationalIn: ['FR'],
     ...RENFE,
   },
 ];

@@ -13,6 +13,13 @@ export function useOpenJourney(): OpenJourney | null {
   return parseAddress(useSyncExternalStore(subscribe, () => window.location.hash));
 }
 
+export const COVERAGE_ADDRESS = '#coverage';
+
+/** Whether the page "What is covered" is open. */
+export function useIsCoverageOpen(): boolean {
+  return useSyncExternalStore(subscribe, () => window.location.hash === COVERAGE_ADDRESS);
+}
+
 export function openJourney(id: string) {
   window.location.hash = `journey/${id}`;
 }

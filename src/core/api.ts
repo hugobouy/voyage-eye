@@ -1,6 +1,7 @@
 import type { Leg, LngLat, Mode, StationRef } from './journey.ts';
 import type { LegCourse } from './legs.ts';
 import type { PathFailure, ViaPoint } from './path.ts';
+import type { MissingTimetable, SavedDays } from './timetable.ts';
 import type { VideoOptions } from './video.ts';
 
 // What server and web exchange over HTTP. Described in docs/api.md.
@@ -56,6 +57,36 @@ export interface SearchedTimetable {
   credit: string;
   /** YYYY-MM-DD, the day it was saved. Missing when no saved copy covers the date: its trains were not searched. */
   snapshotDate?: string;
+}
+
+/** What the app covers in general, and what this computer has of it. */
+export interface Coverage {
+  /** Those with the most first: with a timetable of their own, then with known gaps, then with railways. */
+  countries: CountryCoverage[];
+  timetables: CoveredTimetable[];
+  /** False when the railways were never prepared on this computer: no train has a route. */
+  hasRailNetwork: boolean;
+}
+
+export interface CountryCoverage {
+  /** ISO 3166-1 alpha-2 */
+  country: string;
+  /** Names of the timetables with trains inside the country. */
+  domestic: string[];
+  /** Names of those that have, but for a few, only its trains from or to another country. */
+  international: string[];
+  missing: Omit<MissingTimetable, 'country'>[];
+  /** Whether the railways the app can prepare include this country, or only the regions in `railwaysOnlyIn`. */
+  hasRailways: boolean;
+  /** For example "North Rhine-Westphalia". Empty for the whole country, and for none of it. */
+  railwaysOnlyIn: string[];
+}
+
+export interface CoveredTimetable {
+  /** For example "SNCF". */
+  name: string;
+  /** Missing without any copy on this computer. */
+  saved?: SavedDays;
 }
 
 /** A train chosen from a search. The search is repeated, so that the leg comes from the timetable itself. */

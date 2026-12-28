@@ -138,6 +138,14 @@ answering anything else. The wait comes back when the server restarts or when a 
 to a cache on disk, which would need its own format, version and cleaning. Reconsider it if people complain about the
 wait. Measured 2026-12-27.
 
+## What is covered
+
+`server/coverage.ts` joins what each module knows. A timetable names the countries of its trains (`feeds.ts`) and the days of its copies, and
+`providers/missing.ts` lists the known gaps. `modes/rail/regions.ts` lists the regions of `scripts/rail-network.sh`: a test compares them.
+Neither the timetables nor the rail network are read for it.
+
+The page only hides the one it was opened from (`web/App.tsx`), which stays mounted: forms and maps are as they were when it closes.
+
 ## Stack
 
 | Need | Choice | Licence | Why |

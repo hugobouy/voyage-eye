@@ -8,6 +8,7 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `GET /api/stations?q=mars&mode=rail` | `{ "stations": Station[] }`: at most 20, best match first. Empty when `q` has fewer than 2 letters. With `mode=ferry`, ports come first, then stations. Without `mode`, as for a train |
 | `GET /api/trains?date=2026-12-17&from=<station id>&to=<station id>` | `TrainSearchResult`: direct trains by time of departure, and every timetable we know. One without `snapshotDate` does not cover the date |
 | `GET /api/trains/stops-without-track?date=…&from=…&to=…` | `{ "stationIds": string[] }`: the stops of the trains of the same search that have no railway in our data within 500 m. A train with one of them has no route |
+| `GET /api/coverage` | `Coverage`: for each country, the timetables with its trains, known gaps and whether there are railways; for each timetable, the first and last day a copy was saved on this computer; and whether it has the rail network |
 | `GET /api/journeys?sort=added` | `{ "journeys": SavedJourney[] }`, the last one added first. With `sort=date` or without `sort`: latest date of the first leg first |
 | `POST /api/journeys` with `NewLeg` | `201` and the `SavedJourney`, with one leg |
 | `POST /api/journeys/from-train` with `NewTrainLeg` | `201` and the `SavedJourney`, with one leg. Repeats the search. `404` when it no longer finds the train |
@@ -22,6 +23,11 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `DELETE /api/journeys/:id/legs/:legId` | The `SavedJourney` without the leg. `409` for its only leg: delete the journey instead |
 | `PUT /api/journeys/:id/legs/:legId/via` with `NewViaPoints` | The `SavedJourney`. Replaces all via points of the leg, without checking that a route exists. `409` when the leg no longer has the `mode` and `stationIds` of `course` |
 | `GET /api/journeys/:id/legs/:legId/path` | The `Path` of the leg, whose `sketch` is saved at the same time: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
+
+In a `Coverage`, `domestic` names the timetables with trains inside the country, and `international` those that have, but for
+a few, only its trains from or to another one. `missing` gives trains that no timetable has, with the reason in English. `railwaysOnlyIn` names the regions when the
+railways do not cover the whole country. All of this is about the app in general. Only `saved` and `hasRailNetwork` depend on the
+computer. `saved` is missing without any copy. It comes from the names of the folders, so it does not promise that every day between is covered.
 
 A `SavedJourney` is an `id` and its `legs`, in travel order, never empty. Each leg has its own `id`, which never changes, its own
 stops, provenance and via points, and so its own path. A journey is created with one leg, and has at most 20.

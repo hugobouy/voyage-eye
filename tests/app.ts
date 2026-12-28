@@ -4,16 +4,22 @@ import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { createServer } from 'vite';
 import { indicativePathFinder } from '../src/modes/indicative/path-finder.ts';
-import { loadRailPathFinder } from '../src/modes/rail/load.ts';
+import { hasRailNetwork, loadRailPathFinder } from '../src/modes/rail/load.ts';
+import { RAIL_REGIONS } from '../src/modes/rail/regions.ts';
+import { createGtfsSources } from '../src/providers/gtfs/source.ts';
+import { MISSING_TIMETABLES } from '../src/providers/missing.ts';
+import { createNetexSources } from '../src/providers/netex/source.ts';
 import { ports } from '../src/providers/ports/ports.ts';
 import { parseStations } from '../src/providers/trainline/parse.ts';
 import { createApp } from '../src/server/app.ts';
+import { createCoverage } from '../src/server/coverage.ts';
 import { openJourneyStore } from '../src/server/journey-store.ts';
 import { createLazyPathFinder } from '../src/server/lazy-path-finder.ts';
 import { createStationDirectory } from '../src/server/station-directory.ts';
 import { createTrainSearch } from '../src/server/train-search.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
+const WAYS = join(FIXTURES, 'ways.opl');
 const WEB = join(import.meta.dirname, '../src/web');
 
 /**
@@ -27,12 +33,19 @@ export async function startApp() {
   );
   const journeys = openJourneyStore(':memory:');
   const paths = {
-    rail: createLazyPathFinder(() => loadRailPathFinder(join(FIXTURES, 'ways.opl'))),
+    rail: createLazyPathFinder(() => loadRailPathFinder(WAYS)),
     ferry: indicativePathFinder,
     bus: indicativePathFinder,
   };
   const trains = createTrainSearch([], stations);
-  const { fetch } = createApp({ stations, journeys, paths, trains });
+  // The real timetables, as on a computer without any copy.
+  const coverage = createCoverage(
+    [...createGtfsSources([]), ...createNetexSources([])],
+    MISSING_TIMETABLES,
+    RAIL_REGIONS,
+    () => hasRailNetwork(WAYS),
+  );
+  const { fetch } = createApp({ stations, journeys, paths, trains, coverage });
 
   const api = serve({ fetch, hostname: '127.0.0.1', port: 0 });
   await new Promise((resolve) => api.once('listening', resolve));

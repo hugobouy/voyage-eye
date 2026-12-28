@@ -210,6 +210,11 @@ function SeveralLegs({ journey }: { journey: SavedJourney }) {
   );
 }
 
+/** For when nothing better can receive the focus. */
+export function focusJourneys() {
+  document.getElementById(HEADING_ID)?.focus();
+}
+
 /** Gives the focus back to the journey whose route was open. */
 export function focusJourney(id: string) {
   const target = document.getElementById(routeButtonId(id)) ?? document.getElementById(HEADING_ID);

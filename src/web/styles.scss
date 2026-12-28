@@ -14,6 +14,7 @@
 @use "@carbon/react/scss/components/button";
 @use "@carbon/react/scss/components/combo-box";
 @use "@carbon/react/scss/components/contained-list";
+@use "@carbon/react/scss/components/data-table";
 @use "@carbon/react/scss/components/form";
 @use "@carbon/react/scss/components/inline-loading";
 @use "@carbon/react/scss/components/link";
@@ -39,6 +40,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   border-block-end: 1px solid theme.$border-subtle-00;
   padding: $spacing-03 $spacing-05;
 
@@ -48,15 +50,36 @@
   }
 }
 
-.top-bar__settings {
-  margin-inline-end: -$spacing-05;
+.top-bar__actions {
+  display: flex;
+  margin-inline-end: -$spacing-03;
+
+  @include breakpoint.breakpoint("md") {
+    margin-inline-end: -$spacing-05;
+  }
+
+  // All on one line on a phone.
+  @include breakpoint.breakpoint-down("md") {
+    .cds--btn {
+      padding-inline: $spacing-03;
+    }
+  }
+
+  [aria-current] {
+    font-weight: 600;
+  }
 }
 
 .top-bar__logo {
   display: block;
   aspect-ratio: 304 / 64;
   background: var(--logo) center / contain no-repeat;
-  block-size: 2.375rem;
+  // The smallest with the name, by docs/brand.md.
+  block-size: 1.5rem;
+
+  @include breakpoint.breakpoint("md") {
+    block-size: 2.375rem;
+  }
 
   &:focus-visible {
     outline: $spacing-01 solid theme.$focus;
@@ -288,6 +311,38 @@
 
 .add-stop {
   margin-block-end: $spacing-06;
+}
+
+// Names, reasons and dates of several lines, on a narrow window too.
+.coverage-table.cds--data-table {
+  :is(th, td) {
+    padding: $spacing-03;
+    vertical-align: top;
+  }
+
+  // Carbon moves the second column when the first has a td.
+  td:not(:first-child) {
+    padding-inline-start: $spacing-03;
+  }
+
+  tbody th {
+    background-color: theme.$layer-01;
+    color: theme.$text-primary;
+    font-weight: 600;
+    text-align: start;
+  }
+}
+
+.commands {
+  @include type.type-style("body-01");
+
+  display: grid;
+  gap: $spacing-05;
+
+  code {
+    font-family: monospace;
+    overflow-wrap: anywhere;
+  }
 }
 
 // Fill the column rather than stop at Carbon's fixed width.

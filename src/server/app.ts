@@ -1,6 +1,6 @@
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import type { ApiError, ApiErrorCode, SavedJourney, SavedLeg, StopsWithoutTrack } from '../core/api.ts';
+import type { ApiError, ApiErrorCode, Coverage, SavedJourney, SavedLeg, StopsWithoutTrack } from '../core/api.ts';
 import type { Leg, Mode } from '../core/journey.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
@@ -44,12 +44,13 @@ interface Services {
   /** How to find the line of a leg, for each type of transport. */
   paths: Record<Mode, PathFinder> & { rail: LazyRailPathFinder };
   trains: TrainSearch;
+  coverage: () => Promise<Coverage>;
 }
 
 class NoSuchTrainError extends Error {}
 
 /** The API described in docs/api.md. */
-export function createApp({ stations, journeys, paths, trains }: Services): Hono {
+export function createApp({ stations, journeys, paths, trains, coverage }: Services): Hono {
   const app = new Hono();
 
   // A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding).
@@ -69,6 +70,8 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   });
 
   app.get('/api/trains', async (c) => c.json(await trains.search(parseTrainQuery(c.req.query()))));
+
+  app.get('/api/coverage', async (c) => c.json(await coverage()));
 
   // Apart from the search, which must not wait for the rail network.
   app.get('/api/trains/stops-without-track', async (c) => {

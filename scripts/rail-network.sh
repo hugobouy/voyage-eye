@@ -6,7 +6,8 @@
 # large original is deleted. Regions already there are not downloaded again: delete one to get a newer copy.
 set -eu
 
-# Paths on https://download.geofabrik.de/europe. To cover another region, add a line and run the script again.
+# Paths on https://download.geofabrik.de/europe. To cover another region, add a line here and in
+# src/modes/rail/regions.ts, and run the script again.
 regions='
 france
 great-britain

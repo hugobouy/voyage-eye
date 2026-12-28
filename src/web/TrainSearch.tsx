@@ -1,6 +1,7 @@
 import { Button, Form, InlineLoading, InlineNotification, Stack, TextInput } from '@carbon/react';
 import { type FormEvent, useState } from 'react';
 import type { FailureCode, SaveTarget } from './api.ts';
+import { CoverageLink } from './CoverageView.tsx';
 import {
   emptyTrainForm,
   type FormErrors,
@@ -81,6 +82,9 @@ export function TrainSearch({ id, target, saveLock, deletedIds, onSaved, onEnter
             />
           ))}
           <Button type="submit">Find trains</Button>
+          <p className="helper-text">
+            Which countries and dates? <CoverageLink size="sm" />
+          </p>
         </Stack>
       </Form>
       {state.status === 'searching' && <InlineLoading description="Reading the timetables…" />}

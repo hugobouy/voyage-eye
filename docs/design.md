@@ -32,7 +32,7 @@ guidelines, and its default look is exactly the one associated with generated ap
 
 Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private).
 
-- **Top bar** on every page: logo, "What is covered" (not built yet), "Settings".
+- **Top bar** on every page: logo, "What is covered", "Settings".
 - **Settings:** light, dark or the same as the system, the way to write dates, kilometres or miles. Each applies at once, in the whole app,
   in the video and in its credits. They are kept in the browser.
 - **Journeys** is the first page. Each has a sketch of its route in the colours of its look, then its name, train, date and distance.
@@ -41,7 +41,8 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
 - **Map look:** a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
 - **Video:** choices in the column. Position, export and credits below the preview.
 - **What is covered:** a table of countries, with the timetables that can be searched and whether routes follow the rails. It also says
-  from which days this computer has copies of each timetable, because a new user has none of ours.
+  from which days this computer has copies of each timetable, because a new user has none of ours, and gives the commands to get them. It is
+  a page of its own (`#coverage`), also linked from the search. The page it was opened from stays as it was.
 - On a narrow window, the column comes above the map.
 
 Not drawn in the mockup, but kept: deleting a journey, moving and removing legs, the list of via points, and all loading and error

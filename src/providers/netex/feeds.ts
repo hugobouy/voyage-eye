@@ -15,6 +15,9 @@ export interface Feed {
   name: string;
   /** Its parts are also in docs/credits.md, the page for viewers. */
   credit: string;
+  /** See `TimetableSource`. Checked in copies of February to December 2026, see docs/data-sources.md. */
+  domesticIn: string[];
+  internationalIn: string[];
   operator: string;
   timeZone: string;
   describeStop(code: string, name: string): { name: string; uic?: string };
@@ -45,6 +48,9 @@ export const FEEDS: Feed[] = [
     name: 'Trenitalia',
     credit:
       'Trenitalia, from the Italian National Access Point (CCISS), https://www.cciss.it/nap/mmtis/public/en/catalog/Dataset/1077621',
+    // Its trains between Paris, Lyon and Marseille too.
+    domesticIn: ['IT', 'FR'],
+    internationalIn: ['AT', 'CH', 'DE'],
     operator: 'Trenitalia',
     timeZone: 'Europe/Rome',
     describeStop: (code, name) => ({
@@ -62,6 +68,8 @@ export const FEEDS: Feed[] = [
     name: 'Italo',
     credit:
       'Italo, from the Italian National Access Point (CCISS), https://www.cciss.it/nap/mmtis/public/en/catalog/Asset/1814124',
+    domesticIn: ['IT'],
+    internationalIn: [],
     operator: 'Italo',
     timeZone: 'Europe/Rome',
     describeStop: (_, name) => ({ name }),

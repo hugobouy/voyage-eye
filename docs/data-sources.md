@@ -27,6 +27,22 @@ To add a country: find its NAP, take GTFS if it exists, otherwise NeTEx.
 | Italy | [Trenord](https://www.dati.lombardia.it/) | GTFS | CC BY 4.0 | Regional trains in Lombardy |
 | Great Britain | [Network Rail open data](https://www.networkrail.co.uk/who-we-are/transparency-and-ethics/transparency/open-data-feeds/network-rail-infrastructure-limited-data-feeds-licence/) | CIF or JSON schedule | Open Government Licence | Commercial use allowed. Get it from the Rail Data Marketplace, see below. Not opened yet |
 
+**Countries of each timetable** (checked 2026-12-28, by reading the copies for 11 February, 10 June, 16 September and 29 December 2026).
+Shown by the app in "What is covered".
+
+| Timetable | Trains inside | International trains also stop in |
+|---|---|---|
+| SNCF | France | Belgium, Germany, Italy, Luxembourg, Spain, Switzerland |
+| Trenitalia France | France | Italy |
+| Eurostar | – | Belgium, France, Germany, Great Britain, Netherlands |
+| Renfe | Spain | France, Portugal |
+| Renfe international | Spain (two AVE, Madrid – Barcelona) | France |
+| Trenitalia | Italy, and France between Paris, Lyon and Marseille | Austria, Germany, Switzerland |
+| Italo | Italy | – |
+
+A few trains stay inside a country of the last column, and the app leaves them out of this list, but not of the search: SNCF Kehl – Offenburg
+and Luxembourg – Rodange, Trenitalia Lugano – Zürich and Brig – Basel, Trenitalia France Oulx – Milan.
+
 ### Italy, open points
 
 - **Coverage: settled.** The official file of 18 December has 774 Frecciarossa, 32 Frecciabianca
