@@ -12,12 +12,14 @@ import {
   parseNewLeg,
   parseNewLegOrder,
   parseNewTrainLeg,
+  parseSort,
   parseTrainQuery,
   toLeg,
 } from './new-journey.ts';
 import { type StationDirectory, StationsUnavailableError } from './station-directory.ts';
 import type { TrainSearch } from './train-search.ts';
 import { parseNewViaPoints } from './via-points.ts';
+import { parseVideoOptions } from './video-options.ts';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const STATUS = {
@@ -78,7 +80,7 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     return c.json<StopsWithoutTrack>({ stationIds });
   });
 
-  app.get('/api/journeys', (c) => c.json({ journeys: journeys.list() }));
+  app.get('/api/journeys', (c) => c.json({ journeys: journeys.list(parseSort(c.req.query('sort'))) }));
 
   const limit = bodyLimit({
     maxSize: MAX_BODY_BYTES,
@@ -106,6 +108,13 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
   app.get('/api/journeys/:id', (c) => {
     const journey = journeys.get(c.req.param('id'));
     return journey ? c.json(journey) : noSuchJourney(c);
+  });
+
+  app.put('/api/journeys/:id/video', limit, async (c) => {
+    const { id } = c.req.param();
+    if (!journeys.get(id)) return noSuchJourney(c);
+    const saved = journeys.setVideo(id, parseVideoOptions(await readJson(c)));
+    return saved ? c.json(saved) : noSuchJourney(c);
   });
 
   const findLeg = (id: string, legId: string) => journeys.get(id)?.legs.find((leg) => leg.id === legId);

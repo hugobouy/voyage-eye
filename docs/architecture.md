@@ -43,6 +43,10 @@ shows all of them on one map. A video needs the path of every leg.
 `web/leg-routes.ts` keeps the path of each leg while the page is open, and asks again only for the leg that changed. It also saves
 the via points: one request at a time for each leg, ignoring answers for a leg that was changed or removed meanwhile.
 
+The options of the video are saved with the journey (`web/use-video-options.ts`): half a second after the last change, one request at a
+time, and at once when the user leaves the page. The server keeps them when the legs change, and forgets a name of the title when that end
+of the journey gets another station. It does not know the looks and colours, which belong to `scene`.
+
 The page warns, without refusing, when a leg starts more than 20 km from the end of the one before, or is dated before it
 (`web/leg-text.ts`). Changing trains across a city or walking to a port is less than that: Caen station is 14 km from its port.
 
@@ -191,14 +195,14 @@ The [4K export test](../experiments/export-4k/README.md) proved these steps and 
 
 ## Saved journeys
 
-`src/server/journey-store.ts` keeps them in `voyage-eye.sqlite`, in the data folder: one row per journey, with its legs as
-JSON. The date of the first leg has its own column, to sort the list. Each change of the legs is read and written in one
-transaction. The file says which version wrote it (`user_version`):
+`src/server/journey-store.ts` keeps them in `voyage-eye.sqlite`, in the data folder: one row per journey, with its legs and
+the options of its video as JSON. The date of the first leg has its own column, to sort the list. The order of the rows says which one was
+added last. Each change is read and written in one transaction. The file says which version wrote it (`user_version`):
 
 | Version | Content |
 |---|---|
 | 1 | Journeys without legs |
-| 2 | Journeys with legs |
+| 2 | Journeys with legs. Since phase 4 they can also have options for the video. A version from before opens the file, but loses the options of a journey when it changes its legs |
 
 The server opens the file only once it has its port. If the port is used, by another copy of the app for example, it stops
 with a message and changes nothing.

@@ -1,9 +1,19 @@
 import { TrashCan } from '@carbon/icons-react';
-import { Button, ContainedList, ContainedListItem, InlineNotification, SkeletonText, Stack } from '@carbon/react';
+import {
+  Button,
+  ContainedList,
+  ContainedListItem,
+  InlineNotification,
+  RadioButton,
+  RadioButtonGroup,
+  SkeletonText,
+  Stack,
+} from '@carbon/react';
 import { useState } from 'react';
-import type { SavedJourney, SavedLeg } from '../core/api.ts';
+import type { JourneySort, SavedJourney, SavedLeg } from '../core/api.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
+import { useJourneySort } from './journey-sort.ts';
 import {
   describeDates,
   describeLegs,
@@ -28,10 +38,12 @@ interface Props {
 }
 
 export function JourneyList({ state, onRetry, onDeleted }: Props) {
+  const [sort, setSort] = useJourneySort();
   const [toDelete, setToDelete] = useState<SavedJourney | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const focusAfterRender = useFocusAfterRender();
   const journeys = state.status === 'ready' ? state.journeys : [];
+  const failureCode = state.status === 'loading' ? undefined : state.code;
 
   function cancelDelete(journey: SavedJourney) {
     setToDelete(null);
@@ -54,15 +66,15 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
           Your journeys
         </h2>
         {state.status === 'loading' && <SkeletonText paragraph lineCount={4} />}
-        {state.status === 'failed' && (
+        {failureCode && (
           <>
             <InlineNotification
               className="notification"
               kind="error"
               role="alert"
-              title="Journeys not loaded"
+              title={state.status === 'ready' ? 'List not up to date' : 'Journeys not loaded'}
               subtitle={
-                state.code === 'unreachable'
+                failureCode === 'unreachable'
                   ? 'Cannot reach the local server. Check that Voyage Eye is still running.'
                   : 'Something went wrong in the local server. Its log has the details.'
               }
@@ -81,8 +93,19 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
             </Button>
           </>
         )}
-        {state.status === 'ready' && journeys.length === 0 && (
+        {state.status === 'ready' && !failureCode && journeys.length === 0 && (
           <p>No journeys yet. The ones you save will be listed here.</p>
+        )}
+        {journeys.length > 1 && (
+          <RadioButtonGroup
+            legendText="Sort by"
+            name="journey-sort"
+            valueSelected={sort}
+            onChange={(value) => setSort(value as JourneySort)}
+          >
+            <RadioButton id="journey-sort-date" value="date" labelText="Date of travel" />
+            <RadioButton id="journey-sort-added" value="added" labelText="Recently added" />
+          </RadioButtonGroup>
         )}
         {journeys.length > 0 && (
           <ContainedList aria-labelledby={HEADING_ID}>

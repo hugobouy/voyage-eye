@@ -8,11 +8,12 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `GET /api/stations?q=mars&mode=rail` | `{ "stations": Station[] }`: at most 20, best match first. Empty when `q` has fewer than 2 letters. With `mode=ferry`, ports come first, then stations. Without `mode`, as for a train |
 | `GET /api/trains?date=2026-12-17&from=<station id>&to=<station id>` | `TrainSearchResult`: direct trains by time of departure, and every timetable we know. One without `snapshotDate` does not cover the date |
 | `GET /api/trains/stops-without-track?date=…&from=…&to=…` | `{ "stationIds": string[] }`: the stops of the trains of the same search that have no railway in our data within 500 m. A train with one of them has no route |
-| `GET /api/journeys` | `{ "journeys": SavedJourney[] }`, latest date of the first leg first |
+| `GET /api/journeys?sort=added` | `{ "journeys": SavedJourney[] }`, the last one added first. With `sort=date` or without `sort`: latest date of the first leg first |
 | `POST /api/journeys` with `NewLeg` | `201` and the `SavedJourney`, with one leg |
 | `POST /api/journeys/from-train` with `NewTrainLeg` | `201` and the `SavedJourney`, with one leg. Repeats the search. `404` when it no longer finds the train |
 | `GET /api/journeys/:id` | The `SavedJourney` |
 | `DELETE /api/journeys/:id` | `204` |
+| `PUT /api/journeys/:id/video` with `VideoOptions` | The `SavedJourney`. Replaces all options of the video |
 | `POST /api/journeys/:id/legs` with `NewLeg` | `201` and the `SavedJourney`, with one more leg at the end |
 | `POST /api/journeys/:id/legs/from-train` with `NewTrainLeg` | The same, with a train. Repeats the search, like the request above |
 | `PUT /api/journeys/:id/legs/order` with `NewLegOrder` | The `SavedJourney`. `legIds` has the id of each leg exactly once, in the new order |
@@ -24,6 +25,22 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 
 A `SavedJourney` is an `id` and its `legs`, in travel order, never empty. Each leg has its own `id`, which never changes, its own
 stops, provenance and via points, and so its own path. A journey is created with one leg, and has at most 20.
+
+`video` has what the user chose for the video (`VideoOptions` in `src/core/video.ts`). Each option is optional, and so is `video`: what is
+missing has its default value. An unknown option is refused.
+
+| Option | Value |
+|---|---|
+| `from`, `to` | `{ "name", "stationId" }`: a name for the title, of 1 to 60 characters, and the station it was written for |
+| `look`, `routeColour` | An id: at most 40 small letters, digits and hyphens. The server does not know which ones exist, and the page uses the default for one it does not know |
+| `length` | `short`, `normal` or `long` |
+| `hiddenTexts` | A list of `date`, `train`, `distance`, `made-with` |
+| `size` | `3840x2160`, `2560x1440` or `1920x1080` |
+| `fps` | `60` or `30` |
+
+The options stay when the legs change. Only a name is removed, as soon as the journey starts (`from`) or ends (`to`) at another station than
+its `stationId`. A name sent for another station is not saved either: the page may show the journey as it was before.
+A page left open in another tab replaces all options with its own when something is changed on it.
 
 A leg that is replaced keeps its via points if its type of transport and its stations are the same, in the same order.
 Otherwise they are removed: the page says so before saving.

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { LOOKS, type Look } from './looks.ts';
+import { DEFAULT_LOOK, LOOKS, type Look, lookFor } from './looks.ts';
 
 /** From 1 to 21, as WCAG defines it. */
 function contrast(a: string, b: string): number {
@@ -27,4 +27,9 @@ it.each(Object.values<Look>(LOOKS))('$label: texts can be read on land and water
 it.each(Object.values<Look>(LOOKS))('$label: the icon stands out on its dot, and the dot on the map', (look) => {
   expect(contrast(look.stop, look.route)).toBeGreaterThan(4.5);
   for (const ground of [look.land, look.water]) expect(contrast(look.route, ground)).toBeGreaterThan(3);
+});
+
+it('uses the default look for a journey without one, or with one that no longer exists', () => {
+  expect(lookFor('night')).toBe('night');
+  for (const id of [undefined, 'gone', 'constructor']) expect(lookFor(id)).toBe(DEFAULT_LOOK);
 });

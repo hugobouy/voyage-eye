@@ -1,14 +1,28 @@
+import type { StationRef } from '../core/journey.ts';
+import { MAX_VIDEO_NAME, type VideoName } from '../core/video.ts';
 import { FPS, type VideoProject } from '../scene/project.ts';
 
 // The texts of the video view, and the name of the exported file.
-
-const MAX_NAME = 60;
 
 /** What is wrong with a name for the title, if anything. */
 export function nameError(name: string): string | undefined {
   const length = name.trim().length;
   if (length === 0) return 'Enter a name.';
-  return length > MAX_NAME ? `Use ${MAX_NAME} characters at most.` : undefined;
+  return length > MAX_VIDEO_NAME ? `Use ${MAX_VIDEO_NAME} characters at most.` : undefined;
+}
+
+/**
+ * The name to save for what is typed. None for the name of the station itself. An empty field means the same: it is how
+ * to get that name back. A text that is too long changes nothing.
+ */
+export function changedName(
+  text: string,
+  station: StationRef | undefined,
+  saved: VideoName | undefined,
+): VideoName | undefined {
+  const name = text.trim();
+  if (name.length > MAX_VIDEO_NAME) return saved;
+  return station && name && name !== station.name ? { name, stationId: station.id } : undefined;
 }
 
 /** The time reached once this frame has been shown: "0:08" for the last frame of an 8-second clip. */

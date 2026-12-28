@@ -234,6 +234,82 @@ test('says so when a leg is added although "Cancel" was pressed', async ({ page 
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
+test('names, look and sorting come back, also when the page is left at once', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 5');
+  // Added later, but dated before.
+  const older = { ...busFrom('trainline:1', 'trainline:2'), serviceName: 'Bus 4', serviceDate: '2026-12-01' };
+  await page.request.post(`${app.url}api/journeys`, { data: older });
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  const from = page.getByRole('textbox', { name: 'From' });
+  const night = page.getByRole('radio', { name: 'Night' });
+  const names = page.getByRole('heading', { level: 3, name: /^Bus [45]$/ });
+
+  await test.step('after loading the page again, right after a change', async () => {
+    await expect(from).toHaveValue('Lille Flandres');
+    await from.fill('Lille');
+    await page.reload();
+    await expect(from).toHaveValue('Lille');
+    await expect(night).not.toBeChecked();
+  });
+
+  await test.step('after going back to the route', async () => {
+    await page.getByText('Night', { exact: true }).click();
+    await page.getByRole('button', { name: 'Back to route' }).click();
+    await page.getByRole('button', { name: 'Create video' }).click();
+    await expect(night).toBeChecked();
+    await expect(from).toHaveValue('Lille');
+  });
+
+  await test.step('also when the last save is slow', async () => {
+    await page.route('**/video', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await from.fill('Lille centre');
+    await page.getByRole('button', { name: 'Back to route' }).click();
+    await page.getByRole('button', { name: 'Create video' }).click();
+    await expect(from).toHaveValue('Lille centre');
+    await page.unroute('**/video');
+  });
+
+  await test.step('and nothing is lost when the server does not answer', async () => {
+    await page.route('**/video', (route) => route.fulfill({ status: 500, body: '' }));
+    await page.getByRole('textbox', { name: 'To', exact: true }).fill('Lens-Liévin');
+    await expect(page.getByText('Choices not saved', { exact: true })).toBeVisible();
+    await page.unroute('**/video');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(async () => (await readJourney(page, journey.id)).video?.to?.name).toBe('Lens-Liévin');
+    await expect(page.getByText('Choices not saved', { exact: true })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Choices' })).toBeFocused();
+    await expect(page.getByText('Choices saved.')).toBeAttached();
+  });
+
+  await test.step('the list stays sorted as chosen', async () => {
+    await page.goto(app.url);
+    await expect(names).toHaveText(['Bus 5', 'Bus 4']);
+    await page.getByText('Recently added', { exact: true }).click();
+    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Recently added' })).toBeChecked();
+    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+  });
+
+  await test.step('and stays when it cannot be sorted again', async () => {
+    await page.route('**/api/journeys?*', (route) => route.fulfill({ status: 500, body: '' }));
+    const byDate = page.getByRole('radio', { name: 'Date of travel' });
+    await page.getByRole('radio', { name: 'Recently added' }).press('ArrowLeft');
+    await expect(page.getByText('List not up to date', { exact: true })).toBeVisible();
+    await expect(byDate).toBeFocused();
+    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+    await page.unroute('**/api/journeys?*');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(names).toHaveText(['Bus 5', 'Bus 4']);
+    await expect(page.getByRole('heading', { name: 'Your journeys' })).toBeFocused();
+  });
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
+
 /** By bus from Lille to Lens, once for each name. */
 async function createJourney(page: Page, ...names: string[]): Promise<SavedJourney> {
   const [first, ...others] = names.map((serviceName) => ({ ...busFrom('trainline:1', 'trainline:2'), serviceName }));

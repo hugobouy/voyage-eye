@@ -5,8 +5,8 @@ import type { FailureCode } from './api.ts';
 // What the route view says about a route, its via points and what went wrong.
 
 export interface RouteFailure {
-  /** What did not work: saving the via points, or finding the line through them. */
-  step: 'save' | 'find';
+  /** What did not work: saving the via points or the options of the video, or finding the line. */
+  step: 'save' | 'save-video' | 'find';
   code: FailureCode;
   /** Only with "path-not-found". */
   failure?: PathFailure | undefined;
@@ -50,12 +50,13 @@ export function describeViaPoint(calls: Call[], { afterCall }: ViaPoint, index: 
 
 export function failureTitle({ step, code }: RouteFailure): string {
   if (step === 'save') return 'Via points not saved';
+  if (step === 'save-video') return 'Choices not saved';
   return code === 'rail-network-unavailable' ? 'Rail network not available' : 'Route not found';
 }
 
 export function failureMessage({ step, code, failure }: RouteFailure, calls: Call[]): string {
   if (failure) return describePathFailure(failure, calls);
-  const next = step === 'save' ? 'Your last changes are only on this page.' : '';
+  const next = step === 'find' ? '' : 'Your last changes are only on this page.';
   return `${causeOf(code)} ${next}`.trim();
 }
 
