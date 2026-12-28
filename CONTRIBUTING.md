@@ -69,7 +69,8 @@ that the look chosen on the map is that of the video, and leaves the via points,
 page of a journey: its tabs follow the keyboard and the address and keep what they show, the video follows a leg that changes, an export goes
 on in the other tab and leaving asks first, also when the export ends before the answer. One checks that the names, the look and the sorting
 come back after the page is loaded again, and two that the list gives the distance of a route that was found, also after leaving its page.
-Three are about the first page: the panel to add a journey keeps what was typed, its fields and lists stay in sight in a low window, and
+One checks at three sizes that the page of a journey never scrolls, that only its column does, and that the map or the preview stays in sight.
+Four are about the first page: it comes back where it was scrolled to, the panel to add a journey keeps what was typed, its fields and lists stay in sight in a low window, and
 deleting journeys moves the focus to the next one.
 Three are about the settings: they come back too, a file being exported keeps its own, and the app works when the browser blocks
 storage. One chooses the size and speed of the file and saves a still image. One opens "What is covered" from the search and comes back to

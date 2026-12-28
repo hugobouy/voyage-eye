@@ -25,7 +25,7 @@ setWorkerUrl(workerUrl);
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 /** Pixels at each side, for what floats over the map, and for the names on the right of the stations. */
 const ROOM = { top: 88, right: 200, bottom: 96, left: 72 };
-const SMALL_ROOM = { top: 56, right: 64, bottom: 56, left: 40 };
+const SMALL_ROOM = { top: 56, right: 72, bottom: 88, left: 40 };
 /** A map with less than this in one direction is small. */
 const SMALL = 480;
 

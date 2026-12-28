@@ -85,9 +85,10 @@ Sentence case everywhere, never capitals only. Figures that change, such as a ti
 
 ## Shape
 
-- Corners: 8 px for buttons and fields, 10 px for maps, previews and panels over a map.
-- Controls are 44 px high. Smaller ones only inside a row, 36 px at least.
-- A shadow only on what floats over a map.
+- Corners: 8 px for buttons and fields, 10 px for cards, previews and panels over a map. The map of a journey has none: it reaches the edges.
+- Controls are 44 px high. Smaller ones only inside a row or a card, 36 px at least.
+- Choices among a few options are one soft bar, with the chosen one as a raised tile. Our own ones are described in [design.md](design.md#controls).
+- A shadow only on what floats over a map, and a small one under the raised tile of a bar.
 
 ## Words
 

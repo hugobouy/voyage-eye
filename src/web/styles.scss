@@ -56,6 +56,14 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 
 .page {
   padding-block-end: $spacing-07;
+
+  // Carbon adds half a gutter. Together they are the space at the sides of the top bar.
+  > div > .cds--css-grid,
+  > section > .cds--css-grid {
+    @include breakpoint.breakpoint("md") {
+      padding-inline: $spacing-03;
+    }
+  }
 }
 
 // The page of a journey never scrolls itself: only what is in it does. Not in a window so low that nothing would fit.
@@ -310,6 +318,9 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 
 .route-map {
   position: absolute;
+  // What floats on the map stays below the dialogs.
+  isolation: isolate;
+  container-type: size;
   inset: 0;
   // Until the map is drawn, the message about it is on this.
   background-color: theme.$layer-01;
@@ -404,7 +415,8 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   position: absolute;
   z-index: 4;
   display: flex;
-  align-items: flex-end;
+  // From the bottom up: the panel is beside its button, or above it on a small map.
+  align-items: flex-start;
   flex-wrap: wrap-reverse;
   gap: $spacing-04;
   inset-block-end: 2.5rem;
@@ -548,9 +560,13 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   flex: 0 0 8rem;
 }
 
-// Only there once it says something.
-.video-output__copied:empty {
-  position: absolute;
+.video-output__copied {
+  flex: 1 1 8rem;
+  align-self: center;
+
+  &:empty {
+    position: absolute;
+  }
 }
 
 // On one line, as high as the help that it replaces.
@@ -612,23 +628,27 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 
 .route-parts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--column-space) + $spacing-02);
-  margin-block-end: $spacing-04;
+  margin-block-end: $spacing-03;
 }
 
 .leg-list {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--column-space);
 }
 
 .leg-cards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: $spacing-04;
 }
 
 .leg-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   border: 1px solid theme.$border-subtle-00;
   border-radius: brand.$corner-large;
   gap: $spacing-02;
@@ -700,6 +720,8 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 
   li:not(:last-child)::after {
     block-size: 100%;
+    // Otherwise it has the colour of the page when the browser imposes its colours.
+    forced-color-adjust: none;
     inline-size: 3px;
     inset-block-start: 50%;
     inset-inline-start: 6px;
@@ -732,6 +754,8 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
     }
 
     .cds--btn {
+      // This row is as high as the others, or the line would not end in the middle of the next one.
+      margin-block: -5px;
       margin-inline-start: -$spacing-04;
       padding-inline: $spacing-04;
     }
@@ -881,9 +905,6 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 // The map or the preview: it stays in sight while the column scrolls.
 .journey-page__main {
   position: absolute;
-  // What floats on the map stays below the dialogs.
-  isolation: isolate;
-  container-type: size;
   inset: 0 0 0 var(--side);
 
   @media #{$above} {
@@ -929,6 +950,16 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   justify-items: start;
   gap: $spacing-05;
   padding: $spacing-06;
+
+  .video-stage & {
+    padding: 0;
+  }
+}
+
+.leg-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $spacing-05;
 }
 
 .video-choices {
@@ -1009,6 +1040,7 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 // Fill the column rather than stop at Carbon's fixed width.
 .notification {
   max-inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .station-row {

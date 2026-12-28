@@ -32,7 +32,9 @@ guidelines, and its default look is exactly the one associated with generated ap
 
 Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private).
 
-- **Top bar** on every page: logo, "What is covered", "Settings".
+- **Nothing scrolls that does not have to.** The page of a journey is exactly as high as the window. The map or the preview is always in
+  sight, and only the column beside it scrolls, when it is too long. The other pages scroll below the top bar. There is no footer.
+- **Top bar** on every page, always in sight: logo, "What is covered", "Settings".
 - **Settings:** light, dark or the same as the system, the way to write dates, kilometres or miles. Each applies at once, in the whole app,
   in the video and in its credits. They are kept in the browser.
 - **Journeys** is the first page: a tile for each, two or more in a row while each has 340 px. It has a sketch of the route in the colours of
@@ -41,24 +43,50 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
   is said on the page of the journey. Sorted by date of travel or recently added.
 - **"Add a journey"** opens the forms in a panel at the side, as wide as the window on a phone. A saved journey opens at once. Closing the panel
   keeps what was typed. It cannot be closed while a journey is being saved, so that a failure is always seen.
-- **One page for a journey:** a column of 416 px on the left with two tabs, Route and Video. The map or the preview fills the rest and stays in
-  view while the column scrolls with the page. The top bar stays too. Each tab has its address and stays as the user left it,
-  except that the preview goes back to its end after a change of the route.
-- **Route:** the legs, "Make the video", the route of the selected leg and its via points. The form of a leg takes the place of the list. The map
-  stays, but via points wait until the form is closed, because the form counts them.
+- **One page for a journey:** a column of 360 px on the left, with the name, the date, the distance and two tabs, Route and Video. The map or
+  the preview fills the rest, to the edges of the window. Each tab has its address and stays as the user left it, except that the
+  preview goes back to its end after a change of the route.
+- **Route:** a card for each leg, with its stops on a line in the colour of the route, where its data comes from and its distance. With more than
+  four stops, those in the middle are folded ("7 more stops"). With several legs, only the selected card shows all this. Below: "Add a leg", then how to
+  correct the line, or the list of via points. "Make the video" stays at the bottom of the column. The form of a leg takes the place of
+  all this. The map stays, but via points wait until the form is closed, because the form counts them.
+- **On the map:** the help and "Add at the map centre" in one row at the top, the buttons to zoom, "Map look" and the credit. The view of a route leaves
+  room for them. On a small map the help is only in the column, and for screen readers.
 - **Map look:** a button on the map opens the five looks, as small maps. It is the same choice as on the tab Video, and is saved with the journey. If it
-  cannot be saved, both tabs say so.
-- **Video:** choices in the column. Position, export, still image and credits below the preview, which scroll with it on their own.
+  cannot be saved, a message above both tabs says so.
+- **Video:** the names, the five looks in one row, the colours, the length and the texts in the column. Beside it, the preview has the
+  height that is left, at 16:9. Below it one row to play, then one row for all that leaves the app: size, speed, "Export video",
+  "Save a still image", "Copy credits" and "See credits", which opens the full and the short ones.
+- **The progress of an export** takes the place of the line of help below this row, and "Cancel" that of "Export video". Messages come below. The preview
+  gets a little smaller for them, and never leaves the window.
 - **An export goes on** while the user looks at the tab Route, which shows its progress. Until the file is saved nothing can be changed on either
   tab, because the page and its credits must match the file. Leaving the journey asks first, since it stops the export. "What is covered"
   does not leave it.
-- **What is covered:** a table of countries, with the timetables that can be searched and whether routes follow the rails. It also says
+- **What is covered:** at its end it has the credits of the data (stations, railways, map). It starts with a table of countries, with the timetables that can be searched and whether routes follow the rails. It also says
   from which days this computer has copies of each timetable, because a new user has none of ours, and gives the commands to get them. It is
   a page of its own (`#coverage`), also linked from the search. The page it was opened from stays as it was.
-- In a window narrower than 960 px, the column comes above the map. "Show on the map" then scrolls to it.
+- **In a window narrower than 960 px,** the map or the preview is at the top, with 40 % of the height, and everything else scrolls below it. A phone
+  held sideways has the column beside the map, as a large window.
+- **What must fit** (checked on 2026-12-28 with one leg of four stops and a name on two lines): every control of both tabs, without scrolling, from
+  1280 x 720. In windows less than 760 px high the parts of the column are closer to each other for that. A browser test checks it.
 
-Not drawn in the mockup, but kept: deleting a journey, moving and removing legs, the list of via points, and all loading and error
-states.
+Not drawn in the mockup, but kept: deleting a journey, moving and removing legs, the list of via points, the credits, and all loading and
+error states.
+
+### Controls
+
+Carbon is used for buttons, fields, the search of stations, dialogs, the slider and messages. Its lists of radio buttons took too much height, so
+three kinds of choices are ours, in `src/web/Choice.tsx`. They are the browser's own radio buttons, drawn differently: the arrow keys, the names and
+the announcements are the usual ones.
+
+| Kind | For | The chosen one |
+|---|---|---|
+| Segments | Length. The tabs of Carbon look the same | A raised tile with a border, bold text |
+| Pictures | The look of the map | A thick frame, bold name |
+| Swatches | The colour of the route | A thick ring, and its name beside the title |
+
+- Use segments for two to four short options, and a select where there is less room or the options are long.
+- Each option is at least 36 px high. Focus is a line outside what shows the choice. With the colours imposed by the system, borders still show both.
 
 ### Map of a journey
 
@@ -81,12 +109,13 @@ alone, and every line has an edge in the colour of the stops:
   on it. Atlas has them on this map only. The woods and rivers of Countryside are a little paler too. Nothing else in the ground differs.
 - A test checks each look with each colour of the route: names have a contrast of 4.5 with their edge, lines and railways 3 with the
   ground. Looked at on 2026-12-28 at zooms 6, 9 and 13, over a city, a coast and mountains.
-- **"Map look"** opens the five looks as small maps, in the colours of the present one. Changing the look changes only colours: the view, the
+- **"Map look"** opens the five looks as small maps. Changing the look changes only colours: the view, the
   lines and a via point being moved stay. A click on the map closes the choice, without adding a via point. The button is disabled during an export.
-- Buttons (36 px), focus and the credit of the map have the colours of the look too, whatever the theme of the page.
+- Via points and the focus of the map have the colours of the look. What floats over it (buttons, help, choice of the look, credit) has those of the
+  page, light or dark, with a shadow.
 - Each leg is solid or dashed as in the video. No line joins two legs, because we do not know how the traveller got across.
 - The map opens on the whole journey. "Show on the map" moves it to a leg. Otherwise it stays where the user moved it.
-- A leg without a route says so in the list, and again below "Make the video" and on the tab Video, which need all of them.
+- A leg without a route says so in its card, and again above "Make the video" when there are several, and on the tab Video, which need all of them.
 
 ## The video: its own identity
 

@@ -48,6 +48,10 @@ The page of a journey is `web/JourneyPage.tsx`. `web/JourneyTabs.tsx` holds what
 export. A tab is made when it is first opened, and then only hidden. So the map keeps its view, and an export goes on. A hidden
 preview does not play, and loads its new scene only when it is seen again. The address says which tab is open (`web/use-open-journey.ts`).
 
+Everything on this page is inside its column, which is the only thing that scrolls. The map or the preview is a part of its tab, but placed on
+the page and not in the column, so it stays in sight (`.journey-page` in `web/styles.scss`). The other pages scroll as a whole, and
+`web/use-page-scroll.ts` brings the list of journeys back to where it was.
+
 During an export, the tab of the route is disabled as a whole. A change that still arrives, such as a leg saved just before, waits
 on the tab of the video until the export has ended (`web/use-held.ts`). `web/use-leave-guard.ts` keeps the journey on the page until the user agrees to
 stop the export: the address has changed by then, and "Stay" puts it back.

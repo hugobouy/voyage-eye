@@ -1016,11 +1016,11 @@ test('the list of journeys comes back where it was left', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 500 });
   await page.reload();
   const last = page.getByRole('link', { name: /Bus \d/ }).last();
-  await last.scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // It scrolls to the link, which a click of the test could do too, after the position was read.
+  await last.focus();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   const position = await page.evaluate(() => window.scrollY);
-  await last.click();
+  await last.press('Enter');
   await page.getByRole('button', { name: 'Back to journeys' }).click();
   await expect(last).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(position);

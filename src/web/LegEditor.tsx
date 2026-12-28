@@ -23,7 +23,7 @@ export function LegEditor({ target, onSaved, onCancel }: Props) {
   useEffect(() => document.getElementById(HEADING_ID)?.focus(), []);
 
   return (
-    <section aria-labelledby={HEADING_ID}>
+    <section aria-labelledby={HEADING_ID} className="leg-editor">
       <Stack gap={5}>
         <div>
           <h3 id={HEADING_ID} className="journey-heading" tabIndex={-1}>

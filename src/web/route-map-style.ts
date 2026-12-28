@@ -57,7 +57,7 @@ export function routeMapStyle(style: StyleSpecification, look: RouteMapLook, dra
   };
 }
 
-/** For what is on the map without being drawn by it: via points, buttons and credit. Used in theme.scss. */
+/** For what is on the map without being drawn by it: via points, focus and messages. Also for the stops in the column. Used in theme.scss. */
 export const mapColours = (look: RouteMapLook) =>
   ({
     '--map-ground': look.stop,

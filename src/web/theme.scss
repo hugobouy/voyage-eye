@@ -334,6 +334,11 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
 .cds--checkbox-label {
   min-block-size: var(--cds-layout-size-height-sm);
   border-block: 7px solid transparent;
+
+  // Imposed colours would show it.
+  @media (forced-colors: active) {
+    border-color: Canvas;
+  }
 }
 
 .cds--checkbox-group .cds--form-item.cds--checkbox-wrapper {
@@ -391,6 +396,8 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
     margin: 0;
     min-block-size: 2.375rem;
 
+    // Also without the focus: imposed colours would show the transparent one of Carbon.
+    &,
     &:focus {
       outline: none;
     }
@@ -399,6 +406,10 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
     &:focus-visible {
       outline: 2px solid theme.$focus;
       outline-offset: -2px;
+    }
+
+    &:hover:not(.cds--tabs__nav-item--selected) {
+      border-block-end: 1px solid transparent;
     }
   }
 
@@ -409,6 +420,13 @@ $faint-edge: color-mix(in srgb, #{theme.$border-strong-01} 45%, transparent);
   // Room for a button to close a tab, which we never have.
   .cds--tabs__nav-item--close--hidden {
     display: none;
+  }
+
+  // Imposed colours would show the border of all tabs.
+  @media (forced-colors: active) {
+    .cds--tabs__nav-item.cds--tabs__nav-link:not(.cds--tabs__nav-item--selected) {
+      border-color: Canvas;
+    }
   }
 
   .cds--tabs__nav-item--selected.cds--tabs__nav-link {
