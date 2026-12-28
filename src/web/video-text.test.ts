@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Leg } from '../core/journey.ts';
-import { formatTime, nameError, progressText, videoFileName } from './video-text.ts';
+import { changedName, formatTime, nameError, progressText, videoFileName } from './video-text.ts';
 
 const leg: Leg = {
   mode: 'rail',
@@ -62,6 +62,21 @@ it('requires a name of 60 characters at most', () => {
   expect(nameError('   ')).toBe('Enter a name.');
   expect(nameError('x'.repeat(60))).toBeUndefined();
   expect(nameError('x'.repeat(61))).toBe('Use 60 characters at most.');
+});
+
+it('saves a name only when it is not that of the station, and passes over one that is too long', () => {
+  const station = {
+    id: 't:1',
+    name: 'Paris Nord',
+    position: [2.36, 48.88] as [number, number],
+    timeZone: 'Europe/Paris',
+  };
+  const saved = { name: 'Paris', stationId: 't:1' };
+  expect(changedName(' Paris ', station, undefined)).toEqual(saved);
+  expect(changedName('x'.repeat(60), station, saved)?.name).toHaveLength(60);
+  for (const text of ['', '  ', 'Paris Nord', ' Paris Nord '])
+    expect(changedName(text, station, saved)).toBeUndefined();
+  expect(changedName('x'.repeat(61), station, saved)).toBe(saved);
 });
 
 it('says what happens before the first frame and after the last', () => {

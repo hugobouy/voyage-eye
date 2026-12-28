@@ -13,16 +13,10 @@ export function createNewestSaver<T>(saved: T, { save, onSettled }: Options<T>) 
   /** What to save now. The newest value only becomes it after a pause. */
   let due = saved;
   let sending: T | undefined;
-  let isSaving = false;
+  let running: Promise<void> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Without waiting for the pause. Also used to try again. */
-  async function flush() {
-    clearTimeout(timer);
-    due = newest;
-    // The loop already running will send it.
-    if (isSaving) return;
-    isSaving = true;
+  async function saveAll() {
     while (due !== saved) {
       sending = due;
       try {
@@ -35,7 +29,16 @@ export function createNewestSaver<T>(saved: T, { save, onSettled }: Options<T>) 
         break;
       }
     }
-    isSaving = false;
+    running = undefined;
+  }
+
+  /** Without waiting for the pause. Also used to try again. Resolves once all is saved, or could not be. */
+  function flush(): Promise<void> {
+    clearTimeout(timer);
+    due = newest;
+    // One already running will send it.
+    if (!running && due !== saved) running = saveAll();
+    return running ?? Promise.resolve();
   }
 
   return {
@@ -47,7 +50,7 @@ export function createNewestSaver<T>(saved: T, { save, onSettled }: Options<T>) 
     flush,
     /** The page is about to be gone, and with it any request not sent yet: this one cannot wait for its turn. */
     flushAtOnce() {
-      const mustWait = isSaving && newest !== sending;
+      const mustWait = running && newest !== sending;
       flush();
       if (mustWait) save(newest).catch(() => {});
     },

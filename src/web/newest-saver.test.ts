@@ -97,3 +97,17 @@ it('sends what is left when the user leaves, in turn or at once, and nothing whe
   await answer(0);
   await answer(1);
 });
+
+it('lets the next page wait until the last value is saved, or could not be', async () => {
+  const { change, flush, answer } = setUp();
+  const onDone = vi.fn();
+  await flush();
+  change('a');
+  flush();
+  change('b');
+  flush().then(onDone);
+  await answer(0);
+  expect(onDone).not.toHaveBeenCalled();
+  await answer(1, new Error('no answer'));
+  expect(onDone).toHaveBeenCalledTimes(1);
+});

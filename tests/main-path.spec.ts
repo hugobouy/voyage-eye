@@ -243,6 +243,7 @@ test('names, look and sorting come back, also when the page is left at once', as
   await page.goto(`${app.url}#journey/${journey.id}/video`);
   const from = page.getByRole('textbox', { name: 'From' });
   const night = page.getByRole('radio', { name: 'Night' });
+  const names = page.getByRole('heading', { level: 3, name: /^Bus [45]$/ });
 
   await test.step('after loading the page again, right after a change', async () => {
     await expect(from).toHaveValue('Lille Flandres');
@@ -260,6 +261,18 @@ test('names, look and sorting come back, also when the page is left at once', as
     await expect(from).toHaveValue('Lille');
   });
 
+  await test.step('also when the last save is slow', async () => {
+    await page.route('**/video', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await from.fill('Lille centre');
+    await page.getByRole('button', { name: 'Back to route' }).click();
+    await page.getByRole('button', { name: 'Create video' }).click();
+    await expect(from).toHaveValue('Lille centre');
+    await page.unroute('**/video');
+  });
+
   await test.step('and nothing is lost when the server does not answer', async () => {
     await page.route('**/video', (route) => route.fulfill({ status: 500, body: '' }));
     await page.getByRole('textbox', { name: 'To', exact: true }).fill('Lens-Liévin');
@@ -268,17 +281,31 @@ test('names, look and sorting come back, also when the page is left at once', as
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect.poll(async () => (await readJourney(page, journey.id)).video?.to?.name).toBe('Lens-Liévin');
     await expect(page.getByText('Choices not saved', { exact: true })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Choices' })).toBeFocused();
+    await expect(page.getByText('Choices saved.')).toBeAttached();
   });
 
   await test.step('the list stays sorted as chosen', async () => {
     await page.goto(app.url);
-    const names = page.getByRole('heading', { level: 3, name: /^Bus [45]$/ });
     await expect(names).toHaveText(['Bus 5', 'Bus 4']);
     await page.getByText('Recently added', { exact: true }).click();
     await expect(names).toHaveText(['Bus 4', 'Bus 5']);
     await page.reload();
     await expect(page.getByRole('radio', { name: 'Recently added' })).toBeChecked();
     await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+  });
+
+  await test.step('and stays when it cannot be sorted again', async () => {
+    await page.route('**/api/journeys?*', (route) => route.fulfill({ status: 500, body: '' }));
+    const byDate = page.getByRole('radio', { name: 'Date of travel' });
+    await page.getByRole('radio', { name: 'Recently added' }).press('ArrowLeft');
+    await expect(page.getByText('List not up to date', { exact: true })).toBeVisible();
+    await expect(byDate).toBeFocused();
+    await expect(names).toHaveText(['Bus 4', 'Bus 5']);
+    await page.unroute('**/api/journeys?*');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(names).toHaveText(['Bus 5', 'Bus 4']);
+    await expect(page.getByRole('heading', { name: 'Your journeys' })).toBeFocused();
   });
   expect(blocked, 'requests to the internet').toEqual([]);
 });

@@ -43,6 +43,7 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
   const [announcement, setAnnouncement] = useState('');
   const focusAfterRender = useFocusAfterRender();
   const journeys = state.status === 'ready' ? state.journeys : [];
+  const failureCode = state.status === 'loading' ? undefined : state.code;
 
   function cancelDelete(journey: SavedJourney) {
     setToDelete(null);
@@ -65,15 +66,15 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
           Your journeys
         </h2>
         {state.status === 'loading' && <SkeletonText paragraph lineCount={4} />}
-        {state.status === 'failed' && (
+        {failureCode && (
           <>
             <InlineNotification
               className="notification"
               kind="error"
               role="alert"
-              title="Journeys not loaded"
+              title={state.status === 'ready' ? 'List not up to date' : 'Journeys not loaded'}
               subtitle={
-                state.code === 'unreachable'
+                failureCode === 'unreachable'
                   ? 'Cannot reach the local server. Check that Voyage Eye is still running.'
                   : 'Something went wrong in the local server. Its log has the details.'
               }
@@ -92,7 +93,7 @@ export function JourneyList({ state, onRetry, onDeleted }: Props) {
             </Button>
           </>
         )}
-        {state.status === 'ready' && journeys.length === 0 && (
+        {state.status === 'ready' && !failureCode && journeys.length === 0 && (
           <p>No journeys yet. The ones you save will be listed here.</p>
         )}
         {journeys.length > 1 && (

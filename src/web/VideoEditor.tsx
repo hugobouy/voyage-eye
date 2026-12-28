@@ -9,8 +9,6 @@ import {
   TextInput,
 } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
-import type { StationRef } from '../core/journey.ts';
-import { MAX_VIDEO_NAME, type VideoName } from '../core/video.ts';
 import { LOOKS, lookFor } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import type { FailureCode } from './api.ts';
@@ -23,7 +21,7 @@ import { useSettled } from './use-settled.ts';
 import { useVideoExport } from './use-video-export.ts';
 import type { VideoOptionsState } from './use-video-options.ts';
 import { VideoPreview } from './VideoPreview.tsx';
-import { nameError } from './video-text.ts';
+import { changedName, nameError } from './video-text.ts';
 
 const FROM_ID = 'video-from';
 const TO_ID = 'video-to';
@@ -35,7 +33,7 @@ interface Props {
 }
 
 export function VideoEditor({ legs, videoOptions }: Props) {
-  const { options, change, failure, retry } = videoOptions;
+  const { options, change, saveState, retry } = videoOptions;
   const start = legs.at(0)?.leg.calls.at(0)?.station;
   const end = legs.at(-1)?.leg.calls.at(-1)?.station;
   // What is typed, also when it cannot be a name.
@@ -61,12 +59,12 @@ export function VideoEditor({ legs, videoOptions }: Props) {
 
   function changeFrom(text: string) {
     setFrom(text);
-    if (text.trim().length <= MAX_VIDEO_NAME) change({ from: changedName(text, start) });
+    change({ from: changedName(text, start, options.from) });
   }
 
   function changeTo(text: string) {
     setTo(text);
-    if (text.trim().length <= MAX_VIDEO_NAME) change({ to: changedName(text, end) });
+    change({ to: changedName(text, end, options.to) });
   }
 
   function saveAgain() {
@@ -91,9 +89,12 @@ export function VideoEditor({ legs, videoOptions }: Props) {
           isLocked={isExporting}
         />
       </Column>
-      <Column id={CHOICES_ID} tabIndex={-1} sm={4} md={8} lg={5} className="page-section">
+      <Column sm={4} md={8} lg={5} className="page-section">
         <Stack gap={7}>
-          {failure && <NotSaved code={failure} onRetry={saveAgain} />}
+          <h3 id={CHOICES_ID} className="journey-heading" tabIndex={-1}>
+            Choices
+          </h3>
+          {saveState.kind === 'failed' && <NotSaved code={saveState.code} onRetry={saveAgain} />}
           <FormGroup legendText="Names in the title">
             <Stack gap={5}>
               <p className="helper-text">Shorter names are easier to read, such as “Paris”.</p>
@@ -134,6 +135,9 @@ export function VideoEditor({ legs, videoOptions }: Props) {
           <ExportPanel state={state} onExport={exportVideo} onCancel={cancel} />
           <CreditsPanel project={project} />
         </Stack>
+        <p role="status" className="cds--visually-hidden">
+          {saveState.kind === 'saved-again' && 'Choices saved.'}
+        </p>
       </Column>
     </>
   );
@@ -159,10 +163,4 @@ function NotSaved({ code, onRetry }: { code: FailureCode; onRetry: () => void })
       )}
     </Stack>
   );
-}
-
-/** Undefined for the name of the station itself. An empty field means the same: it is how to get that name back. */
-function changedName(text: string, station: StationRef | undefined): VideoName | undefined {
-  const name = text.trim();
-  return station && name && name !== station.name ? { name, stationId: station.id } : undefined;
 }

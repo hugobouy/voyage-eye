@@ -40,6 +40,7 @@ missing has its default value. An unknown option is refused.
 
 The options stay when the legs change. Only a name is removed, as soon as the journey starts (`from`) or ends (`to`) at another station than
 its `stationId`. A name sent for another station is not saved either: the page may show the journey as it was before.
+A page left open in another tab replaces all options with its own when something is changed on it.
 
 A leg that is replaced keeps its via points if its type of transport and its stations are the same, in the same order.
 Otherwise they are removed: the page says so before saving.

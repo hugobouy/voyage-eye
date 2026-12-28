@@ -6,15 +6,29 @@ import { createNewestSaver } from './newest-saver.ts';
 
 export type VideoOptionsState = ReturnType<typeof useVideoOptions>;
 
+type SaveState = { kind: 'quiet' | 'retrying' | 'saved-again' } | { kind: 'failed'; code: FailureCode };
+
+/** For each journey whose video page was left: the end of its last save. */
+const lastSaves = new Map<string, Promise<void>>();
+
+/** To wait for before reading a journey. Otherwise a page could start from old options, and then save them again. */
+export async function videoOptionsSaved(id: string): Promise<void> {
+  await lastSaves.get(id);
+}
+
 /** The options of the video, as chosen on this page. Each change is saved, also when the user leaves right after it. */
 export function useVideoOptions({ id, video = {} }: SavedJourney) {
   // The page of another journey is another component, so the id never changes.
   const [options, setOptions] = useState(video);
-  const [failure, setFailure] = useState<FailureCode | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>({ kind: 'quiet' });
   const [saver] = useState(() =>
     createNewestSaver(options, {
       save: (newest) => saveVideoOptions(id, newest),
-      onSettled: (error) => setFailure(error === undefined ? null : failureCode(error)),
+      onSettled: (error) =>
+        setSaveState((current) => {
+          if (error !== undefined) return { kind: 'failed', code: failureCode(error) };
+          return current.kind === 'quiet' ? current : { kind: 'saved-again' };
+        }),
     }),
   );
 
@@ -22,20 +36,20 @@ export function useVideoOptions({ id, video = {} }: SavedJourney) {
     window.addEventListener('pagehide', saver.flushAtOnce);
     return () => {
       window.removeEventListener('pagehide', saver.flushAtOnce);
-      saver.flush();
+      lastSaves.set(id, saver.flush());
     };
-  }, [saver]);
+  }, [id, saver]);
 
   return {
     options,
-    failure,
+    saveState,
     change(changes: Partial<VideoOptions>) {
       const next = { ...options, ...changes };
       setOptions(next);
       saver.change(next);
     },
     retry() {
-      setFailure(null);
+      setSaveState({ kind: 'retrying' });
       saver.flush();
     },
   };

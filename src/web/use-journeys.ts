@@ -4,7 +4,10 @@ import { type FailureCode, failureCode, listJourneys } from './api.ts';
 import { useJourneySort } from './journey-sort.ts';
 
 export type JourneysState =
-  { status: 'loading' } | { status: 'ready'; journeys: SavedJourney[] } | { status: 'failed'; code: FailureCode };
+  | { status: 'loading' }
+  /** With a code when the list could not be read again: it is then the one from before. */
+  | { status: 'ready'; journeys: SavedJourney[]; code?: FailureCode }
+  | { status: 'failed'; code: FailureCode };
 
 export function useJourneys() {
   const [state, setState] = useState<JourneysState>({ status: 'loading' });
@@ -17,7 +20,11 @@ export function useJourneys() {
     let isCurrent = true;
     listJourneys(sort)
       .then((journeys) => isCurrent && setState({ status: 'ready', journeys }))
-      .catch((error) => isCurrent && setState({ status: 'failed', code: failureCode(error) }));
+      .catch((error) => {
+        const code = failureCode(error);
+        if (isCurrent)
+          setState((current) => ({ ...(current.status === 'ready' ? current : { status: 'failed' }), code }));
+      });
     return () => {
       isCurrent = false;
     };
@@ -25,7 +32,9 @@ export function useJourneys() {
 
   /** The list already shown stays until the new one arrives. */
   const reload = useCallback(() => {
-    setState((current) => (current.status === 'failed' ? { status: 'loading' } : current));
+    setState((current) =>
+      current.status === 'ready' ? { status: 'ready', journeys: current.journeys } : { status: 'loading' },
+    );
     setVersion((current) => current + 1);
   }, []);
 
@@ -34,7 +43,7 @@ export function useJourneys() {
     setDeletedIds((current) => new Set([...current, id]));
     setState((current) =>
       current.status === 'ready'
-        ? { status: 'ready', journeys: current.journeys.filter((journey) => journey.id !== id) }
+        ? { ...current, journeys: current.journeys.filter((journey) => journey.id !== id) }
         : current,
     );
   }, []);
