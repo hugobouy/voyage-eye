@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { besideColumn, chooseTowns, type Label, placeStops, type Stop, screenBox, type Town } from './labels.ts';
+import {
+  besideColumn,
+  chooseTowns,
+  clearOfCredit,
+  type Label,
+  placeStops,
+  type Stop,
+  screenBox,
+  type Town,
+} from './labels.ts';
 import { type Box, type Point, toScreen, type View } from './mercator.ts';
 import type { Measure } from './text-wrap.ts';
 
@@ -8,7 +17,8 @@ const finalView: View = { centre: { x: 0.5, y: 0.5 }, zoom: 6 };
 /** The world position shown at a place on the screen in the final view. */
 const at = (x: number, y: number): Point => ({ x: 0.5 + (x - 960) / 2 ** 15, y: 0.5 + (y - 540) / 2 ** 15 });
 const route = [at(1300, 900), at(1300, 500), at(1300, 200)];
-const surroundings = { finalView, lines: [route], columnRight: 600, measure };
+const credit: Box = { left: 110, top: 950, right: 740, bottom: 980 };
+const surroundings = { finalView, lines: [route], columnRight: 600, credit, measure };
 const stop = (name: string, position: Point, isEnd = false): Stop => ({ name, position, isEnd });
 const town = (name: string, position: Point, rank = 1): Town => ({
   name,
@@ -148,6 +158,33 @@ it('hides names before they touch the texts', () => {
   expect(besideColumn(600, 600)).toBe(0);
   expect(besideColumn(650, 600)).toBeGreaterThan(0);
   expect(besideColumn(700, 600)).toBe(1);
+});
+
+describe('the credit of the map', () => {
+  const near = { ...surroundings, columnRight: 400 };
+
+  it('hides a name before it reaches the credit, from the side and from above', () => {
+    const name = (left: number, top: number): Box => ({ left, top, right: left + 100, bottom: top + 30 });
+    expect(clearOfCredit(name(700, 960), credit)).toBe(0);
+    expect(clearOfCredit(name(750, 960), credit)).toBe(0);
+    expect(clearOfCredit(name(770, 960), credit)).toBeGreaterThan(0);
+    expect(clearOfCredit(name(800, 960), credit)).toBe(1);
+    expect(clearOfCredit(name(600, 915), credit)).toBe(0);
+    expect(clearOfCredit(name(600, 860), credit)).toBe(1);
+  });
+
+  it('is not next to a town in the final view', () => {
+    const towns = [town('Cardiff', at(760, 975)), town('Bath', at(1040, 1020))];
+    expect(chooseTowns(towns, [], [], near).map(({ lines }) => lines[0])).toEqual(['Bath']);
+  });
+
+  it('is not next to the name of an end in the final view', () => {
+    // The route leaves to the right, so the name would go to the left.
+    const [departure, arrival] = [at(806, 950), at(1600, 950)];
+    const stops = [stop('Penzance', departure, true), stop('Dover', arrival, true)];
+    const label = placeStops(stops, { ...near, lines: [[departure, arrival]] })[0] as Label;
+    expect(clearOfCredit(boxIn(finalView, label), credit)).toBe(1);
+  });
 });
 
 it('writes a long name in full, clear of the route', () => {

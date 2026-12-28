@@ -2,8 +2,11 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Leg, LngLat, Mode } from '../core/journey.ts';
 import { finalView, viewAt } from './camera.ts';
 import { ICONS } from './icons.ts';
+import type { Town } from './labels.ts';
+import { type Point, toWorld } from './mercator.ts';
 import { createPainter } from './painter.ts';
 import type { VideoLeg, VideoProject } from './project.ts';
+import { CREDIT } from './texts.ts';
 import { createTrip } from './trip.ts';
 
 vi.mock('./fonts.ts', () => ({ fontOf: () => '' }));
@@ -41,8 +44,9 @@ const project: VideoProject = {
 const trip = createTrip(project.legs.map(({ path }) => path));
 
 /** What is visible on a frame: texts, icons, and the dashes of each line. */
-function drawnAt(seconds: number) {
+function drawnAt(seconds: number, towns: Town[] = []) {
   const texts: string[] = [];
+  const places: Point[] = [];
   const icons: string[] = [];
   const lines: boolean[] = [];
   let dashes: number[] = [];
@@ -61,14 +65,18 @@ function drawnAt(seconds: number) {
     },
     stroke: () => hasLine && lines.push(dashes.length > 0),
     fill: (icon?: FakePath) => icon && (known.globalAlpha as number) > 0 && icons.push(icon.data),
-    fillText: (text: string) => (known.globalAlpha as number) > 0 && texts.push(text),
+    fillText: (text: string, x: number, y: number) => {
+      if (known.globalAlpha === 0) return;
+      texts.push(text);
+      places.push({ x, y });
+    },
   };
   const context = new Proxy(known, { get: (target, key: string) => target[key] ?? (() => {}) });
   const last = finalView(trip);
-  const paint = createPainter(project, trip, last, [], (text, { size }) => (text.length * size) / 2);
+  const paint = createPainter(project, trip, last, towns, (text, { size }) => (text.length * size) / 2);
   const frame = Math.round(seconds * 60);
   paint(context as unknown as CanvasRenderingContext2D, frame, viewAt(trip, frame));
-  return { texts, icons, lines };
+  return { texts, places, icons, lines };
 }
 
 describe('a journey by train, then by bus', () => {
@@ -107,4 +115,26 @@ describe('a journey by train, then by bus', () => {
     expect(icons).toEqual([ICONS.bus]);
     expect(lines).toEqual([false, true, false, true]);
   });
+});
+
+it('never writes a town over the credit of the map', () => {
+  const towns = Array.from({ length: 200 }, (_, i): Town => {
+    const position = toWorld([-2 + (i % 20) / 2, 42 + Math.floor(i / 20) / 4]);
+    return { name: `Town ${i}`, localName: `Town ${i}`, position, isCity: true, rank: i };
+  });
+  let written = 0;
+  for (let seconds = 0; seconds < trip.seconds; seconds += 0.1) {
+    const { texts, places } = drawnAt(seconds, towns);
+    const credit = places[texts.indexOf(CREDIT)] as Point;
+    // Every character is half as wide as its size: 24 for the credit, 30 for a town, which is centred.
+    const right = credit.x + CREDIT.length * 12;
+    texts.forEach((text, index) => {
+      if (!text.startsWith('Town')) return;
+      const { x, y } = places[index] as Point;
+      const isOver = x - text.length * 7.5 < right && y - 30 < credit.y && y > credit.y - 24;
+      expect(isOver, `${text} at ${seconds} s`).toBe(false);
+      written++;
+    });
+  }
+  expect(written).toBeGreaterThan(100);
 });
