@@ -26,6 +26,15 @@ guidelines, and its default look is exactly the one associated with generated ap
 6. Say where data comes from: "Timetable from 3 November", not just a time.
 7. Meet WCAG 2.2 AA, including keyboard use.
 
+### Map of a journey
+
+- **Selected leg:** blue and thick, with its via points. A click on the map always concerns it. The list of legs says which one it
+  is, with a bar and a pressed button.
+- **Other legs:** grey and thinner, with smaller stations, but not pale: a pale line is one being found again.
+- Each leg is solid or dashed as in the video. No line joins two legs, because we do not know how the traveller got across.
+- The map opens on the whole journey. "Show on the map" moves it to a leg. Otherwise it stays where the user moved it.
+- A leg without a route says so in the list, and again below "Create video", which needs all of them.
+
 ## The video: its own identity
 
 This is what viewers see, so it deserves real design work rather than a UI kit.
@@ -64,9 +73,32 @@ same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from
   fine details, because it is about 14 pixels high on a phone. A test checks its contrast in all five looks. We drew the
   three ourselves (`src/scene/icons.ts`): Carbon has no ferry.
 
+### Several legs
+
+Timings are at the top of `src/scene/timeline.ts`.
+
+- **Time** is shared by distance, after each leg has received 1.2 seconds. With many legs that is too much: each then gets at least
+  70 % of an equal share.
+- **Every leg starts and ends at rest,** like a train, so nothing jumps at a change. The dot then crosses to the next
+  departure in 0.2 to 1 second, depending on how far it is. No line is drawn there, and the distance does not move.
+- **Icon and texts** change as the next leg starts, not during the crossing: the traveller is not yet on that ferry. The old
+  ones fade out before the new ones fade in, because two texts at once cannot be read. A line that both legs share, such as
+  the date, stays still. The distance keeps its place, below the leg with the most lines.
+- **Changes** have a large dot from the start, and a name once the traveller is there, chosen after the two ends and before the other
+  stops. An arrival and the next departure that nearly touch in the final view share one dot and one name: "Paris" for Paris Gare du
+  Nord and Paris Gare de Lyon, otherwise the name of the arrival.
+- **A place visited several times** has one dot and one name, from the first visit. The ends win over changes, and changes over
+  other stops. Stations with different names stay apart, even when they touch because the view is far, unless the traveller
+  changes at both and they share the name of a town.
+- A journey that crosses the map many times, or whose legs are far apart, starts from less close, so that the camera never rushes.
+- **Limit:** with about 20 legs in 16 seconds, the texts of a middle leg stay about 0.3 seconds, too short to read. The line,
+  the names and the total distance still tell the journey.
+
 ### In every look
 
 - IBM Plex Sans.
-- 8 seconds. The camera starts close on the departure, follows the train while pulling back, and ends on the whole route.
+- 8 seconds for one leg, 2 more for each other leg, 16 at most. The camera starts close on the departure, follows the
+  traveller while pulling back, and ends on the whole route.
 - Texts on the left third, the route on the right.
+- No name passes over the credit of the map, which its licence requires: names fade out before they reach it.
 - Few town names, chosen once for the final view, so that none appears or disappears by itself.

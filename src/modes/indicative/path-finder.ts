@@ -3,7 +3,7 @@ import type { Call, LngLat } from '../../core/journey.ts';
 import type { FindPathOptions, Path, PathFinder, ViaPoint } from '../../core/path.ts';
 import { smoothLine } from './curve.ts';
 
-/** For journeys whose real route is not known, such as ferries and buses: a smooth line through calls and via points. */
+/** For legs whose real route is not known, such as ferries and buses: a smooth line through calls and via points. */
 export const indicativePathFinder: PathFinder = {
   async find(calls: Call[], { via = [] }: FindPathOptions = {}): Promise<Path> {
     const { line, passes } = smoothLine(positionsInOrder(calls, via));

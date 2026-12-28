@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FPS, FRAME_COUNT, HEIGHT, type VideoProject, WIDTH } from '../scene/project.ts';
+import { FPS, frameCountOf, HEIGHT, type VideoProject, WIDTH } from '../scene/project.ts';
 import type { Scene } from '../scene/scene.ts';
 import { videoFileName } from './video-text.ts';
 
@@ -56,6 +56,7 @@ export function useVideoExport() {
       scene = created;
       cause = 'other';
 
+      const frameCount = frameCountOf(project);
       const file = await exportVideo({
         canvas,
         async draw(frame) {
@@ -66,9 +67,9 @@ export function useVideoExport() {
             throw error;
           }
         },
-        frameCount: FRAME_COUNT,
+        frameCount,
         fps: FPS,
-        onProgress: (done) => show({ status: 'working', percent: Math.floor((100 * done) / FRAME_COUNT) }),
+        onProgress: (done) => show({ status: 'working', percent: Math.floor((100 * done) / frameCount) }),
         signal,
       });
       const fileName = videoFileName(project);

@@ -1,9 +1,17 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 2, built and checked, waiting for the owner's review. Phases 0 and 1 are done.
+**Status:** accepted. **Current phase:** 3, built and checked, waiting for the owner's review. Phases 0 to 2 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
+
+## To check on 29 December 2026
+
+- [ ] **Anglesey on the background map.** OpenFreeMap's version `20261220_080001_pt` draws this Welsh island as sea
+      ([their issue](https://github.com/hyperknot/openfreemap/issues/165)). The corrected version was announced for
+      29 December. Open https://tiles.openfreemap.org/planet: once it names `20261227_080001_pt` or later, look at a video
+      frame that shows the island. If the island is there, delete the branch `test/anglesey-map`, tick this item, and
+      update `status.md` and `data-sources.md`. If not, read the issue again and tell the owner.
 
 ## Phase 0: Prove the data
 
@@ -46,17 +54,17 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 - [x] Older dates from the monthly archive, where licences allow it
 
 **Done when** one real journey per country exports correctly, using manual entry where no
-feed is available, and the Holyhead – Dublin ferry exports too. Checked on 2026-12-27, see `status.md`.
+feed is available, and the Holyhead – Dublin ferry exports too. Checked on 2026-12-27, accepted by the owner on 2026-12-28.
 
 ## Phase 3: Several types of transport in one journey
 
-- [ ] A journey made of several legs, each with its own type of transport, for example train, replacement bus, train
-- [ ] Enter, change and reorder the legs. A leg can come from the train search or be entered by hand
-- [ ] One video for the whole journey: the icon and the line style change with each leg, and so do the texts
-- [ ] Credits and provenance for each leg
-- [ ] Journeys already saved still open
+- [x] A journey made of several legs, each with its own type of transport, for example train, replacement bus, train
+- [x] Enter, change and reorder the legs. A leg can come from the train search or be entered by hand
+- [x] One video for the whole journey: the icon and the line style change with each leg, and so do the texts
+- [x] Credits and provenance for each leg
+- [x] Journeys already saved still open
 
-**Done when** a real journey with a train and a replacement bus exports as one video.
+**Done when** a real journey with a train and a replacement bus exports as one video. Checked on 2026-12-28, see `status.md`.
 
 ## Phase 4: Public release
 

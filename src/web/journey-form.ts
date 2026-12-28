@@ -1,9 +1,13 @@
-import type { NewJourney, Station } from '../core/api.ts';
-import type { Mode } from '../core/journey.ts';
+import type { NewLeg, Station } from '../core/api.ts';
+import type { Leg, Mode, StationRef } from '../core/journey.ts';
 import { isPort } from '../core/station-list.ts';
+import { endDate } from './journey-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 
-// What the forms to add a journey hold and how they change. No React here, so that it can be tested alone.
+// What the forms to add or change a leg hold and how they change. No React here, so that it can be tested alone.
+
+/** A station of a saved leg has no country: only those found in the list do. */
+export type KnownStation = StationRef & Partial<Pick<Station, 'country'>>;
 
 export interface StationEntry {
   /** Stays the same when the entry moves. Also the id of its field on the page. */
@@ -11,7 +15,7 @@ export interface StationEntry {
   /** What is written in the field. */
   text: string;
   /** Null until a station is chosen from the list. */
-  station: Station | null;
+  station: KnownStation | null;
 }
 
 /** What the form "Find a train" holds. */
@@ -39,37 +43,66 @@ const MAX_STATIONS = 100;
 
 const countryNames = new Intl.DisplayNames('en', { type: 'region', fallback: 'code' });
 
-export function countryName(station: Station): string {
-  return countryNames.of(station.country) ?? station.country;
+export function countryName(country: string): string {
+  return countryNames.of(country) ?? country;
 }
 
 /**
  * What the field shows for a station. Carbon recognises stations by this text, so it must tell apart those that
  * share a name, such as Lens in France and in Belgium.
  */
-export function stationText(station: Station): string {
-  return `${station.name}, ${countryName(station)}`;
+export function stationText({ name, country }: KnownStation): string {
+  return country ? `${name}, ${countryName(country)}` : name;
 }
 
 let entryCount = 0;
 
-function emptyEntry(): StationEntry {
+function newEntry(station: KnownStation | null = null): StationEntry {
   entryCount += 1;
-  return { key: `station-${entryCount}`, text: '', station: null };
+  return { key: `station-${entryCount}`, text: station ? stationText(station) : '', station };
 }
 
 export function emptyTrainForm(): TrainForm {
-  return { serviceDate: '', stations: [emptyEntry(), emptyEntry()] };
+  return { serviceDate: '', stations: [newEntry(), newEntry()] };
 }
 
 export function emptyForm(): JourneyForm {
   return { ...emptyTrainForm(), mode: 'rail', serviceName: '', operator: '' };
 }
 
+/** To enter by hand what comes after this leg: its date and its last station are filled in. */
+export function formAfter(leg: Leg): JourneyForm {
+  const form = emptyForm();
+  const filled = { ...form, serviceDate: endDate(leg), stations: [endOf(leg), newEntry()] };
+  return changeMode(filled, form.mode);
+}
+
+/** To find the train that comes after this leg. */
+export function trainFormAfter(leg: Leg): TrainForm {
+  const { serviceDate, stations } = formAfter(leg);
+  return { serviceDate, stations };
+}
+
+/** To change a leg by hand. */
+export function formOf({ mode, serviceDate, serviceName, operator = '', calls }: Leg): JourneyForm {
+  return { mode, serviceDate, serviceName, operator, stations: calls.map(({ station }) => newEntry(station)) };
+}
+
+/** To replace a leg by a train between the same stations. */
+export function trainFormOf(leg: Leg): TrainForm {
+  const ends = leg.calls.filter((_, index) => index === 0 || index === leg.calls.length - 1);
+  const { serviceDate, stations } = changeMode(formOf({ ...leg, calls: ends }), 'rail');
+  return { serviceDate, stations };
+}
+
+function endOf({ calls }: Leg): StationEntry {
+  return newEntry(calls.at(-1)?.station);
+}
+
 /** Only ferries stop at ports: for another type of transport, the ports already chosen become empty fields. */
 export function changeMode(form: JourneyForm, mode: Mode): JourneyForm {
   const stations = form.stations.map((entry) =>
-    mode !== 'ferry' && entry.station && isPort(entry.station) ? emptyEntry() : entry,
+    mode !== 'ferry' && entry.station && isPort(entry.station) ? newEntry() : entry,
   );
   return { ...form, mode, stations };
 }
@@ -80,7 +113,7 @@ export function canAddStop(form: JourneyForm): boolean {
 
 /** Adds an empty stop just before the arrival. */
 export function addStop(form: JourneyForm): { form: JourneyForm; key: string } {
-  const entry = emptyEntry();
+  const entry = newEntry();
   return { form: { ...form, stations: form.stations.toSpliced(-1, 0, entry) }, key: entry.key };
 }
 
@@ -115,7 +148,7 @@ export function updateStation<Form extends TrainForm>(
  * The station that goes with a text: the one already chosen, or one found with exactly this text. A name alone is
  * not enough. The few stations that share both name and country are practically at the same place.
  */
-export function stationForText(text: string, chosen: Station | null, found: Station[]): Station | null {
+export function stationForText(text: string, chosen: KnownStation | null, found: Station[]): KnownStation | null {
   if (chosen && stationText(chosen) === text) return chosen;
   return found.find((station) => stationText(station) === text) ?? null;
 }
@@ -169,7 +202,7 @@ export function firstWrongField(form: TrainForm, errors: FormErrors): string | u
 }
 
 /** Only for a form that `validate` accepts. */
-export function toNewJourney(form: JourneyForm): NewJourney {
+export function toNewLeg(form: JourneyForm): NewLeg & { mode: Mode } {
   const operator = form.operator.trim();
   return {
     mode: form.mode,

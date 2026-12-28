@@ -1,16 +1,19 @@
 import type {
   ApiError,
   ApiErrorCode,
-  NewJourney,
-  NewTrainJourney,
+  NewLeg,
+  NewLegOrder,
+  NewTrainLeg,
   NewViaPoints,
   SavedJourney,
+  SavedLeg,
   Station,
   StopsWithoutTrack,
   TrainQuery,
   TrainSearchResult,
 } from '../core/api.ts';
 import type { Mode } from '../core/journey.ts';
+import { courseOf } from '../core/legs.ts';
 import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
 
 // The only file that talks to the local server. The contract is in docs/api.md.
@@ -64,11 +67,52 @@ export async function searchTrains({ date, from, to }: TrainQuery, signal: Abort
   return (await response.json()) as TrainSearchResult;
 }
 
-export async function saveTrain(train: NewTrainJourney): Promise<SavedJourney> {
-  const response = await request('/api/journeys/from-train', {
-    method: 'POST',
+/** Where the content of a form goes. */
+export type SaveTarget =
+  | { kind: 'new-journey' }
+  /** At the end of the journey, after `previous`. */
+  | { kind: 'new-leg'; journeyId: string; previous: SavedLeg }
+  /** Replaces `leg`. */
+  | { kind: 'change'; journeyId: string; leg: SavedLeg };
+
+export function saveTrain(train: NewTrainLeg, target: SaveTarget): Promise<SavedJourney> {
+  return sendJson(methodOf(target), `${urlOf(target)}/from-train`, train);
+}
+
+export function saveByHand(leg: NewLeg, target: SaveTarget): Promise<SavedJourney> {
+  return sendJson(methodOf(target), urlOf(target), leg);
+}
+
+function methodOf({ kind }: SaveTarget): 'POST' | 'PUT' {
+  return kind === 'change' ? 'PUT' : 'POST';
+}
+
+function urlOf(target: SaveTarget): string {
+  switch (target.kind) {
+    case 'new-journey':
+      return '/api/journeys';
+    case 'new-leg':
+      return `${journeyUrl(target.journeyId)}/legs`;
+    case 'change':
+      return legUrl(target.journeyId, target.leg.id);
+  }
+}
+
+/** All legs of the journey, in their new order. */
+export function saveLegOrder(id: string, legIds: string[]): Promise<SavedJourney> {
+  return sendJson('PUT', `${journeyUrl(id)}/legs/order`, { legIds } satisfies NewLegOrder);
+}
+
+export async function removeLeg(id: string, legId: string): Promise<SavedJourney> {
+  const response = await request(legUrl(id, legId), { method: 'DELETE' });
+  return (await response.json()) as SavedJourney;
+}
+
+async function sendJson(method: 'POST' | 'PUT', url: string, body: unknown): Promise<SavedJourney> {
+  const response = await request(url, {
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(train),
+    body: JSON.stringify(body),
   });
   return (await response.json()) as SavedJourney;
 }
@@ -78,31 +122,18 @@ export async function listJourneys(): Promise<SavedJourney[]> {
   return ((await response.json()) as { journeys: SavedJourney[] }).journeys;
 }
 
-export async function saveJourney(journey: NewJourney): Promise<SavedJourney> {
-  const response = await request('/api/journeys', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(journey),
-  });
-  return (await response.json()) as SavedJourney;
-}
-
 export async function getJourney(id: string): Promise<SavedJourney> {
   const response = await request(journeyUrl(id));
   return (await response.json()) as SavedJourney;
 }
 
-/** Replaces all via points of the journey. */
-export async function saveViaPoints(id: string, via: ViaPoint[]): Promise<void> {
-  await request(`${journeyUrl(id)}/via`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ via } satisfies NewViaPoints),
-  });
+/** Replaces all via points of the leg. */
+export async function saveViaPoints(id: string, leg: SavedLeg, via: ViaPoint[]): Promise<void> {
+  await sendJson('PUT', `${legUrl(id, leg.id)}/via`, { via, course: courseOf(leg) } satisfies NewViaPoints);
 }
 
-export async function findPath(id: string, signal: AbortSignal): Promise<Path> {
-  const response = await request(`${journeyUrl(id)}/path`, { signal });
+export async function findPath(id: string, legId: string, signal: AbortSignal): Promise<Path> {
+  const response = await request(`${legUrl(id, legId)}/path`, { signal });
   return (await response.json()) as Path;
 }
 
@@ -112,6 +143,10 @@ export async function deleteJourney(id: string): Promise<void> {
 
 function journeyUrl(id: string): string {
   return `/api/journeys/${encodeURIComponent(id)}`;
+}
+
+function legUrl(id: string, legId: string): string {
+  return `${journeyUrl(id)}/legs/${encodeURIComponent(legId)}`;
 }
 
 export function failureCode(error: unknown): FailureCode {

@@ -1,37 +1,41 @@
 import { WarningAlt } from '@carbon/icons-react';
 import { Button, ContainedList, ContainedListItem, InlineNotification, Stack } from '@carbon/react';
-import { useId, useRef, useState } from 'react';
-import type { FoundTrain, TrainSearchResult } from '../core/api.ts';
+import { type RefObject, useId, useRef, useState } from 'react';
+import type { FoundTrain, SavedJourney, TrainSearchResult } from '../core/api.ts';
+import { courseOf, MAX_LEGS } from '../core/legs.ts';
 import { trainTexts } from '../scene/texts.ts';
-import { failureCode, saveTrain } from './api.ts';
+import { ApiFailure, type SaveTarget, saveTrain } from './api.ts';
 import { countTrains, describeStops, describeTimes, formatDate } from './journey-text.ts';
+import { describeLostVia } from './leg-text.ts';
 import { describeMissingRoute } from './route-text.ts';
 import { openJourney } from './use-open-journey.ts';
 import { useStopsWithoutTrack } from './use-stops-without-track.ts';
 import type { Search } from './use-train-search.ts';
 
-const HEADING_ID = 'trains-found';
-
 interface Props {
+  headingId: string;
+  target: SaveTarget;
+  /** Shared by all trains when only one may be saved. */
+  saveLock: RefObject<boolean> | undefined;
   search: Search;
   result: TrainSearchResult;
   /** Journeys deleted since the page was opened: their trains can be saved again. */
-  deletedIds: ReadonlySet<string>;
-  onSaved: () => void;
+  deletedIds: ReadonlySet<string> | undefined;
+  onSaved: (journey: SavedJourney) => void;
   onEnterByHand: () => void;
 }
 
-export function TrainResults({ search, result, deletedIds, onSaved, onEnterByHand }: Props) {
+export function TrainResults({ headingId, search, result, onEnterByHand, ...row }: Props) {
   const { trains, timetables } = result;
   const searched = timetables.filter(({ snapshotDate }) => snapshotDate);
   const { isChecking, withoutTrack } = useStopsWithoutTrack(search.query, trains.length > 0);
   const missing = timetables.filter(({ snapshotDate }) => !snapshotDate).map(({ name }) => name);
 
   return (
-    <section aria-labelledby={HEADING_ID}>
+    <section aria-labelledby={headingId}>
       <Stack gap={5}>
         <div>
-          <h3 id={HEADING_ID} className="journey-heading">
+          <h3 id={headingId} className="journey-heading">
             {search.from.name} to {search.to.name}
           </h3>
           <p className="journey-line" role="status">
@@ -59,15 +63,14 @@ export function TrainResults({ search, result, deletedIds, onSaved, onEnterByHan
                 {isChecking ? 'Checking which routes are available…' : countWithoutRoute(trains, withoutTrack)}
               </p>
             </div>
-            <ContainedList aria-labelledby={HEADING_ID}>
+            <ContainedList aria-labelledby={headingId}>
               {trains.map((train) => (
                 <ContainedListItem key={train.id}>
                   <TrainRow
                     train={train}
                     search={search}
-                    warning={describeMissingRoute(train.journey.calls, withoutTrack)}
-                    deletedIds={deletedIds}
-                    onSaved={onSaved}
+                    warning={describeMissingRoute(train.leg.calls, withoutTrack)}
+                    {...row}
                   />
                 </ContainedListItem>
               ))}
@@ -95,43 +98,71 @@ export function TrainResults({ search, result, deletedIds, onSaved, onEnterByHan
 const listNames = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 function countWithoutRoute(trains: FoundTrain[], withoutTrack: ReadonlySet<string>): string | undefined {
-  const count = trains.filter(({ journey }) => describeMissingRoute(journey.calls, withoutTrack)).length;
+  const count = trains.filter(({ leg }) => describeMissingRoute(leg.calls, withoutTrack)).length;
   return count > 0
     ? `Route not available for ${count} of ${countTrains(trains.length)}. Saving is still possible.`
     : undefined;
 }
 
-type SaveState = 'idle' | 'saving' | 'unreachable' | 'gone' | 'failed';
+type SaveState = 'idle' | 'saving' | 'unreachable' | 'train-gone' | 'leg-gone' | 'full' | 'failed';
 
 const messages: Partial<Record<SaveState, string>> = {
   unreachable: 'Not saved: cannot reach the local server. Check that Voyage Eye is still running.',
-  gone: 'Not saved: the timetable has changed. Search again.',
+  'train-gone': 'Not saved: the timetable has changed. Search again.',
+  'leg-gone': 'Not saved: this journey, or this leg of it, no longer exists. It may have been deleted in another tab.',
+  full: `Not saved: a journey has at most ${MAX_LEGS} legs.`,
   failed: 'Not saved: something went wrong in the local server. Its log has the details.',
 };
 
-type RowProps = Pick<Props, 'search' | 'deletedIds' | 'onSaved'> & { train: FoundTrain; warning: string | undefined };
+function stateAfter(error: unknown): SaveState {
+  if (!(error instanceof ApiFailure)) return 'unreachable';
+  switch (error.code) {
+    case 'unreachable':
+      return 'unreachable';
+    case 'not-found':
+      return error.field === 'trainId' ? 'train-gone' : 'leg-gone';
+    case 'conflict':
+      return 'full';
+    default:
+      return 'failed';
+  }
+}
 
-function TrainRow({ train, search, warning, deletedIds, onSaved }: RowProps) {
-  const { journey } = train;
+const buttonTexts: Record<SaveTarget['kind'], string> = {
+  'new-journey': 'Save',
+  'new-leg': 'Add',
+  change: 'Use this train',
+};
+
+type RowProps = Pick<Props, 'search' | 'target' | 'saveLock' | 'deletedIds' | 'onSaved'> & {
+  train: FoundTrain;
+  warning: string | undefined;
+};
+
+function TrainRow({ train, search, target, saveLock, warning, deletedIds, onSaved }: RowProps) {
+  const { leg } = train;
+  const changed = target.kind === 'change' ? target.leg : undefined;
+  const lostVia = changed && describeLostVia(changed, changed.via.length, courseOf(leg));
+  const warnings = [warning, lostVia].filter((text) => text !== undefined);
   const warningId = useId();
   const [state, setState] = useState<SaveState>('idle');
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
-  const savedId = lastSavedId && !deletedIds.has(lastSavedId) ? lastSavedId : null;
+  const savedId = lastSavedId && !deletedIds?.has(lastSavedId) ? lastSavedId : null;
   // Locks at once, unlike the state above: a second click before the next render would save the journey twice.
-  const isLocked = useRef(false);
+  const ownLock = useRef(false);
+  const isLocked = saveLock ?? ownLock;
 
   async function save() {
     if (isLocked.current) return;
     isLocked.current = true;
     setState('saving');
     try {
-      const saved = await saveTrain({ ...search.query, trainId: train.id });
-      setLastSavedId(saved.id);
+      const saved = await saveTrain({ ...search.query, trainId: train.id }, target);
+      if (target.kind === 'new-journey') setLastSavedId(saved.id);
       setState('idle');
-      onSaved();
+      onSaved(saved);
     } catch (error) {
-      const code = failureCode(error);
-      setState(code === 'unreachable' ? 'unreachable' : code === 'not-found' ? 'gone' : 'failed');
+      setState(stateAfter(error));
     } finally {
       isLocked.current = false;
     }
@@ -141,15 +172,17 @@ function TrainRow({ train, search, warning, deletedIds, onSaved }: RowProps) {
     <div className="train-row">
       <div>
         <h4 className="journey-heading">
-          {describeTimes(journey)}, {trainTexts(journey).join(', ')}
+          {describeTimes(leg)}, {trainTexts(leg).join(', ')}
         </h4>
-        <p className="journey-line">{describeStops(journey)}</p>
-        {warning && (
-          <p id={warningId} className="train-row__warning">
-            <WarningAlt aria-hidden />
-            {warning}
-          </p>
-        )}
+        <p className="journey-line">{describeStops(leg)}</p>
+        <div id={warningId}>
+          {warnings.map((text) => (
+            <p key={text} className="row-warning">
+              <WarningAlt aria-hidden />
+              {text}
+            </p>
+          ))}
+        </div>
         <p className="train-row__error" role="alert">
           {messages[state]}
         </p>
@@ -162,13 +195,13 @@ function TrainRow({ train, search, warning, deletedIds, onSaved }: RowProps) {
         kind="tertiary"
         size="sm"
         aria-disabled={state === 'saving'}
-        aria-describedby={warning && warningId}
+        aria-describedby={warnings.length > 0 ? warningId : undefined}
         onClick={() => (savedId ? openJourney(savedId) : save())}
       >
-        {savedId ? 'Show route' : state === 'saving' ? 'Saving…' : 'Save'}
+        {savedId ? 'Show route' : state === 'saving' ? 'Saving…' : buttonTexts[target.kind]}
         <span className="cds--visually-hidden">
           {' '}
-          {journey.serviceName}, {describeTimes(journey)}
+          {leg.serviceName}, {describeTimes(leg)}
         </span>
       </Button>
     </div>

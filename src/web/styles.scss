@@ -208,7 +208,7 @@
   column-gap: $spacing-05;
 }
 
-.train-row__warning {
+.row-warning {
   @include type.type-style("helper-text-01");
 
   display: flex;
@@ -225,6 +225,29 @@
   @include type.type-style("helper-text-01");
 
   color: theme.$text-error;
+}
+
+.leg-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  // The text of the first button starts where the text above does.
+  margin-inline-start: -$spacing-05;
+}
+
+// The leg whose route can be corrected.
+.leg-row--selected {
+  box-shadow: inset $spacing-01 0 theme.$border-interactive;
+}
+
+@include breakpoint.breakpoint("lg") {
+  // The legs, then the route of the selected one below them, all next to the map.
+  .route-page {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .route-page__map {
+    grid-row: 2 / span 2;
+  }
 }
 
 .add-stop {

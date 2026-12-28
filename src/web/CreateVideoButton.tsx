@@ -5,7 +5,7 @@ import { openVideo } from './use-open-journey.ts';
 
 interface Props {
   journeyId: string;
-  /** The route is found and saved. */
+  /** Every route is found and saved. */
   isReady: boolean;
   isBackFromVideo: boolean;
 }

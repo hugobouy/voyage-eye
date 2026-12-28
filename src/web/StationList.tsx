@@ -18,13 +18,15 @@ import { StationField } from './StationField.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
 interface Props {
+  /** Of the button to add a stop. */
+  addButtonId: string;
   form: JourneyForm;
   errors: FormErrors;
   onChange: (change: (form: JourneyForm) => JourneyForm) => void;
 }
 
 /** Departure, stops and arrival, in travel order. */
-export function StationList({ form, errors, onChange }: Props) {
+export function StationList({ addButtonId, form, errors, onChange }: Props) {
   const [announcement, setAnnouncement] = useState('');
   const focusAfterRender = useFocusAfterRender();
   const texts = MODE_TEXTS[form.mode];
@@ -52,7 +54,7 @@ export function StationList({ form, errors, onChange }: Props) {
     setAnnouncement(`${stationLabel(form, index, form.mode)} removed.`);
     const isStillAStop = index < remaining.stations.length - 1;
     const following = remaining.stations[index];
-    focusAfterRender(isStillAStop && following ? removeButtonId(following.key) : ADD_BUTTON_ID);
+    focusAfterRender(isStillAStop && following ? removeButtonId(following.key) : addButtonId);
   }
 
   return (
@@ -65,7 +67,7 @@ export function StationList({ form, errors, onChange }: Props) {
           return (
             <div key={entry.key}>
               {index === lastIndex && canAddStop(form) && (
-                <Button id={ADD_BUTTON_ID} className="add-stop" kind="ghost" size="md" renderIcon={Add} onClick={add}>
+                <Button id={addButtonId} className="add-stop" kind="ghost" size="md" renderIcon={Add} onClick={add}>
                   Add a stop
                 </Button>
               )}
@@ -124,8 +126,6 @@ export function StationList({ form, errors, onChange }: Props) {
     </FormGroup>
   );
 }
-
-const ADD_BUTTON_ID = 'add-stop';
 
 function moveButtonId(key: string, by: number): string {
   return `${key}-${by < 0 ? 'up' : 'down'}`;

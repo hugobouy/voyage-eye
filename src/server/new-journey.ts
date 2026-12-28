@@ -1,5 +1,6 @@
-import type { NewJourney, NewTrainJourney, Station, TrainQuery } from '../core/api.ts';
-import { type Journey, MODES, type Mode } from '../core/journey.ts';
+import type { NewLeg, NewLegOrder, NewTrainLeg, TrainQuery } from '../core/api.ts';
+import { type Leg, MODES, type Mode, type StationRef } from '../core/journey.ts';
+import { isPort } from '../core/station-list.ts';
 import type { StationDirectory } from './station-directory.ts';
 
 const MAX_TEXT = 100;
@@ -24,7 +25,7 @@ export function parseObject(body: unknown): Record<string, unknown> {
 }
 
 /** Checks a request body, and returns it with its texts trimmed. */
-export function parseNewJourney(body: unknown): NewJourney & { mode: Mode } {
+export function parseNewLeg(body: unknown): NewLeg & { mode: Mode } {
   const { mode, serviceDate, serviceName, operator, stationIds } = parseObject(body);
 
   if (typeof serviceDate !== 'string' || !isCalendarDate(serviceDate)) {
@@ -70,18 +71,39 @@ export function parseTrainQuery({ date, from, to }: Record<string, unknown>): Tr
   return { date, from, to };
 }
 
-export function parseNewTrainJourney(body: unknown): NewTrainJourney {
+export function parseNewTrainLeg(body: unknown): NewTrainLeg {
   const fields = parseObject(body);
   const query = parseTrainQuery(fields);
   if (typeof fields.trainId !== 'string') throw new InvalidRequestError('trainId must be a text', 'trainId');
   return { ...query, trainId: fields.trainId };
 }
 
-/** Replaces station ids by a copy of each station, so that a later station list does not change the journey. */
-export async function toJourney(request: NewJourney & { mode: Mode }, stations: StationDirectory): Promise<Journey> {
-  const { stationIds, ...service } = request;
-  const found = await Promise.all(stationIds.map((id) => stations.find(id, request.mode)));
+export function parseNewLegOrder(body: unknown): NewLegOrder {
+  const { legIds } = parseObject(body);
+  if (!Array.isArray(legIds) || !legIds.every((id) => typeof id === 'string')) {
+    throw new InvalidRequestError('legIds must be a list of leg ids', 'legIds');
+  }
+  if (new Set(legIds).size < legIds.length) {
+    throw new InvalidRequestError('legIds has the same leg twice', 'legIds');
+  }
+  return { legIds };
+}
+
+/**
+ * Replaces station ids by a copy of each station, so that a later station list does not change the leg. The stations
+ * that the journey has already are copied from it, because a newer list may no longer have them.
+ */
+export async function toLeg(
+  request: NewLeg & { mode: Mode },
+  stations: StationDirectory,
+  saved: StationRef[] = [],
+): Promise<Leg> {
+  const { stationIds, mode, ...service } = request;
+  const find = async (id: string) =>
+    saved.find((station) => station.id === id && (mode === 'ferry' || !isPort(station))) ?? stations.find(id, mode);
+  const found = await Promise.all(stationIds.map(find));
   return {
+    mode,
     ...service,
     calls: found.map((station) => {
       if (!station) throw new InvalidRequestError('stationIds has an unknown station', 'stationIds');
@@ -91,7 +113,7 @@ export async function toJourney(request: NewJourney & { mode: Mode }, stations: 
   };
 }
 
-export function toStationRef({ id, name, position, timeZone }: Station) {
+export function toStationRef({ id, name, position, timeZone }: StationRef): StationRef {
   return { id, name, position, timeZone };
 }
 

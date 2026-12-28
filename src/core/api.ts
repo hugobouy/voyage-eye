@@ -1,4 +1,5 @@
-import type { Journey, Mode, StationRef } from './journey.ts';
+import type { Leg, Mode, StationRef } from './journey.ts';
+import type { LegCourse } from './legs.ts';
 import type { PathFailure, ViaPoint } from './path.ts';
 
 // What server and web exchange over HTTP. Described in docs/api.md.
@@ -9,8 +10,8 @@ export interface Station extends StationRef {
   country: string;
 }
 
-/** A journey typed in by the user. */
-export interface NewJourney {
+/** A leg typed in by the user: the first one of a new journey, one more, or one that replaces another. */
+export interface NewLeg {
   /** "rail" when missing. */
   mode?: Mode;
   /** YYYY-MM-DD, local date of departure. */
@@ -44,7 +45,7 @@ export interface StopsWithoutTrack {
 export interface FoundTrain {
   id: string;
   /** Only the part between the two stations. */
-  journey: Journey;
+  leg: Leg;
 }
 
 export interface SearchedTimetable {
@@ -56,26 +57,41 @@ export interface SearchedTimetable {
   snapshotDate?: string;
 }
 
-/** A train chosen from a search. The search is repeated, so that the journey comes from the timetable itself. */
-export interface NewTrainJourney extends TrainQuery {
+/** A train chosen from a search. The search is repeated, so that the leg comes from the timetable itself. */
+export interface NewTrainLeg extends TrainQuery {
   trainId: string;
 }
 
-export interface SavedJourney extends Journey {
+export interface SavedLeg extends Leg {
+  /** Unique, and stays the same once saved. */
   id: string;
   /** Points added by the user to correct the route, in travel order. */
   via: ViaPoint[];
 }
 
-/** Replaces all via points of a journey. */
+export interface SavedJourney {
+  id: string;
+  /** In travel order. Never empty. */
+  legs: SavedLeg[];
+}
+
+/** All legs of a journey in their new order, each exactly once. */
+export interface NewLegOrder {
+  legIds: string[];
+}
+
+/** Replaces all via points of a leg. */
 export interface NewViaPoints {
   via: ViaPoint[];
+  /** What the points were placed for. Refused when the leg has changed since, for example in another tab. */
+  course: LegCourse;
 }
 
 export type ApiErrorCode =
   | 'invalid-request'
   | 'forbidden'
   | 'not-found'
+  | 'conflict'
   | 'path-not-found'
   | 'stations-unavailable'
   | 'rail-network-unavailable'

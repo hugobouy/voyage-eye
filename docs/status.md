@@ -2,10 +2,11 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 2 (four countries) is built and checked, and waits for the owner's review. Phase 3
-(several types of transport in one journey) is next.
+**Updated:** 2026-12-28. **Phase:** 3 (several types of transport in one journey) is built and checked on the branch `phase-3`, and
+waits for the owner to merge its pull request into `main`. Phase 4 (public release) is next.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
-entered by hand. Every journey gets a route on a map, which can be corrected, and a video in one of five looks.
+entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
+corrected, and one video in one of five looks.
 
 ## Done
 
@@ -21,23 +22,31 @@ entered by hand. Every journey gets a route on a map, which can be corrected, an
 - **The check of phase 2:** on 2026-12-27 one journey per country and Holyhead – Dublin were exported from the app in 4K, about
   9 s each: TGV 8805, Frecciarossa 9544, AVE 3103, Eurostar 9013, London – Chester (by hand) and the ferry. None of 40 frames
   sampled in each was blank. An independent review of the whole phase followed, and its findings were fixed. The files are in `exports/phase-2-check`.
+- **Journeys of several legs:** legs can be added, changed, moved and removed. The map and the video show all of them: 8 seconds, and
+  2 more for each other leg.
+- **The check of phase 3:** on 2026-12-28 a real journey of the owner (train, replacement bus, train) was exported in 4K, and two
+  independent reviews were made, one of the data and the pages, one of the video. Their findings were fixed.
 
 ## Next, in order
 
-1. The owner reviews and merges phase 2.
-2. Phase 3, following the [roadmap](roadmap.md). `Journey.mode` and `Path.isIndicative` were written so that they can belong to a
-   leg later.
-3. Before the public release: written confirmation for the Italian data.
+1. **On 29 December 2026:** check that Anglesey is back on the background map, as described at the top of the
+   [roadmap](roadmap.md).
+2. The owner stops the app, merges phase 3 and starts the app again. The first start converts the saved journeys, after saving a
+   copy, `data/voyage-eye-before-legs.sqlite`. The version before phase 3 can no longer open the converted file.
+3. Phase 4, following the roadmap.
+4. Before the public release: written confirmation for the Italian data.
 
-Also check that the daily job saves new days by itself: `scripts/daily-snapshot.sh status`. On 27 December it had run at
-login and at 19:05, but every feed was already saved that day.
+The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Nothing tells the user
+when it fails: look at `data/snapshots/job.log`.
 
 ## Known limitations
 
-- **Holyhead – Dublin:** the background map (OpenFreeMap) draws Anglesey, next to Holyhead, as sea. No version tried has the
-  whole island. The straight line also crosses the tip of Holy Island: a via point at sea avoids it.
+- **Anglesey:** until OpenFreeMap serves its version of 27 December, the background map draws this island as sea
+  ([details](data-sources.md)). The branch `test/anglesey-map` already uses that version: do not merge it.
+- **Holyhead – Dublin:** the straight line crosses the tip of Holy Island: a via point at sea avoids it.
 - **Trains without a route:** no rail data for Switzerland, Luxembourg, southern Germany and Portugal. On 27 December, no
   Eurostar train had such a stop, and 690 of 4,975 SNCF trains did. A station near a track can still have no connecting line.
+  One leg without a route blocks the video of the whole journey.
 - **No backup:** `data/snapshots`, `data/archive` and `data/voyage-eye.sqlite` are not copied anywhere. Snapshots and saved
   journeys cannot be made again.
 - **Great Britain:** manual entry only, because the schedule needs an account (D3).
@@ -60,14 +69,15 @@ login and at 19:05, but every feed was already saved that day.
 
 - Saved journeys are in `data/voyage-eye.sqlite`. **Do not delete it:** it holds the owner's journeys.
 - **Search order:** "edinburgh" lists Waverley third and "milano c" lists Centrale third. "firenze smn" finds nothing.
-- A saved journey cannot be edited, only deleted and entered again.
+- A train from a timetable cannot be corrected by hand: it is searched again, or entered by hand and marked so.
+- After a ferry, the departure of the next train is not filled in, because trains do not stop at ports.
 - Bus stops are not listed: the user chooses the nearest railway station.
 - `.npmrc` blocks install scripts, because Carbon's packages run a telemetry script. Do not allow it.
 
 ## Route and path finder
 
 - The rail network takes about 5 s and 1.4 GB of memory to load, on the first route or the first search with results.
-- About 0.3 s per leg between two stops. It runs again after each change of via point.
+- About 0.3 s between two stops. It runs again after each change of via point.
 - **Passing near counts as stopping.** Arras – Lille Flandres – Dunkerque passes 448 m from Flandres instead of entering it.
 - Ulldecona – Tortosa – L'Aldea gets a detour of 370 km: the train reverses where no stop is listed.
 - The background map comes from OpenFreeMap, so it needs an internet connection. The route itself does not.
@@ -75,7 +85,7 @@ login and at 19:05, but every feed was already saved that day.
 
 ## Video
 
-- Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `JOURNEY` in `timeline.ts`. Looks: `src/scene/looks.ts`.
+- Pace: `PULL_BACK` and `CLOSER` in `src/scene/camera.ts`, `MOVEMENT` in `timeline.ts`. Looks: `src/scene/looks.ts`.
 - The names in the title start as station names, and the look as Atlas. The user can change them, but they are not saved.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
 

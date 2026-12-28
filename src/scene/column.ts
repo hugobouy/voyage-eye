@@ -22,40 +22,50 @@ export interface PlacedLine {
 
 export interface Column {
   title: { lines: PlacedLine[]; style: TextStyle };
-  details: { lines: PlacedLine[]; style: TextStyle };
+  /** For each leg. A line that stays the same has the same place. */
+  details: { lines: PlacedLine[][]; style: TextStyle };
   distanceY: number;
   /** Where the widest text ends. */
   right: number;
 }
 
-export interface ColumnTexts {
-  from: string;
-  to: string;
+export interface LegTexts {
   date: string;
   /** One or two texts, each on its own line. */
   train: string[];
+}
+
+export interface ColumnTexts {
+  from: string;
+  to: string;
+  legs: LegTexts[];
   /** The longest the counter gets. */
   distance: string;
 }
 
-export function layoutColumn({ from, to, date, train, distance }: ColumnTexts, measure: Measure): Column {
+export function layoutColumn({ from, to, legs, distance }: ColumnTexts, measure: Measure): Column {
   const title = fitTitle([from, `to ${to}`], measure);
   const titleHeight = title.style.size;
   const titleLines = title.lines.map((text, index) => ({ text, y: TOP + (0.76 + index) * titleHeight }));
   const titleBottom = TOP + (title.lines.length - 0.24) * titleHeight;
 
-  const details = [date, ...train.flatMap((text) => wrap(text, DETAIL, MAX_WIDTH, measure, MAX_TRAIN_LINES).lines)];
-  const detailLines = details.map((text, index) => ({ text, y: titleBottom + 82 + index * 56 }));
+  const details = legs.map(({ date, train }) => [
+    date,
+    ...train.flatMap((text) => wrap(text, DETAIL, MAX_WIDTH, measure, MAX_TRAIN_LINES).lines),
+  ]);
+  const detailLines = details.map((lines) => lines.map((text, index) => ({ text, y: titleBottom + 82 + index * 56 })));
+  // Room for the leg with the most lines, so that the distance never moves.
+  const mostLines = Math.max(...details.map((lines) => lines.length));
 
   const widths = [
     ...title.lines.map((text) => measure(text, title.style)),
-    ...details.map((text) => measure(text, DETAIL)),
+    ...details.flat().map((text) => measure(text, DETAIL)),
     measure(distance, DISTANCE),
   ];
   return {
     title: { lines: titleLines, style: title.style },
     details: { lines: detailLines, style: DETAIL },
-    distanceY: titleBottom + 82 + (details.length - 1) * 56 + 102,
+    distanceY: titleBottom + 82 + (mostLines - 1) * 56 + 102,
     right: MARGIN + Math.max(...widths),
   };
 }

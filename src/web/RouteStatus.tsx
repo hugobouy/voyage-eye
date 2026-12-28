@@ -1,10 +1,10 @@
 import { Button, InlineLoading, InlineNotification, Stack } from '@carbon/react';
 import { useEffect, useState } from 'react';
-import type { Journey } from '../core/journey.ts';
+import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
+import { canRetry, type RouteStatus as Status } from './leg-routes.ts';
 import { describeDistance, failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
-import type { RouteStatus as Status } from './use-route.ts';
 
 /** After this time, the server is probably loading the rail network. */
 const SLOW_AFTER_MS = 1500;
@@ -12,14 +12,14 @@ const STATUS_ID = 'route-status';
 
 interface Props {
   status: Status;
-  journey: Journey;
+  leg: Leg;
   path: Path | null;
   onRetry: () => void;
 }
 
-export function RouteStatus({ status, journey, path, onRetry }: Props) {
+export function RouteStatus({ status, leg, path, onRetry }: Props) {
   const focusAfterRender = useFocusAfterRender();
-  const isSlow = useIsSlow(status.kind === 'finding' && journey.mode === 'rail');
+  const isSlow = useIsSlow(status.kind === 'finding' && leg.mode === 'rail');
   const findingText = isSlow
     ? 'Finding the route… The first one takes several seconds, while the rail network is loaded.'
     : 'Finding the route…';
@@ -45,11 +45,11 @@ export function RouteStatus({ status, journey, path, onRetry }: Props) {
             kind="error"
             role="alert"
             title={failureTitle(status.failure)}
-            subtitle={failureMessage(status.failure, journey.calls)}
+            subtitle={failureMessage(status.failure, leg.calls)}
             lowContrast
             hideCloseButton
           />
-          {status.failure.code !== 'path-not-found' && (
+          {canRetry(status) && (
             <Button
               kind="tertiary"
               size="md"

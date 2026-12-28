@@ -1,4 +1,4 @@
-import type { Journey } from '../core/journey.ts';
+import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
 
 export const CREDIT = 'OpenFreeMap © OpenMapTiles  Data from OpenStreetMap';
@@ -17,11 +17,11 @@ export const dateText = (serviceDate: string): string => dateFormat.format(new D
 export const distanceText = (metres: number): string => `${numberFormat.format(metres / 1000)} km`;
 
 /** The distance shown in the video, at the end or on the way. */
-export const counterText = ({ isIndicative }: Path, metres: number): string =>
+export const counterText = ({ isIndicative }: Pick<Path, 'distance' | 'isIndicative'>, metres: number): string =>
   isIndicative ? `About ${distanceText(metres)}` : distanceText(metres);
 
 /** The name of the train, ferry or bus, then its operator unless the name already says it. */
-export function trainTexts({ serviceName, operator }: Journey): string[] {
+export function trainTexts({ serviceName, operator }: Leg): string[] {
   if (!operator || serviceName.toLowerCase().includes(operator.toLowerCase())) return [serviceName];
   return [serviceName, operator];
 }

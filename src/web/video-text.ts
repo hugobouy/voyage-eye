@@ -22,10 +22,12 @@ export function progressText(percent: number): string {
   return percent === 100 ? 'Finishing the file…' : `${percent}%`;
 }
 
-/** "2026-12-17-eurostar-paris-london-atlas.mp4" */
-export function videoFileName({ journey, from, to, look }: Omit<VideoProject, 'path'>): string {
-  const { serviceDate, operator, serviceName } = journey;
-  const parts = [serviceDate, operator ?? serviceName, from, to, look].map(toFileNamePart);
+/** "2026-12-17-eurostar-paris-london-atlas.mp4". With several legs, without the operator. */
+export function videoFileName(project: VideoProject): string {
+  const { legs, from, to, look } = project;
+  const first = legs.at(0)?.leg;
+  const train = legs.length === 1 ? (first?.operator ?? first?.serviceName) : undefined;
+  const parts = [first?.serviceDate, train, from, to, look].map((part) => toFileNamePart(part ?? ''));
   return `${parts.filter(Boolean).join('-')}.mp4`;
 }
 
