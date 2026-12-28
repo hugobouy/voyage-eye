@@ -71,8 +71,8 @@ feed is available, and the Holyhead – Dublin ferry exports too. Checked on 202
 Layout in [design.md](design.md), logo and colours in [brand.md](brand.md).
 
 - [x] Brand: logo and its files, colours and type
-- [x] 1. Options of the video saved with the journey, and journeys sorted by date of travel or recently added. Also the very tall video
-      page the owner saw: not in Chrome (2026-12-28), find out in which browser
+- [x] 1. Options of the video saved with the journey, and journeys sorted by date of travel or recently added. The very tall video
+      page the owner saw is gone: the page now has the height of the window
 - [x] 2. Video: length, colour of the route, which texts are shown, and "Made with Voyage Eye"
 - [x] 3. Export: size, 60 or 30 frames per second, still image
 - [x] 4. Shorter credits to paste, and a page with the full ones
@@ -83,7 +83,8 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md).
 - [x] 9. The five looks on the route map too, chosen on the map and used for the video
 - [x] 10. What is covered: countries, timetables and saved copies
 - [x] 11. Final check: exports and two independent reviews
-- [ ] Look at it in Safari and Firefox
+- [x] 12. After the owner's first look: pages that fit the window, controls as in the mockup, outlines in the colour of the map
+- [x] Look at it in Safari, Firefox (Zen) and Chrome: done by the owner on 2026-12-28
 
 **Done when** the owner makes a video from a new journey in the new layout, and the journeys already saved still open.
 
