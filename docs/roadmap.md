@@ -82,7 +82,7 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md). How 
 - [x] 7. Journeys page, with the forms in a panel at the side
 - [ ] 8. One page for a journey, with the tabs Route and Video
 - [ ] 9. The five looks on the route map too, chosen on the map and used for the video
-- [ ] 10. What is covered: countries, timetables and saved copies
+- [x] 10. What is covered: countries, timetables and saved copies
 - [ ] 11. Final check: exports, two independent reviews, Safari and Firefox
 
 **Done when** the owner makes a video from a new journey in the new layout, and the journeys already saved still open.
