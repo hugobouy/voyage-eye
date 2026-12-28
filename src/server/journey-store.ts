@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { closeSync, openSync, rmSync } from 'node:fs';
 import { format, parse } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
@@ -83,16 +83,17 @@ export function openJourneyStore(file: string): JourneyStore {
 }
 
 function prepareFile(db: DatabaseSync, file: string) {
-  const version = Number(db.prepare('PRAGMA user_version').get()?.user_version);
+  const version = versionOf(db);
   if (version > VERSION) throw new Error('The journeys were saved by a newer version of Voyage Eye');
   if (version === 1) {
     const copy = saveCopy(db, file);
     try {
       convertToLegs(db);
     } catch (cause) {
-      throw new Error(`The journeys in ${file} could not be converted. The file has not changed. Its copy is ${copy}`, {
-        cause,
-      });
+      const failed = `The journeys in ${file} could not be converted`;
+      if (!isStillVersion1(db)) throw new Error(`${failed}. Their copy is ${copy}. ${reasonOf(cause)}`, { cause });
+      removeCopy(copy);
+      throw new Error(`${failed}. The file has not changed. ${reasonOf(cause)}`, { cause });
     }
   }
   if (version === 0) {
@@ -107,11 +108,22 @@ function prepareFile(db: DatabaseSync, file: string) {
   }
 }
 
+function versionOf(db: DatabaseSync): number {
+  return Number(db.prepare('PRAGMA user_version').get()?.user_version);
+}
+
 /** The journeys exist nowhere else. Without a copy next to the file, it is not converted. */
 function saveCopy(db: DatabaseSync, file: string): string {
   const { dir, name, ext } = parse(file);
   const copy = format({ dir, name: `${name}-before-legs`, ext });
-  if (existsSync(copy)) {
+  const failed = `The journeys in ${file} were not converted, because they could not be copied to ${copy}`;
+  try {
+    // Created here, and only if there is none, so that the file removed after a failure is always our own.
+    closeSync(openSync(copy, 'wx'));
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code !== 'EEXIST') {
+      throw new Error(`${failed}. ${reasonOf(cause)}`, { cause });
+    }
     throw new Error(
       `The journeys in ${file} must be converted, but there is already a copy from before: ${copy}. Move it to another folder, then start again`,
     );
@@ -120,11 +132,33 @@ function saveCopy(db: DatabaseSync, file: string): string {
     // Unlike a copy of the file, it is complete even if another program is writing.
     db.prepare('VACUUM INTO ?').run(copy);
   } catch (cause) {
-    throw new Error(`The journeys in ${file} were not converted, because they could not be copied to ${copy}`, {
-      cause,
-    });
+    removeCopy(copy);
+    throw new Error(`${failed}. ${reasonOf(cause)}`, { cause });
   }
   return copy;
+}
+
+/** Otherwise it would stop the next start. */
+function removeCopy(copy: string) {
+  try {
+    rmSync(copy);
+  } catch (error) {
+    // What failed before matters more.
+    console.error(`${copy} could not be removed`, error);
+  }
+}
+
+/** The version changes together with the journeys, so none of them is converted either. */
+function isStillVersion1(db: DatabaseSync): boolean {
+  try {
+    return !db.isTransaction && versionOf(db) === 1;
+  } catch {
+    return false;
+  }
+}
+
+function reasonOf(cause: unknown): string {
+  return `The reason: ${cause instanceof Error ? cause.message : cause}`;
 }
 
 /** From version 1, where a journey was what a leg is now. All journeys are converted, or none. */
@@ -150,8 +184,13 @@ function inTransaction<T>(db: DatabaseSync, work: () => T): T {
     db.exec('COMMIT');
     return result;
   } catch (error) {
-    // Some errors, such as a full disk, have already ended the transaction.
-    if (db.isTransaction) db.exec('ROLLBACK');
+    try {
+      // Some errors, such as a full disk, have already ended the transaction.
+      if (db.isTransaction) db.exec('ROLLBACK');
+    } catch (rollbackError) {
+      // The first error says what went wrong.
+      console.error(rollbackError);
+    }
     throw error;
   }
 }

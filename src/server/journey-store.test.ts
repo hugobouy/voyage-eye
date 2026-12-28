@@ -171,12 +171,29 @@ describe('a file from before journeys had legs', () => {
     again.close();
   });
 
-  test('does not change when one journey cannot be converted', () => {
+  test('does not change when one journey cannot be converted, and leaves no copy that blocks the next start', () => {
     writeOldFile(row('a', leg('2026-05-01')), ['b', '2026-05-02', '{"mode":'], row('c', leg('2026-05-03')));
     const before = readFileSync(file);
-    expect(() => openJourneyStore(file)).toThrow('could not be converted');
-    expect(readFileSync(file).equals(before)).toBe(true);
-    expect(readRows(copy())).toEqual(readRows(file));
+    for (const _ of ['first start', 'second start']) {
+      // The end is what JSON.parse says.
+      expect(() => openJourneyStore(file)).toThrow(/could not be converted.* has not changed.*JSON/);
+      expect(readFileSync(file).equals(before)).toBe(true);
+      expect(existsSync(copy())).toBe(false);
+    }
+  });
+
+  test('is not converted when it cannot be copied, and the unfinished copy is removed', () => {
+    const large = { ...leg('2026-05-01'), operator: 'x'.repeat(20_000) };
+    writeOldFile(row('a', large), row('b', large));
+    // The first page has the version, and stays readable.
+    const damaged = readFileSync(file);
+    damaged.fill(0xff, 4096);
+    writeFileSync(file, damaged);
+    for (const _ of ['first start', 'second start']) {
+      expect(() => openJourneyStore(file)).toThrow(/could not be copied.*malformed/);
+      expect(readFileSync(file).equals(damaged)).toBe(true);
+      expect(existsSync(copy())).toBe(false);
+    }
   });
 
   test('is not converted when there is a copy already, which is kept', () => {
