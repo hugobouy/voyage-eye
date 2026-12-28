@@ -19,8 +19,8 @@ guidelines, and its default look is exactly the one associated with generated ap
 
 ### Rules
 
-1. Use Carbon's components and spacing. Colours, corners and type sizes come from [brand.md](brand.md): set them once, through the tokens of
-   Carbon where they exist, never in a single component.
+1. Use Carbon's components and spacing. Colours, corners and type sizes come from [brand.md](brand.md) and are set in `src/web/theme.scss`,
+   through the tokens of Carbon where they exist, never in a single component.
 2. No gradients, glass effects, glow, emoji as icons, or decorative cards. The picture of a journey is its real route, not decoration.
 3. One primary action per screen. The map gets the space.
 4. Write plainly: "Export video", not "Create your magic journey".
@@ -28,11 +28,13 @@ guidelines, and its default look is exactly the one associated with generated ap
 6. Say where data comes from: "Timetable from 3 November", not just a time.
 7. Meet WCAG 2.2 AA, including keyboard use.
 
-### Layout (phase 4, not built yet)
+### Layout (phase 4, being built)
 
 Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private).
 
-- **Top bar** on every page: logo, "What is covered", "Settings".
+- **Top bar** on every page: logo, "What is covered" (not built yet), "Settings".
+- **Settings:** light, dark or the same as the system, the way to write dates, kilometres or miles. Each applies at once, in the whole app,
+  in the video and in its credits. They are kept in the browser.
 - **Journeys** is the first page. Each has a sketch of its route in the colours of its look, then its name, train, date and distance.
   Sorted by date of travel or recently added. "Add a journey" opens the forms in a panel at the side.
 - **One page for a journey:** a column on the left, the map or the preview on the right. Two tabs, Route and Video.

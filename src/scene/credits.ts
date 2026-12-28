@@ -1,7 +1,8 @@
+import { formatDate, formatDistance } from '../core/format.ts';
 import type { Provenance } from '../core/journey.ts';
 import { isPort } from '../core/station-list.ts';
 import type { VideoLeg, VideoProject } from './project.ts';
-import { dateText, distanceText, trainTexts } from './texts.ts';
+import { trainTexts } from './texts.ts';
 
 const PROVENANCE: Record<Provenance['kind'], string> = {
   scheduled: 'from a timetable',
@@ -31,7 +32,7 @@ export function credits(project: VideoProject): string {
     ...(legs.every(({ leg }) => leg.calls.every(({ station }) => isPort(station)))
       ? []
       : ['Stations: Trainline, ODbL, https://github.com/trainline-eu/stations']),
-    ...timetables(legs),
+    ...timetables(project),
   ].join('\n');
 }
 
@@ -39,30 +40,30 @@ export function credits(project: VideoProject): string {
  * The short text, which leaves the rest to the page it links to. It starts with what is the same for every video, so that
  * a description with several of them has it once, then the timetables of each.
  */
-export function shortCredits({ legs }: VideoProject): string {
+export function shortCredits(project: VideoProject): string {
   return [
     'Map: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright, © OpenMapTiles, https://openmaptiles.org',
     `Full credits, and what the lines mean: ${FULL_CREDITS}`,
-    ...timetables(legs, 'short'),
+    ...timetables(project, 'short'),
   ].join('\n');
 }
 
-const aboutOneLeg = ({ from, to }: VideoProject, { leg, path }: VideoLeg): string[] => [
-  `${from} to ${to}, ${dateText(leg.serviceDate)}, ${trainTexts(leg).join(', ')}`,
+const aboutOneLeg = ({ from, to, format }: VideoProject, { leg, path }: VideoLeg): string[] => [
+  `${from} to ${to}, ${formatDate(leg.serviceDate, format)}, ${trainTexts(leg).join(', ')}`,
   path.isIndicative
-    ? `The dashed line (about ${distanceText(path.distance)}) is only indicative. It joins the stops, and is not the real route.`
-    : `The route shown (${distanceText(path.distance)}) is the most likely line. It was calculated, and is not a record of where the train ran.`,
+    ? `The dashed line (about ${formatDistance(path.distance, format)}) is only indicative. It joins the stops, and is not the real route.`
+    : `The route shown (${formatDistance(path.distance, format)}) is the most likely line. It was calculated, and is not a record of where the train ran.`,
 ];
 
-function aboutLegs({ from, to, legs }: VideoProject): string[] {
+function aboutLegs({ from, to, legs, format }: VideoProject): string[] {
   return [
     `${from} to ${to}`,
     ...legs.map(({ leg, path }, index) => {
       const names = [leg.calls.at(0), leg.calls.at(-1)].map((call) => call?.station.name);
       const line = path.isIndicative
-        ? `dashed line, about ${distanceText(path.distance)}`
-        : `solid line, ${distanceText(path.distance)}`;
-      return `${index + 1}. ${names.join(' to ')}, ${dateText(leg.serviceDate)}, ${trainTexts(leg).join(', ')} (${PROVENANCE[leg.provenance.kind]}; ${line})`;
+        ? `dashed line, about ${formatDistance(path.distance, format)}`
+        : `solid line, ${formatDistance(path.distance, format)}`;
+      return `${index + 1}. ${names.join(' to ')}, ${formatDate(leg.serviceDate, format)}, ${trainTexts(leg).join(', ')} (${PROVENANCE[leg.provenance.kind]}; ${line})`;
     }),
     ...(legs.some(({ path }) => !path.isIndicative)
       ? ['Solid lines are the most likely route. They were calculated, and are not a record of where the trains ran.']
@@ -74,7 +75,7 @@ function aboutLegs({ from, to, legs }: VideoProject): string[] {
 }
 
 /** Each source once, with all the days it was saved. */
-function timetables(legs: VideoLeg[], length: 'full' | 'short' = 'full'): string[] {
+function timetables({ legs, format }: VideoProject, length: 'full' | 'short' = 'full'): string[] {
   const sources = new Map<string, { shortCredit?: string; days: Set<string> }>();
   for (const { leg } of legs) {
     const { credit, shortCredit, snapshotDate } = leg.provenance;
@@ -87,7 +88,7 @@ function timetables(legs: VideoLeg[], length: 'full' | 'short' = 'full'): string
   return [...sources].map(([credit, { shortCredit, days }]) => {
     // Legs saved before short credits existed only have the full one.
     const text = length === 'short' ? (shortCredit ?? credit) : credit;
-    const dates = [...days].sort().map(dateText);
+    const dates = [...days].sort().map((date) => formatDate(date, format));
     return `Timetable: ${text}${dates.length > 0 ? `, saved on ${dates.join(' and ')}` : ''}`;
   });
 }

@@ -1,15 +1,8 @@
+import { formatDate, formatDates, type TextFormat } from '../core/format.ts';
 import type { Call, Journey, Leg, Provenance } from '../core/journey.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 
 // How a leg and a journey are put into words.
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
-
-/** "2025-11-03" becomes "3 November 2025". It is a calendar date, so the time zone must not shift it. */
-export function formatDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) ? date : dateFormat.format(parsed);
-}
 
 /** The calendar date here, as YYYY-MM-DD. */
 export function localDate(now: Date): string {
@@ -38,11 +31,9 @@ export function journeyName({ legs }: Journey): string {
 }
 
 /** "17 December 2026", or "17 – 18 December 2026" for legs on several days, whatever their order. */
-export function describeDates({ legs }: Journey): string {
+export function describeDates({ legs }: Journey, format: TextFormat): string {
   const dates = legs.flatMap((leg) => (legs.length === 1 ? [leg.serviceDate] : [leg.serviceDate, endDate(leg)])).sort();
-  const [first, last] = [dates.at(0) ?? '', dates.at(-1) ?? ''];
-  if (first === last) return formatDate(first);
-  return dateFormat.formatRange(new Date(`${first}T00:00:00Z`), new Date(`${last}T00:00:00Z`));
+  return formatDates(dates.at(0) ?? '', dates.at(-1) ?? '', format);
 }
 
 /** "3 legs: train, bus, train" */
@@ -84,14 +75,14 @@ export function countTrains(count: number): string {
 }
 
 /** A timetable is a plan: never word it as proof that the train ran. */
-export function describeProvenance(provenance: Provenance): string {
-  const source = describeSource(provenance);
+export function describeProvenance(provenance: Provenance, format: TextFormat): string {
+  const source = describeSource(provenance, format);
   return provenance.kind === 'scheduled' ? `${source}: what was planned, not proof that the train ran` : source;
 }
 
 /** For lists of legs, which say once for all that a timetable is a plan. */
-export function describeSource({ kind, snapshotDate }: Provenance): string {
-  const date = snapshotDate ? ` of ${formatDate(snapshotDate)}` : '';
+export function describeSource({ kind, snapshotDate }: Provenance, format: TextFormat): string {
+  const date = snapshotDate ? ` of ${formatDate(snapshotDate, format)}` : '';
   switch (kind) {
     case 'manual':
       return 'Entered by hand';

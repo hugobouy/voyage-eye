@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg, LngLat, Mode } from '../core/journey.ts';
 import { finalView, viewAt } from './camera.ts';
 import { ICONS } from './icons.ts';
@@ -40,11 +41,12 @@ const project: VideoProject = {
   from: 'A',
   to: 'B',
   look: 'atlas',
+  format: DEFAULT_FORMAT,
 };
 const trip = createTrip(project.legs.map(({ path }) => path));
 
 /** What is visible on a frame: texts, icons, and the dashes of each line. */
-function drawnAt(seconds: number, towns: Town[] = []) {
+function drawnAt(seconds: number, towns: Town[] = [], format = project.format) {
   const texts: string[] = [];
   const places: Point[] = [];
   const icons: string[] = [];
@@ -73,7 +75,7 @@ function drawnAt(seconds: number, towns: Town[] = []) {
   };
   const context = new Proxy(known, { get: (target, key: string) => target[key] ?? (() => {}) });
   const last = finalView(trip);
-  const paint = createPainter(project, trip, last, towns, (text, { size }) => (text.length * size) / 2);
+  const paint = createPainter({ ...project, format }, trip, last, towns, (text, { size }) => (text.length * size) / 2);
   const frame = Math.round(seconds * 60);
   paint(context as unknown as CanvasRenderingContext2D, frame, viewAt(trip, frame));
   return { texts, places, icons, lines };
@@ -105,6 +107,12 @@ describe('a journey by train, then by bus', () => {
       expect(texts.filter((text) => text === '17 December 2026')).toHaveLength(1);
       expect(icons.length).toBeLessThan(2);
     }
+  });
+
+  it('writes the date and the distance as the project says', () => {
+    const { texts } = drawnAt(trip.seconds - 1 / 60, [], { date: 'month-first', distance: 'mi' });
+    expect(texts).toContain('December 17, 2026');
+    expect(texts).toContain('About 249 mi');
   });
 
   it('shows the bus on the second leg, and both lines at the end', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg } from '../core/journey.ts';
 import { changedName, formatTime, nameError, progressText, videoFileName } from './video-text.ts';
 
@@ -12,11 +13,12 @@ const leg: Leg = {
 };
 
 const look = 'night';
+const format = DEFAULT_FORMAT;
 const legs = [{ leg, path: { line: [], distance: 0, passes: [] } }];
 
 describe('file name', () => {
   it('gives the date, the operator, both names and the look', () => {
-    expect(videoFileName({ legs, from: 'Paris', to: 'London', look })).toBe(
+    expect(videoFileName({ legs, from: 'Paris', to: 'London', look, format })).toBe(
       '2026-12-17-eurostar-paris-london-night.mp4',
     );
   });
@@ -29,24 +31,27 @@ describe('file name', () => {
         from: 'Paris',
         to: 'London',
         look,
+        format,
       }),
     ).toBe('2026-12-17-eurostar-9025-paris-london-night.mp4');
   });
 
   it('keeps safe characters only', () => {
-    expect(videoFileName({ legs, from: 'Mâcon / Sacré-Cœur ', to: '../Saint-Étienne: “Châteaucreux”', look })).toBe(
-      '2026-12-17-eurostar-macon-sacre-coeur-saint-etienne-chateaucreux-night.mp4',
-    );
+    expect(
+      videoFileName({ legs, from: 'Mâcon / Sacré-Cœur ', to: '../Saint-Étienne: “Châteaucreux”', look, format }),
+    ).toBe('2026-12-17-eurostar-macon-sacre-coeur-saint-etienne-chateaucreux-night.mp4');
   });
 
   it('leaves out the operator when there are several legs', () => {
-    expect(videoFileName({ legs: [...legs, ...legs], from: 'Paris', to: 'Dublin', look })).toBe(
+    expect(videoFileName({ legs: [...legs, ...legs], from: 'Paris', to: 'Dublin', look, format })).toBe(
       '2026-12-17-paris-dublin-night.mp4',
     );
   });
 
   it('leaves out a name without any safe character', () => {
-    expect(videoFileName({ legs, from: 'Москва', to: 'Paris', look })).toBe('2026-12-17-eurostar-paris-night.mp4');
+    expect(videoFileName({ legs, from: 'Москва', to: 'Paris', look, format })).toBe(
+      '2026-12-17-eurostar-paris-night.mp4',
+    );
   });
 });
 

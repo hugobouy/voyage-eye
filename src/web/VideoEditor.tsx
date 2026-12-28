@@ -17,8 +17,10 @@ import { ExportPanel } from './ExportPanel.tsx';
 import { failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { usePreview } from './use-preview.ts';
+import { useFormat } from './use-settings.ts';
 import { useSettled } from './use-settled.ts';
 import { useVideoExport } from './use-video-export.ts';
+import { useVideoFormat } from './use-video-format.ts';
 import type { VideoOptionsState } from './use-video-options.ts';
 import { VideoPreview } from './VideoPreview.tsx';
 import { changedName, nameError } from './video-text.ts';
@@ -40,20 +42,21 @@ export function VideoEditor({ legs, videoOptions }: Props) {
   const [from, setFrom] = useState(options.from?.name ?? start?.name ?? '');
   const [to, setTo] = useState(options.to?.name ?? end?.name ?? '');
   const look = lookFor(options.look);
+  const { state, start: startExport, cancel } = useVideoExport();
+  const format = useVideoFormat(state.status);
   const fromError = nameError(from);
   const toError = nameError(to);
   const isValid = !fromError && !toError;
 
   const [fromName, toName] = [from.trim(), to.trim()];
   const project = useMemo<VideoProject>(
-    () => ({ legs, from: fromName, to: toName, look }),
-    [legs, fromName, toName, look],
+    () => ({ legs, from: fromName, to: toName, look, format }),
+    [legs, fromName, toName, look, format],
   );
   const previewProject = useSettled(project, isValid);
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const preview = usePreview(canvas, previewProject);
-  const { state, start: startExport, cancel } = useVideoExport();
   const focusAfterRender = useFocusAfterRender();
   const isExporting = state.status === 'working';
 
@@ -144,6 +147,7 @@ export function VideoEditor({ legs, videoOptions }: Props) {
 }
 
 function NotSaved({ code, onRetry }: { code: FailureCode; onRetry: () => void }) {
+  const format = useFormat();
   const failure = { step: 'save-video', code } as const;
   return (
     <Stack gap={5}>
@@ -152,7 +156,7 @@ function NotSaved({ code, onRetry }: { code: FailureCode; onRetry: () => void })
         kind="error"
         role="alert"
         title={failureTitle(failure)}
-        subtitle={failureMessage(failure, [])}
+        subtitle={failureMessage(failure, [], format)}
         lowContrast
         hideCloseButton
       />

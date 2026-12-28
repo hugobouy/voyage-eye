@@ -2,16 +2,11 @@ import { ArrowLeft } from '@carbon/icons-react';
 import { Button, Column, Grid, InlineNotification, SkeletonText, Stack } from '@carbon/react';
 import { type ReactNode, useEffect } from 'react';
 import type { SavedJourney } from '../core/api.ts';
-import {
-  describeDates,
-  describeLegs,
-  describeProvenance,
-  describeRoute,
-  formatDate,
-  journeyName,
-} from './journey-text.ts';
+import { formatDate } from '../core/format.ts';
+import { describeDates, describeLegs, describeProvenance, describeRoute, journeyName } from './journey-text.ts';
 import { failureMessage } from './route-text.ts';
 import { type JourneyUpdate, useJourney } from './use-journey.ts';
+import { useFormat } from './use-settings.ts';
 
 export const PAGE_HEADING_ID = 'journey-page-heading';
 
@@ -28,6 +23,7 @@ interface Props {
 /** Loads a journey, and shows what it is above the content of the page. */
 export function JourneyPage({ id, title, backLabel, onBack, children }: Props) {
   const { state, retry, update } = useJourney(id);
+  const format = useFormat();
   const journey = state.status === 'ready' ? state.journey : null;
   const onlyLeg = journey?.legs.length === 1 ? journey.legs[0] : undefined;
 
@@ -52,14 +48,14 @@ export function JourneyPage({ id, title, backLabel, onBack, children }: Props) {
               {onlyLeg && (
                 <>
                   <p className="journey-line">
-                    {formatDate(onlyLeg.serviceDate)}, {describeRoute(onlyLeg)}
+                    {formatDate(onlyLeg.serviceDate, format)}, {describeRoute(onlyLeg)}
                   </p>
-                  <p className="helper-text">{describeProvenance(onlyLeg.provenance)}</p>
+                  <p className="helper-text">{describeProvenance(onlyLeg.provenance, format)}</p>
                 </>
               )}
               {journey && !onlyLeg && (
                 <p className="journey-line">
-                  {describeDates(journey)}, {describeLegs(journey)}
+                  {describeDates(journey, format)}, {describeLegs(journey)}
                 </p>
               )}
             </div>
@@ -74,7 +70,7 @@ export function JourneyPage({ id, title, backLabel, onBack, children }: Props) {
                   subtitle={
                     state.code === 'not-found'
                       ? 'It may have been deleted, or the address is incomplete.'
-                      : failureMessage({ step: 'find', code: state.code }, [])
+                      : failureMessage({ step: 'find', code: state.code }, [], format)
                   }
                   lowContrast
                   hideCloseButton

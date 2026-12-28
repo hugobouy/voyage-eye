@@ -2,6 +2,7 @@ import type { SavedJourney } from '../core/api.ts';
 import { deleteJourney, failureCode } from './api.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { describeDates, describeLegs, describeRoute, journeyName } from './journey-text.ts';
+import { useFormat } from './use-settings.ts';
 
 interface Props {
   journey: SavedJourney;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function DeleteJourneyDialog({ journey, onCancel, onDeleted }: Props) {
+  const format = useFormat();
   const [first, ...others] = journey.legs;
 
   async function remove() {
@@ -31,7 +33,7 @@ export function DeleteJourneyDialog({ journey, onCancel, onDeleted }: Props) {
       onConfirm={remove}
       onCancel={onCancel}
     >
-      {journeyName(journey)}, {describeDates(journey)},{' '}
+      {journeyName(journey)}, {describeDates(journey, format)},{' '}
       {first && others.length === 0 ? describeRoute(first) : describeLegs(journey)}. This cannot be undone.
     </ConfirmDialog>
   );

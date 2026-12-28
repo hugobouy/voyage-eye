@@ -2,7 +2,7 @@
 
 How Voyage Eye looks: its logo, colours and type. Accepted by the owner on 2026-12-28, from the
 [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private). Layout and components are in [design.md](design.md).
-The app does not use it yet: that is phase 4.
+The app takes its colours, corners and sizes from one file, `src/web/theme.scss`: change both together.
 
 ## Logo
 
@@ -22,6 +22,7 @@ The studies that led to it, with the ideas and colours not kept, are in the
 | [`app-icon.svg`](brand/app-icon.svg) | Square icons larger than 32 px |
 | [`icon-small.svg`](brand/icon-small.svg), [`icon-small-dark.svg`](brand/icon-small-dark.svg) | Browser tab, and any icon of 32 px or less. Simpler, with thicker lines |
 
+- The app serves the files of this folder as they are (`publicDir` in `src/web/vite.config.ts`), so there is no second copy.
 - Keep a free space around it as wide as the full station.
 - At least 24 pixels high with the name, 20 for the mark alone. Smaller than that, use the small icon.
 - Only the colours of these files, or all black or all white where there is one colour. No shadow, gradient or outline. Not on a mid tone.
@@ -51,7 +52,19 @@ Ink and poppy. The interface is almost black and white, so that the maps bring t
 - **Links** are ink and underlined. Selected things also differ by weight, a border or a mark, never by colour alone.
 - **The two colours of the logo** need a contrast of about 3 to 1 with each other, or they compete. Ink and poppy have 4.0 on light
   backgrounds and 2.8 on dark ones.
-- **Errors, warnings and success** keep the colours of Carbon.
+- **Errors, warnings and success** keep the colours of Carbon. On dark backgrounds, where Carbon has one grey for all messages, the
+  background is the tint, and only the edge and the icon have a colour. Calculated on 2026-12-28:
+
+| Contrast with | Background | Soft | Tint | Its own message |
+|---|---|---|---|---|
+| Text of an error, light `#da1e28` | 5.0 | 4.5 | 4.1, so never there | – |
+| Text of an error, dark `#ff8389` | 7.7 | 6.9 | 5.6 | – |
+| Icon and edge of an error, light `#da1e28`, dark `#fa4d56` | 5.0, 5.4 | 4.5, 4.9 | 4.1, 4.0 | 4.6, 4.0 |
+| Icon and edge of a success, light `#24a148`, dark `#42be65` | 3.4, 7.6 | 3.0, 6.8 | 2.7, 5.6 | 3.1, 5.6 |
+| Icon and edge of a warning, `#f1c21b` | 1.7, 10.8 | 1.5, 9.7 | 1.4, 7.9 | 1.5, 7.9 |
+
+- **The yellow** is too pale on light backgrounds to be seen alone. So a warning always has a title, and its icon a black mark. The text of a
+  message is ink: at least 11.9 on all of them. White on the red button has 5.0.
 - **Maps and videos** have their own colours, the five [looks](design.md#looks).
 
 ## Type
