@@ -150,8 +150,8 @@ export async function saveViaPoints(id: string, leg: SavedLeg, via: ViaPoint[]):
 }
 
 /** Replaces all options of the video. Arrives even if the page is closed or loaded again meanwhile. */
-export async function saveVideoOptions(id: string, video: VideoOptions): Promise<void> {
-  await sendJson('PUT', `${journeyUrl(id)}/video`, video, { keepalive: true });
+export function saveVideoOptions(id: string, video: VideoOptions): Promise<SavedJourney> {
+  return sendJson('PUT', `${journeyUrl(id)}/video`, video, { keepalive: true });
 }
 
 export async function findPath(id: string, legId: string, signal: AbortSignal): Promise<Path> {

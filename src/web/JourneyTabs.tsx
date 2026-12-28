@@ -1,5 +1,5 @@
 import { InlineNotification, Stack, Tab, TabList, TabPanel, TabPanels, Tabs } from '@carbon/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
 import type { ViaPoint } from '../core/path.ts';
 import { ChoicesNotSaved } from './ChoicesNotSaved.tsx';
@@ -39,7 +39,11 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
   const [notice, setNotice] = useState<Notice | null>(null);
   // The first functions given are kept, which is fine: what they call does not change.
   const { legRoutes, change, retry } = useLegRoutes(journey, onChanged, showVia, refuseVia);
-  const videoOptions = useVideoOptions(journey, onChanged);
+  const [lastSaved, setLastSaved] = useState<SavedJourney | null>(null);
+  const videoOptions = useVideoOptions(journey, (saved) => {
+    onChanged();
+    setLastSaved(saved);
+  });
   const { saveState } = videoOptions;
   const videoExport = useVideoExport();
   const isExporting = videoExport.state.status === 'working';
@@ -52,6 +56,16 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
     onExporting(isExporting);
     return () => onExporting(false);
   }, [isExporting, onExporting]);
+
+  const showOtherLegs = useEffectEvent((saved: SavedJourney) => {
+    if (coursesOf(saved) === coursesOf(journey)) return;
+    setNotice({ kind: 'info', title: 'Journey changed', text: NOW_AS_SAVED });
+    refresh();
+  });
+  // The choices are saved also when another tab changed the legs. Without this, the video would still have the old ones.
+  useEffect(() => {
+    if (lastSaved) showOtherLegs(lastSaved);
+  }, [lastSaved]);
 
   const focusTab = () => tabs.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
 
@@ -156,3 +170,9 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
     </Tabs>
   );
 }
+
+/** What the line and the texts of the video depend on, to compare. */
+const coursesOf = ({ legs }: SavedJourney): string =>
+  JSON.stringify(
+    legs.map(({ id, mode, serviceName, serviceDate, calls }) => [id, mode, serviceName, serviceDate, calls]),
+  );

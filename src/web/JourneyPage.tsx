@@ -33,7 +33,7 @@ export function JourneyPage({ id, view, isHidden, onChanged, onExporting }: Prop
   return (
     <section aria-labelledby={PAGE_HEADING_ID} aria-busy={state.status === 'loading'} className="journey-page">
       <div className="journey-page__header">
-        <Button className="journey-page__back" kind="ghost" size="md" renderIcon={ArrowLeft} onClick={closeJourney}>
+        <Button className="back-button" kind="ghost" size="md" renderIcon={ArrowLeft} onClick={closeJourney}>
           Back to journeys
         </Button>
         <Stack gap={5}>

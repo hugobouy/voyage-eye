@@ -266,6 +266,18 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
       ['Bus 3', 0],
     ]);
   });
+
+  await test.step('and also when only the video was changed here', async () => {
+    const bus = (await readJourney(page, journey.id)).legs[1];
+    await page.request.delete(`${app.url}api/journeys/${journey.id}/legs/${bus?.id}`);
+    await page.getByRole('tab', { name: 'Video' }).click();
+    await page.getByText('Night', { exact: true }).click();
+    await expect(page.getByText('Journey changed', { exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Night', exact: true })).toBeChecked();
+    await page.getByRole('tab', { name: 'Route' }).click();
+    await expect(page.getByRole('heading', { name: '1. Bus 2' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '2. Bus 3' })).toHaveCount(0);
+  });
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
@@ -726,6 +738,7 @@ test('the tabs of a journey follow the keyboard and the address, and keep what t
     await route.click();
     await expect(map).toBeVisible();
     await video.click();
+    await expect(video).toHaveAttribute('aria-selected', 'true');
     await page.goBack();
     await expect(route).toBeFocused();
   });

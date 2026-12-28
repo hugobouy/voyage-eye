@@ -392,6 +392,8 @@ $corner-large: 10px;
 
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
     background-color: var(--map-ground);
+    font: inherit;
+    font-size: 0.8125rem;
 
     &,
     a {
