@@ -74,4 +74,7 @@ it('names the legs that block the video, also when they have the same name', () 
   expect(missing(failed, finding, failed)).toBe(
     'A video needs the route of every leg. Not available: leg 1 (Train) and leg 3 (Train).',
   );
+  // Always in sight, so it stays short.
+  expect(missing(failed, finding, failed, failed)).toBe('A video needs the route of every leg. 3 legs have no route.');
+  expect(missing(finding, finding, finding)).toBe('Finding the route of 3 legs…');
 });

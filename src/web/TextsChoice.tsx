@@ -18,8 +18,12 @@ export function TextsChoice({ hidden, onChange, disabled }: Props) {
   return (
     <CheckboxGroup
       disabled={disabled}
-      legendText="Texts in the video"
-      helperText="The credit of the map always stays: its licence asks for it."
+      className="texts-choice"
+      legendText={
+        <>
+          Show in the video <span className="choice__detail">the map credit always stays</span>
+        </>
+      }
     >
       {VIDEO_TEXTS.map((text) => (
         <Checkbox

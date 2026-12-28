@@ -33,7 +33,11 @@ export function VideoTab({ legRoutes, videoOptions, videoExport, isShown, onRetr
         <VideoEditor legs={legs} videoOptions={videoOptions} videoExport={videoExport} isShown={isShown} />
       ) : (
         <div className="journey-page__main journey-page__main--video">
-          <div className="video-preview" />
+          <div className="video-stage">
+            <div className="video-stage__screen">
+              <div className="video-preview" />
+            </div>
+          </div>
         </div>
       )}
     </>

@@ -126,6 +126,7 @@ test('enter a train and its replacement bus, export them as one video', async ({
     await expect(page.getByRole('heading', { level: 2, name: 'Lille Flandres to Arras' })).toBeVisible();
     await expect(shownDistance(page, 'About 16 km')).toBeVisible();
     await page.getByRole('button', { name: 'Show on the map leg 1 (TER 5678)' }).click();
+    await expectSelected(page, 'leg 1 (TER 5678)');
     await expect(shownDistance(page, '29 km by rail')).toBeVisible();
     await expect(makeVideo).toBeEnabled();
   });
@@ -153,9 +154,7 @@ test('enter a train and its replacement bus, export them as one video', async ({
     await expect(slider).toHaveAttribute('aria-valuenow', '480');
     await slider.press('ArrowRight');
     await expect(slider).toHaveAttribute('aria-valuenow', '486');
-    await expect(page.getByLabel('Credits to paste in the video description')).toHaveValue(
-      /1\. Lille .*\n2\. Lens to Arras/,
-    );
+    await expectCredits(page, /1\. Lille .*\n2\. Lens to Arras/);
     await startAndCancelExport(page);
   });
 
@@ -169,28 +168,30 @@ test('choose the size and speed of the file, save a still image', async ({ page 
   await page.goto(`${app.url}#journey/${journey.id}/video`);
   await expect(page.getByText('Preview ready.')).toBeAttached();
   const exportButton = page.getByRole('button', { name: 'Export video' });
+  const size = page.getByRole('combobox', { name: 'Size' });
+  const speed = page.getByRole('combobox', { name: 'Frames per second' });
 
   await test.step('a smaller size is proposed when the browser cannot encode it, and never chosen for the user', async () => {
     await expect(page.getByText(/It can do 2560 × 1440 at 60 frames per second: choose that above/)).toBeVisible();
     await expect(exportButton).toBeDisabled();
-    await expect(page.getByRole('radio', { name: '3840 × 2160' })).toBeChecked();
-    await page.getByText('2560 × 1440', { exact: true }).click();
+    await expect(size).toHaveValue('3840x2160');
+    await size.selectOption('1440p (2560 × 1440)');
     await expect(exportButton).toBeEnabled();
   });
 
   await test.step('the choices come back after loading the page again', async () => {
-    await page.getByText('1920 × 1080', { exact: true }).click();
-    await page.getByText('30', { exact: true }).click();
+    await size.selectOption('1080p (1920 × 1080)');
+    await speed.selectOption('30');
     await page.reload();
-    await expect(page.getByRole('radio', { name: '1920 × 1080' })).toBeChecked();
-    await expect(page.getByRole('radio', { name: '30', exact: true })).toBeChecked();
+    await expect(size).toHaveValue('1920x1080');
+    await expect(speed).toHaveValue('30');
     await expect(page.getByText(/^MP4, 1920 × 1080 at 30 frames per second\./)).toBeVisible();
   });
 
   await test.step('the still image has the chosen size', async () => {
     const [file] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Save still image' }).click(),
+      page.getByRole('button', { name: 'Save a still image' }).click(),
     ]);
     expect(file.suggestedFilename()).toBe('2026-12-17-bus-6-lille-flandres-lens-atlas.png');
     const png = await readFile(await file.path());
@@ -228,9 +229,9 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
     (await readJourney(page, journey.id)).legs.map((leg) => [leg.serviceName, leg.via.length]);
 
   await test.step('after the leg was moved, without having been chosen', async () => {
-    await expect(page.getByRole('heading', { name: 'Route of leg 1 (Bus 1)' })).toBeVisible();
+    await expectSelected(page, 'leg 1 (Bus 1)');
     await page.getByRole('button', { name: 'Move leg 1 (Bus 1) down' }).click();
-    await expect(page.getByRole('heading', { name: 'Route of leg 2 (Bus 1)' })).toBeVisible();
+    await expectSelected(page, 'leg 2 (Bus 1)');
     await map.click({ position: { x: 100, y: 100 } });
     await expect.poll(viaCounts).toEqual([
       ['Bus 2', 0],
@@ -275,10 +276,72 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
     await expect(page.getByText('Journey changed', { exact: true })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Night', exact: true })).toBeChecked();
     await page.getByRole('tab', { name: 'Route' }).click();
-    await expect(page.getByRole('heading', { name: '1. Bus 2' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '2. Bus 3' })).toHaveCount(0);
+    // The only leg has no number.
+    await expect(page.getByRole('heading', { name: 'Bus 2', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bus 3' })).toHaveCount(0);
   });
   expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('a click on the card of a leg shows it, and has its via points', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1', 'Bus 2', 'Bus 3');
+  await page.goto(`${app.url}#journey/${journey.id}`);
+  const map = page.getByRole('region', { name: 'Map of the route' });
+  const cards = page
+    .getByRole('list', { name: /legs/ })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading') });
+  const cardOf = (name: string) => cards.filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expectSelected(page, 'leg 1 (Bus 1)');
+
+  await test.step('from its text, but not from what has its own use', async () => {
+    await cardOf('2. Bus 2').getByText('17 December 2026').click();
+    await expectSelected(page, 'leg 2 (Bus 2)');
+    await cardOf('3. Bus 3').getByRole('button', { name: 'Change leg 3 (Bus 3)' }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expectSelected(page, 'leg 2 (Bus 2)');
+    await cardOf('1. Bus 1').getByRole('button', { name: 'Remove leg 1 (Bus 1)' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expectSelected(page, 'leg 2 (Bus 2)');
+  });
+
+  await test.step('and not at the end of selecting its text', async () => {
+    const box = await cardOf('3. Bus 3').getByText('17 December 2026').boundingBox();
+    if (!box) throw new Error('No date');
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 80, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => String(getSelection()))).not.toBe('');
+    await expectSelected(page, 'leg 2 (Bus 2)');
+    await page.evaluate(() => getSelection()?.removeAllRanges());
+  });
+
+  await test.step('via points are inside the card, and can be removed there', async () => {
+    const card = cardOf('2. Bus 2');
+    await map.click({ position: { x: 300, y: 200 } });
+    await expect(card.getByText(/^Via point 1, between/)).toBeVisible();
+    await map.click({ position: { x: 500, y: 300 } });
+    await expect(card.getByText(/^Via point 2, between/)).toBeVisible();
+    await expect(card.getByRole('heading', { name: 'Via points of leg 2 (Bus 2)' })).toBeVisible();
+
+    await cardOf('1. Bus 1').getByText('17 December 2026').click();
+    await expectSelected(page, 'leg 1 (Bus 1)');
+    await expect(card.getByText('2 via points', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Remove via point/ })).toHaveCount(0);
+
+    await card.getByText('2 via points', { exact: true }).click();
+    const remove = card.getByRole('button', { name: /^Remove via point/ });
+    await expect(remove).toHaveCount(2);
+    await remove.first().click();
+    await expect(remove).toHaveCount(1);
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await expect(page.getByRole('heading', { name: 'Not the right line? For leg 2 (Bus 2)' })).toBeFocused();
+    await expect.poll(async () => (await readJourney(page, journey.id)).legs[1]?.via).toEqual([]);
+  });
+  checkPage();
 });
 
 test('the list gives the distance once the route was found, and the new one after a via point', async ({ page }) => {
@@ -503,30 +566,30 @@ test('length, colour of the route and texts change the video, and come back', as
   await expect(page.getByText('0:08 of 0:08')).toBeVisible();
 
   await test.step('the preview stays at its end when the length changes', async () => {
-    await page.getByText('Long, 12 seconds', { exact: true }).click();
+    await page.getByText('12 s', { exact: true }).click();
     await expect(page.getByText('0:12 of 0:12')).toBeVisible();
-    await page.getByText('Short, 6 seconds', { exact: true }).click();
+    await page.getByText('6 s', { exact: true }).click();
     await expect(page.getByText('0:06 of 0:06')).toBeVisible();
   });
 
   await test.step('the colour stays between light looks, and not from a light one to a dark one', async () => {
     await expect(choice('Deep red, as in Atlas')).toBeChecked();
-    await page.getByText('Blue', { exact: true }).click();
+    // Only the colour itself can be seen, and its name when the pointer is on it.
+    await page.getByTitle('Blue', { exact: true }).click();
     await page.getByText('Paper', { exact: true }).click();
     await expect(choice('Blue')).toBeChecked();
     await expect.poll(video).toEqual({ length: 'short', look: 'paper', routeColour: 'blue' });
     await page.getByText('Night', { exact: true }).click();
     await expect(choice('Yellow, as in Night')).toBeChecked();
     await expect.poll(video).toEqual({ length: 'short', look: 'night' });
-    await page.getByText('Mint', { exact: true }).click();
+    await page.getByTitle('Mint', { exact: true }).click();
   });
 
   await test.step('all come back', async () => {
     await page.getByText('Distance', { exact: true }).click();
-    const credits = page.getByLabel('Credits to paste in the video description');
-    await expect(credits).toHaveValue(/17 December 2026/);
+    await expectCredits(page, /17 December 2026/);
     await page.getByText('Date', { exact: true }).click();
-    await expect(credits).not.toHaveValue(/17 December 2026/);
+    await expectCredits(page, /^(?![\s\S]*17 December 2026)/);
     await page.reload();
     await expect(choice('Short, 6 seconds')).toBeChecked();
     await expect(choice('Mint')).toBeChecked();
@@ -550,8 +613,7 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
   const journey = await createJourney(page, 'Bus 1');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto(`${app.url}#journey/${journey.id}/video`);
-  const credits = page.getByLabel('Credits to paste in the video description');
-  await expect(credits).toHaveValue(/17 December 2026.*\n.*about 29 km/);
+  await expectCredits(page, /17 December 2026.*\n.*about 29 km/);
 
   const openSettings = page.getByRole('button', { name: 'Settings' });
   const dialog = page.getByRole('dialog', { name: 'Settings' });
@@ -568,8 +630,8 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
   await expect(openSettings).toBeFocused();
 
   const expectChosen = async () => {
-    await expect(credits).toHaveValue(/December 17, 2026.*\n.*about 18 mi/);
-    await expect(page.getByText('December 17, 2026, Bus 1', { exact: true })).toBeVisible();
+    await expectCredits(page, /December 17, 2026.*\n.*about 18 mi/);
+    await expect(page.getByText('December 17, 2026, about 18 mi', { exact: true })).toBeVisible();
     await expect.poll(() => backgroundOf(page)).toBe(DARK);
   };
   await expectChosen();
@@ -592,7 +654,6 @@ test('an export keeps its format when the settings change meanwhile', async ({ p
   const journey = await createJourney(page, 'Bus 1');
   await page.goto(`${app.url}#journey/${journey.id}/video`);
   await expect(page.getByText('Preview ready.')).toBeAttached();
-  const credits = page.getByLabel('Credits to paste in the video description');
   await page.getByRole('button', { name: 'Export video' }).click();
   await expect(page.getByRole('progressbar', { name: 'Exporting the video' })).toBeVisible();
   // As another tab does it: the page is too busy drawing to be clicked quickly.
@@ -601,11 +662,11 @@ test('an export keeps its format when the settings change meanwhile', async ({ p
     localStorage.setItem('voyage-eye-settings', JSON.stringify(settings));
     window.dispatchEvent(new StorageEvent('storage', { key: 'voyage-eye-settings' }));
   });
-  await expect(page.getByText('December 17, 2026, Bus 1', { exact: true })).toBeVisible({ timeout: 60_000 });
-  await expect(credits).toHaveValue(/17 December 2026.*\n.*about 29 km/);
+  await expect(page.getByText('December 17, 2026, about 18 mi', { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expectCredits(page, /17 December 2026.*\n.*about 29 km/);
   // Without a file, nothing has to match.
   await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
-  await expect(credits).toHaveValue(/December 17, 2026.*\n.*about 18 mi/);
+  await expectCredits(page, /December 17, 2026.*\n.*about 18 mi/);
   checkPage();
 });
 
@@ -783,7 +844,6 @@ test('the video follows a leg that changes after its tab was open', async ({ pag
   const video = page.getByRole('tab', { name: 'Video' });
   const from = page.getByRole('textbox', { name: 'From' });
   const to = page.getByRole('textbox', { name: 'To', exact: true });
-  const credits = page.getByLabel('Credits to paste in the video description');
   await from.fill('Lille');
   await to.fill('Lens centre');
   await expect.poll(async () => (await readJourney(page, journey.id)).video?.to?.name).toBe('Lens centre');
@@ -801,7 +861,7 @@ test('the video follows a leg that changes after its tab was open', async ({ pag
     await expect(to).toHaveValue('Arras');
     await expect(from).toHaveValue('Lille');
     await expect(page.getByRole('img', { name: 'The video, from Lille to Arras' })).toBeVisible();
-    await expect(credits).toHaveValue(/2\. Lille Flandres to Arras/);
+    await expectCredits(page, /2\. Lille Flandres to Arras/);
     // The next choice must not save the old name again.
     await page.getByText('Night', { exact: true }).click();
     await expect.poll(async () => (await readJourney(page, journey.id)).video?.look).toBe('night');
@@ -948,6 +1008,104 @@ const DARK = 'rgb(23, 21, 26)';
 const backgroundOf = (page: Page): Promise<string> =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
+test('the page of a journey fits the window, and only its column scrolls', async ({ page }) => {
+  const checkPage = await openApp(page);
+  // The longest that has to fit: four stops, and a title on two lines.
+  const data = { ...busFrom('trainline:1', 'trainline:2', 'trainline:4', 'trainline:1'), serviceName: 'Bus 1' };
+  const one = (await (await page.request.post(`${app.url}api/journeys`, { data })).json()) as SavedJourney;
+  const several = await createJourney(page, 'Bus 1', 'Bus 2', 'Bus 3');
+  const map = page.getByRole('region', { name: 'Map of the route' });
+  const picture = page.getByRole('img', { name: /^The video/ });
+  const top = page.getByRole('link', { name: 'Voyage Eye' });
+  /** Turns the wheel over the column, as far as it goes. Nothing else may move. */
+  async function scrollColumn(last: Locator) {
+    await page.getByRole('heading', { level: 2 }).filter({ visible: true }).hover();
+    await page.mouse.wheel(0, 5000);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => [window.scrollY, document.documentElement.scrollTop])).toEqual([0, 0]);
+    await expect(top).toBeInViewport({ ratio: 1 });
+  }
+  const expectNoScrolling = async () =>
+    expect(
+      await page.evaluate(() => {
+        const { scrollHeight, clientHeight, scrollWidth, clientWidth } = document.documentElement;
+        return [scrollHeight - clientHeight, scrollWidth - clientWidth];
+      }),
+    ).toEqual([0, 0]);
+
+  for (const [width, height] of [
+    [1512, 780],
+    [1280, 720],
+    [375, 812],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const isBeside = width > 960;
+    for (const journey of [one, several]) {
+      await test.step(`${journey === one ? 'one leg' : 'three legs'} at ${width} x ${height}`, async () => {
+        await page.goto(`${app.url}#journey/${journey.id}`);
+        const makeVideo = page.getByRole('button', { name: 'Make the video' });
+        await expect(makeVideo).toBeEnabled();
+        await expectNoScrolling();
+        await expect(map).toBeInViewport({ ratio: 1 });
+        await expect(makeVideo).toBeInViewport({ ratio: 1 });
+        const addLeg = page.getByRole('button', { name: 'Add a leg' });
+        if (journey === one) {
+          const title = await page.getByRole('heading', { level: 2 }).filter({ visible: true }).boundingBox();
+          expect(title?.height, 'two lines').toBeGreaterThan(50);
+          await expect(page.getByRole('heading', { name: 'Not the right line?' })).toBeAttached();
+        }
+        if (isBeside && journey === one) {
+          await expect(addLeg).toBeInViewport({ ratio: 1 });
+          const hidden = await page
+            .locator('.journey-page__side')
+            .evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight);
+          expect(hidden, 'nothing to scroll').toBe(0);
+        }
+        await scrollColumn(addLeg);
+        await expect(map).toBeInViewport({ ratio: 1 });
+        await expect(makeVideo).toBeInViewport({ ratio: 1 });
+
+        await makeVideo.click();
+        await expect(page.getByText('Preview ready.')).toBeAttached();
+        await expectNoScrolling();
+        const exportVideo = page.getByRole('button', { name: 'Export video' });
+        const lastChoice = page.getByText('“Made with Voyage Eye”', { exact: true });
+        if (isBeside) {
+          await expect(exportVideo).toBeInViewport({ ratio: 1 });
+          await expect(lastChoice).toBeInViewport({ ratio: 1 });
+        }
+        await expect(picture).toBeInViewport({ ratio: 1 });
+        await scrollColumn(isBeside ? lastChoice : exportVideo);
+        await expect(picture).toBeInViewport({ ratio: 1 });
+      });
+    }
+  }
+  // The test browser cannot encode in hardware, and says so.
+  checkPage();
+});
+
+test('the list of journeys comes back where it was left', async ({ page }) => {
+  const checkPage = await openApp(page);
+  for (const name of ['Bus 21', 'Bus 22', 'Bus 23', 'Bus 24']) await createJourney(page, name);
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.reload();
+  const last = page.getByRole('link', { name: /Bus \d/ }).last();
+  // It scrolls to the link, which a click of the test could do too, after the position was read.
+  await last.focus();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  const position = await page.evaluate(() => window.scrollY);
+  await last.press('Enter');
+  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  await expect(last).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
+  await page.getByRole('link', { name: 'What is covered' }).first().click();
+  await expect(page.getByRole('heading', { name: 'What is covered' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('link', { name: 'Trainline, ODbL' })).toBeAttached();
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position);
+  checkPage();
+});
+
 test('the look chosen on the map is the one of the video, and leaves the route as it was', async ({ page }) => {
   const checkPage = await openApp(page);
   const journey = await createJourney(page, 'Bus 8');
@@ -1083,7 +1241,7 @@ test('names, look and sorting come back, also when the page is left at once', as
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect.poll(async () => (await readJourney(page, journey.id)).video?.to?.name).toBe('Lens-Liévin');
     await expect(page.getByText('Choices not saved', { exact: true })).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Choices' })).toBeFocused();
+    await expect(page.getByRole('tab', { name: 'Video' })).toBeFocused();
     await expect(page.getByText('Choices saved.')).toBeAttached();
   });
 
@@ -1145,6 +1303,25 @@ async function openApp(page: Page) {
 /** Of the route on the page. The list of journeys, hidden behind it, has distances too. */
 const shownDistance = (page: Page, text: string | RegExp): Locator =>
   page.getByText(text, { exact: true }).filter({ visible: true });
+
+/** The leg whose route can be corrected. Only its card has the stops and the via points. It has none yet. */
+async function expectSelected(page: Page, name: string) {
+  await expect(page.getByRole('button', { name: `Show on the map ${name}` })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: `Not the right line? For ${name}` })).toBeVisible();
+}
+
+/** Opens the credits of the video, and closes them again. */
+async function expectCredits(page: Page, text: RegExp) {
+  // With the keyboard, because the page is slow to answer while it draws: see startAndCancelExport.
+  const slowly = { timeout: 60_000 };
+  const open = page.getByRole('button', { name: 'See credits' });
+  await open.press('Enter', slowly);
+  const credits = page.getByLabel('Credits to paste in the video description');
+  await expect(credits).toBeFocused(slowly);
+  await expect(credits).toHaveValue(text);
+  await credits.press('Escape', slowly);
+  await expect(open).toBeFocused(slowly);
+}
 
 /** The link that is the whole tile of a journey. */
 const tileOf = (page: Page, id: string): Locator => page.getByRole('link').and(page.locator(`[id="journey-${id}"]`));

@@ -10,6 +10,7 @@
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/theme";
 @use "@carbon/react/scss/type";
+@use "@carbon/react/scss/utilities/visually-hidden";
 @use "@carbon/react/scss/components/button";
 @use "@carbon/react/scss/components/checkbox";
 @use "@carbon/react/scss/components/combo-box";
@@ -25,6 +26,7 @@
 @use "@carbon/react/scss/components/popover";
 @use "@carbon/react/scss/components/progress-bar";
 @use "@carbon/react/scss/components/radio-button";
+@use "@carbon/react/scss/components/select";
 @use "@carbon/react/scss/components/skeleton-styles";
 @use "@carbon/react/scss/components/slider";
 @use "@carbon/react/scss/components/stack";
@@ -36,31 +38,78 @@
 // Last, because it changes the components above.
 @use "theme" as brand;
 
-/// From this width, a journey has its column beside the map. In a narrower window, everything is below each other.
-$beside: 60rem;
+/// Where a journey has its column beside the map or the preview: from this width, and on a phone held sideways. In other
+/// windows, the map is above the controls.
+$beside: "(min-width: 60rem), (min-width: 40rem) and (max-height: 30rem)";
+/// Where the column needs all the height there is.
+$low: "(max-height: 47.5rem)";
+/// For what floats over the map.
+$small-map: "(max-width: 37.5rem)";
+$above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem)))";
 
 :root {
   --top-bar-height: 3.8125rem;
 
   // Nothing that has the focus may be hidden behind the bar.
-  &:has(.journey-page) {
-    scroll-padding-block-start: var(--top-bar-height);
+  scroll-padding-block-start: var(--top-bar-height);
+}
+
+.page {
+  padding-block-end: $spacing-07;
+
+  // Carbon adds half a gutter. Together they are the space at the sides of the top bar.
+  > div > .cds--css-grid,
+  > section > .cds--css-grid {
+    @include breakpoint.breakpoint("md") {
+      padding-inline: $spacing-03;
+    }
   }
 }
 
-.top-bar {
+// The page of a journey never scrolls itself: only what is in it does. Not in a window so low that nothing would fit.
+.frame--window {
   display: flex;
+  flex-direction: column;
+  overflow: clip;
+  block-size: 100dvh;
+  min-block-size: 20rem;
+
+  // The top bar, the least of the map, and some of what is below it.
+  @media #{$above} {
+    min-block-size: 28rem;
+  }
+
+  .page {
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    padding: 0;
+  }
+}
+
+// It stays, and the page scrolls below it.
+.top-bar {
+  position: sticky;
+  z-index: 1;
+  display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   border-block-end: 1px solid theme.$border-subtle-00;
   background-color: theme.$background;
+  inset-block-start: 0;
   min-block-size: var(--top-bar-height);
   padding: $spacing-03 $spacing-05;
 
   // Level with the content below.
   @include breakpoint.breakpoint("md") {
-    padding-inline: $spacing-07;
+    padding-inline: $spacing-06;
+  }
+
+  // It is where the page keeps free for it, so the browser would scroll up to show what has the focus in it.
+  :is(a, button) {
+    scroll-margin-block-start: calc(-1 * var(--top-bar-height));
   }
 }
 
@@ -84,15 +133,6 @@ $beside: 60rem;
   }
 }
 
-// It stays, so that the map below it always has the same height.
-@media (min-width: $beside) {
-  :root:has(.journey-page) .top-bar {
-    position: sticky;
-    z-index: 1;
-    inset-block-start: 0;
-  }
-}
-
 .top-bar__logo {
   display: block;
   aspect-ratio: 304 / 64;
@@ -108,10 +148,6 @@ $beside: 60rem;
     outline: $spacing-01 solid theme.$focus;
     outline-offset: $spacing-01;
   }
-}
-
-.page {
-  padding-block-end: $spacing-07;
 }
 
 .page-section {
@@ -285,33 +321,15 @@ $beside: 60rem;
   }
 }
 
-// The map takes the height that is left by the text below it.
-.map-area {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: $spacing-05;
-
-  @media (min-width: $beside) {
-    block-size: 100%;
-  }
-}
-
 .route-map {
-  position: relative;
-  flex: none;
-  block-size: 65vh;
-  inline-size: 100%;
-  min-block-size: 20rem;
+  position: absolute;
+  // What floats on the map stays below the dialogs.
+  isolation: isolate;
+  container-type: size;
+  inset: 0;
   // Until the map is drawn, the message about it is on this.
-  background-color: theme.$background;
+  background-color: theme.$layer-01;
   overflow: hidden;
-  border-radius: brand.$corner-large;
-  color: theme.$text-primary;
-
-  @media (min-width: $beside) {
-    flex: 1;
-  }
 
   // Carbon's reset gives every section a display, which would show it again.
   &[hidden] {
@@ -350,104 +368,120 @@ $beside: 60rem;
   pointer-events: none;
 }
 
-// Fills nothing itself: its parts are placed on the map.
+// How to correct the line. One row over the top of the map, where the view of the route leaves room for it.
+.map-help {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: $spacing-04;
+  inset-block-start: $spacing-05;
+  inset-inline-start: $spacing-05;
+  // Clear of the buttons to zoom.
+  max-inline-size: calc(100% - 6.5rem);
+  padding: $spacing-02;
+  border-radius: brand.$corner-large;
+  background-color: theme.$background;
+  box-shadow: brand.$floating;
+
+  .cds--btn {
+    flex: none;
+  }
+
+  // Not over a small map. The column says how as well.
+  @container #{$small-map} {
+    inset-block-start: $spacing-03;
+    inset-inline-start: $spacing-03;
+  }
+}
+
+.map-help__text {
+  @include type.type-style("helper-text-01");
+
+  padding-inline-end: $spacing-04;
+
+  @container #{$small-map} {
+    @include visually-hidden.visually-hidden;
+  }
+}
+
 .map-look__backdrop {
   position: absolute;
   z-index: 3;
   inset: 0;
 }
 
-.map-look__button.cds--btn {
+.map-look:focus {
+  outline: none;
+}
+
+// Above the credit of the map.
+.map-look__parts {
   position: absolute;
   z-index: 4;
-  inset-block-start: 10px;
-  inset-inline-start: 10px;
+  display: flex;
+  // From the bottom up: the panel is beside its button, or above it on a small map.
+  align-items: flex-start;
+  flex-wrap: wrap-reverse;
+  gap: $spacing-04;
+  inset-block-end: 2.5rem;
+  inset-inline: $spacing-05;
+  // Between its button and its panel is the map.
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+
+  @container #{$small-map} {
+    inset-block-end: 2.25rem;
+    inset-inline: $spacing-03;
+  }
+}
+
+.map-look__button.cds--btn {
+  flex-direction: row-reverse;
+  box-shadow: brand.$floating;
+
+  .cds--btn__icon {
+    margin-inline: 0 $spacing-03;
+  }
 }
 
 .map-look__panel {
-  position: absolute;
-  z-index: 4;
-  // Below the button.
-  inset-block-start: 3.5rem;
-  inset-inline-start: 10px;
-  overflow: auto;
   box-sizing: border-box;
-  max-block-size: calc(100% - 4rem);
-  max-inline-size: calc(100% - 20px);
-  padding: $spacing-04;
-  border: 1px solid theme.$border-strong-01;
-  border-radius: brand.$corner;
+  inline-size: 30rem;
+  max-inline-size: 100%;
+  padding: $spacing-04 $spacing-05;
+  border-radius: brand.$corner-large;
   background-color: theme.$background;
+  box-shadow: brand.$floating;
 
-  .cds--radio-button-group {
-    display: grid;
-    gap: $spacing-03;
-    grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
-    // Five small maps in a row, where there is room.
-    inline-size: 41rem;
-    max-inline-size: 100%;
-  }
+  // It scrolls inside a small map, where its pictures come first.
+  @container #{$small-map} {
+    overflow: auto;
+    max-block-size: calc(100cqb - 6rem);
+    // Chromium leaves the map around it empty when something that scrolls is opaque.
+    opacity: 0.999;
 
-  .cds--radio-button-wrapper:not(:last-of-type) {
-    margin-inline-end: 0;
-  }
-
-  // The picture above, then the circle and the name.
-  .cds--radio-button__label {
-    display: grid;
-    align-items: center;
-    gap: $spacing-03;
-    grid-template-columns: auto 1fr;
-    inline-size: 100%;
-
-    > :not(.cds--radio-button__appearance) {
-      display: contents;
+    .choice__legend {
+      @include visually-hidden.visually-hidden;
     }
   }
 
-  .cds--radio-button__appearance {
-    margin: 0;
-    grid-row: 2;
+  .helper-text {
+    margin-block-start: $spacing-03;
   }
-
-  img {
-    display: block;
-    block-size: auto;
-    border: 1px solid theme.$border-strong-01;
-    border-radius: brand.$corner;
-    grid-column: 1 / -1;
-    inline-size: 100%;
-
-    // On a phone, all five fit on the map without scrolling.
-    @include breakpoint.breakpoint-down("md") {
-      block-size: 3rem;
-      object-fit: cover;
-    }
-  }
-
-  .cds--radio-button:checked + .cds--radio-button__label img {
-    outline: 2px solid theme.$text-primary;
-    outline-offset: 1px;
-  }
-}
-
-.map-look__credit {
-  @include type.type-style("helper-text-01");
-
-  margin-block-start: $spacing-04;
 }
 
 .video-preview {
   position: relative;
   aspect-ratio: 16 / 9;
+  // As large as its place allows, in both directions.
+  inline-size: min(100cqi, 100cqb * 16 / 9);
   overflow: hidden;
   border-radius: brand.$corner-large;
   background-color: theme.$layer-accent-01;
-
-  // As for the map above.
-  &[hidden] {
-    display: none;
-  }
 
   &:focus-visible {
     outline: $spacing-01 solid theme.$focus;
@@ -466,36 +500,123 @@ $beside: 60rem;
   inline-size: auto;
 }
 
+// The preview and its controls. It takes the height that the export below leaves.
+.video-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: $spacing-04;
+  // When there is less, the export below scrolls.
+  min-block-size: 11rem;
+}
+
+.video-stage__screen {
+  display: grid;
+  flex: 1;
+  container-type: size;
+  min-block-size: 0;
+  place-items: center;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
 .video-controls {
   display: flex;
   align-items: center;
   column-gap: $spacing-05;
-  // The time changes many times a second: its figures keep their width.
-  font-variant-numeric: tabular-nums;
-}
 
-// As wide as the preview. Carbon stops at a fixed width.
-.video-slider {
-  .cds--slider-container {
-    inline-size: 100%;
+  &[hidden] {
+    display: none;
   }
 
-  .cds--slider {
+  @media (max-width: 60rem) {
+    column-gap: $spacing-04;
+  }
+
+  // The time changes many times a second: its figures keep their width.
+  font-variant-numeric: tabular-nums;
+
+  .cds--btn {
+    min-inline-size: 5.5rem;
+
+    @media (max-width: 60rem) {
+      min-inline-size: 4.5rem;
+    }
+  }
+
+  > .cds--form-item {
+    flex: 1;
+  }
+
+  > p {
+    white-space: nowrap;
+  }
+}
+
+.video-output {
+  display: grid;
+  grid-auto-rows: max-content;
+  // It scrolls by itself before the preview gets too small. The margin is for the lines around what has the focus.
+  overflow: auto;
+  box-sizing: border-box;
+  gap: $spacing-03;
+  margin: -$spacing-02;
+  max-block-size: 55%;
+  min-block-size: 0;
+  padding: $spacing-02;
+
+  .cds--btn {
+    padding-inline: $spacing-05;
+  }
+}
+
+.video-output__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $spacing-03 $spacing-04;
+
+  @media #{$above} {
+    > .cds--btn {
+      flex: 1 1 9rem;
+    }
+  }
+}
+
+.video-output__size.cds--form-item {
+  flex: 1 1 9rem;
+  max-inline-size: 13rem;
+
+  @media #{$above} {
     max-inline-size: none;
   }
 }
 
-.colour-choice {
-  display: inline-flex;
-  align-items: center;
-  column-gap: $spacing-03;
+.video-output__fps.cds--form-item {
+  flex: 0 0 8rem;
 }
 
-.colour-choice__swatch {
-  border: 1px solid theme.$border-strong;
-  border-radius: 50%;
-  block-size: $spacing-05;
-  inline-size: $spacing-05;
+.video-output__copied {
+  flex: 1 1 8rem;
+  align-self: center;
+
+  &:empty {
+    position: absolute;
+  }
+}
+
+// On one line, as high as the help that it replaces.
+.export-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 $spacing-04;
+
+  .cds--progress-bar {
+    flex: 1 1 14rem;
+  }
 }
 
 .via-marker {
@@ -543,110 +664,431 @@ $beside: 60rem;
   color: theme.$text-error;
 }
 
-// Without the margin on the right, all its buttons fit on one line beside the map.
-.leg-row .cds--contained-list-item__content {
-  padding-inline: $spacing-04 0;
+.route-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--column-space) + $spacing-02);
+  margin-block-end: $spacing-03;
 }
 
-.leg-row__actions {
+.leg-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--column-space);
+}
+
+.leg-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $spacing-04;
+}
+
+.leg-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid theme.$border-subtle-00;
+  border-radius: brand.$corner-large;
+  gap: $spacing-02;
+  padding: var(--column-space) $spacing-05;
+}
+
+// The leg whose route can be corrected.
+.leg-card--selected {
+  border-color: theme.$border-interactive;
+  box-shadow: inset 0 0 0 1px theme.$border-interactive;
+}
+
+.leg-card--selectable {
+  cursor: pointer;
+
+  // Not from its buttons, which have their own.
+  @media (hover: hover) {
+    &:hover:not(:has(button:hover, .via-points:hover)) {
+      background-color: theme.$background-hover;
+    }
+  }
+}
+
+// Under the stops of the selected leg, and numbered as on the map.
+.via-points {
+  cursor: auto;
+  margin-block-end: $spacing-02;
+}
+
+.via-points__heading {
+  @include type.type-style("heading-compact-01");
+
+  &:focus-visible {
+    outline: $spacing-01 solid theme.$focus;
+  }
+}
+
+.via-points__row {
   display: flex;
-  flex-wrap: wrap;
-  // The text of the first button starts where the text above does.
-  margin-inline-start: -$spacing-04;
+  align-items: center;
+  gap: $spacing-03;
+
+  .cds--popover-container {
+    flex: none;
+    margin-inline-end: -$spacing-03;
+  }
+}
+
+.via-points__number {
+  @include type.type-style("helper-text-01");
+
+  display: grid;
+  flex: none;
+  border-radius: 50%;
+  background-color: var(--map-route);
+  block-size: 1.375rem;
+  color: var(--map-ground);
+  font-weight: 600;
+  inline-size: 1.375rem;
+  place-items: center;
+}
+
+.via-points__text {
+  @include type.type-style("helper-text-01");
+
+  flex: 1;
+}
+
+// Where the map can be too small for its own help.
+.via-points__more {
+  @media (min-width: 60rem) {
+    display: none;
+  }
+}
+
+.leg-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-04;
+
+  .journey-heading {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cds--btn {
+    flex: none;
+  }
+}
+
+.leg-card__actions {
+  display: flex;
+  // The text of the first button starts, and the last icon ends, where the text above does.
+  margin-inline: -$spacing-04;
+  margin-block-end: -$spacing-03;
 
   .cds--btn:not(.cds--btn--icon-only) {
+    margin-inline-end: auto;
     padding-inline: $spacing-04;
   }
 }
 
-// The leg whose route can be corrected.
-.leg-row--selected {
-  box-shadow: inset $spacing-01 0 theme.$border-interactive;
-}
+// The line runs from the first stop to the last, behind the circles.
+.leg-stops {
+  @include type.type-style("body-compact-01");
 
-.journey-page {
-  @media (min-width: $beside) {
-    display: grid;
-    grid-template-columns: 26rem minmax(0, 1fr);
-    // The name of the journey, the tabs, a route that is missing, then the column itself.
-    grid-template-rows: auto auto auto 1fr;
+  position: relative;
+  margin-block: $spacing-02;
+
+  li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-block-size: 1.875rem;
+
+    @media #{$low} {
+      min-block-size: 1.625rem;
+    }
+
+    padding-inline-start: 1.625rem;
+  }
+
+  li::before,
+  li:not(:last-child)::after {
+    position: absolute;
+    background-color: var(--map-route);
+    // White on white, or black on black, is still seen.
+    box-shadow: 0 0 0 1px brand.$faint-edge;
+    content: "";
+  }
+
+  li:not(:last-child)::after {
+    block-size: 100%;
+    // Otherwise it has the colour of the page when the browser imposes its colours.
+    forced-color-adjust: none;
+    inline-size: 3px;
+    inset-block-start: 50%;
+    inset-inline-start: 6px;
+  }
+
+  li::before {
+    z-index: 1;
+    box-sizing: border-box;
+    border: 2.5px solid var(--map-route);
+    border-radius: 50%;
+    background-color: theme.$background;
+    block-size: 11px;
+    inline-size: 11px;
+    inset-inline-start: 2px;
+  }
+
+  .leg-stops__end {
+    font-weight: 600;
+
+    &::before {
+      block-size: 15px;
+      inline-size: 15px;
+      inset-inline-start: 0;
+    }
+  }
+
+  .leg-stops__fold {
+    &::before {
+      content: none;
+    }
+
+    .cds--btn {
+      // This row is as high as the others, or the line would not end in the middle of the next one.
+      margin-block: -5px;
+      margin-inline-start: -$spacing-04;
+      padding-inline: $spacing-04;
+    }
   }
 }
 
-// Its parts are placed in the grid themselves.
+.route-status__distance {
+  color: theme.$text-primary;
+  font-weight: 600;
+}
+
+.journey-page {
+  // The width of the column, or the height of what is above it.
+  --side: 22.5rem;
+  --above: max(40%, 13rem);
+  // Between the parts of the column.
+  --column-space: #{$spacing-05};
+
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  inset: 0;
+
+  @media #{$low} {
+    --column-space: 10px;
+  }
+}
+
+// Everything is in it, so that it scrolls as one. It is not positioned itself: the map, which is placed on the page, then
+// stays where it is.
+.journey-page__side {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  box-sizing: border-box;
+  block-size: 100%;
+  overscroll-behavior: contain;
+  // What has the focus stops above "Make the video".
+  scroll-padding-block: $spacing-05 9rem;
+
+  @media #{$beside} {
+    inline-size: var(--side);
+  }
+
+  @media #{$above} {
+    block-size: calc(100% - var(--above));
+  }
+}
+
+// Its parts are items of the column.
 .journey-page__panel:not([hidden]) {
   display: contents;
 }
 
 .journey-page__header,
+.journey-page__facts,
 .journey-page__tabs,
 .journey-page__status,
 .journey-page__column {
+  // Its hidden texts and fields scroll with it.
+  position: relative;
+  flex: none;
   padding-inline: $spacing-05;
 
   @include breakpoint.breakpoint("md") {
     // Starts level with the logo.
-    padding-inline: $spacing-07 $spacing-06;
-  }
-
-  @media (min-width: $beside) {
-    grid-column: 1;
+    padding-inline: $spacing-06;
   }
 }
 
 .journey-page__header {
-  padding-block: $spacing-03 $spacing-05;
+  padding-block-start: calc(var(--column-space) - $spacing-02);
 }
 
-// Its icon starts where the text below does.
+.journey-page__title {
+  @include type.type-style("heading-03");
+
+  overflow-wrap: anywhere;
+
+  // It has the focus each time the page opens. Nothing can be done with it, so it has no frame.
+  &:focus {
+    outline: none;
+  }
+}
+
+.journey-page__facts {
+  @include type.type-style("body-01");
+
+  color: theme.$text-secondary;
+}
+
+.journey-page__tabs {
+  padding-block-start: var(--column-space);
+}
+
 .back-button.cds--btn {
   flex-direction: row-reverse;
+  // Its icon starts where the text below does.
   margin-inline-start: -$spacing-05;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 
   .cds--btn__icon {
-    margin-inline: 0 $spacing-03;
+    margin-inline: 0 $spacing-02;
   }
 }
 
 .journey-page__status > .cds--stack-vertical > :first-child {
-  margin-block-start: $spacing-06;
+  margin-block-start: $spacing-05;
 }
 
 .journey-page__column {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   border: 0;
   // A group of fields is otherwise as wide as its longest line.
   min-inline-size: 0;
-  padding-block: $spacing-06;
+  padding-block: var(--column-space);
 }
 
-// Beside the column, it stays in view while the column scrolls with the page.
-.journey-page__main {
-  padding: $spacing-05;
+// At the end of the column, and always in sight.
+.journey-page__action {
+  position: sticky;
+  z-index: 2;
+  display: grid;
+  background-color: theme.$background;
+  border-block-start: 1px solid theme.$border-subtle-00;
+  gap: $spacing-03;
+  inset-block-end: 0;
+  margin-block: auto calc(-1 * var(--column-space));
+  margin-inline: -$spacing-05;
+  padding: $spacing-04 $spacing-05;
 
   @include breakpoint.breakpoint("md") {
-    padding: $spacing-06 $spacing-07;
+    margin-inline: -$spacing-06;
+    padding-inline: $spacing-06;
   }
+}
 
-  @media (min-width: $beside) {
-    position: sticky;
-    padding: $spacing-06;
-    overflow: auto;
-    block-size: calc(100dvh - var(--top-bar-height));
-    grid-column: 2;
-    grid-row: 1 / -1;
-    inset-block-start: var(--top-bar-height);
+.wide-button.cds--btn {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
+// The map or the preview: it stays in sight while the column scrolls.
+.journey-page__main {
+  position: absolute;
+  inset: 0 0 0 var(--side);
+
+  @media #{$above} {
+    inset: 0 0 auto;
+    block-size: var(--above);
   }
 }
 
 .journey-page__main--video {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   background-color: theme.$layer-01;
+  gap: $spacing-04;
+  padding: $spacing-05 $spacing-06;
+
+  // The preview stays above, and what comes out of it scrolls after the choices.
+  @media #{$above} {
+    display: contents;
+
+    .video-stage {
+      position: absolute;
+      box-sizing: border-box;
+      background-color: theme.$layer-01;
+      block-size: var(--above);
+      inset: 0 0 auto;
+      min-block-size: 0;
+      overflow: auto;
+      padding: $spacing-03 $spacing-05;
+    }
+
+    .video-output {
+      position: relative;
+      flex: none;
+      overflow: visible;
+      border-block-start: 1px solid theme.$border-subtle-00;
+      margin: 0;
+      max-block-size: none;
+      padding: $spacing-05;
+    }
+  }
 }
 
-// Below the preview: the file, then the credits, next to each other where there is room.
-.video-output {
+.main-failure {
   display: grid;
-  gap: $spacing-07;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  justify-items: start;
+  gap: $spacing-05;
+  overflow: auto;
+  box-sizing: border-box;
+  max-block-size: 100%;
+  padding: $spacing-06;
+
+  .video-stage & {
+    padding: 0;
+  }
+}
+
+.leg-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $spacing-05;
+}
+
+.video-choices {
+  display: grid;
+  gap: var(--column-space);
+}
+
+.name-fields {
+  display: grid;
+  gap: $spacing-04;
+  grid-template-columns: 1fr 1fr;
+}
+
+.texts-choice.cds--checkbox-group {
+  display: grid;
+  // As wide as their texts, so that both fit.
+  grid-template-columns: auto auto;
+  column-gap: $spacing-04;
+
+  > :is(legend, .cds--checkbox__validation-msg, .cds--form__helper-text) {
+    grid-column: 1 / -1;
+  }
 }
 
 .add-stop {
@@ -673,6 +1115,23 @@ $beside: 60rem;
   }
 }
 
+.sources {
+  @include type.type-style("body-01");
+
+  display: grid;
+  gap: $spacing-03;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 $spacing-03;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+}
+
 .commands {
   @include type.type-style("body-01");
 
@@ -688,6 +1147,7 @@ $beside: 60rem;
 // Fill the column rather than stop at Carbon's fixed width.
 .notification {
   max-inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .station-row {

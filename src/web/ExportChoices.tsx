@@ -1,7 +1,7 @@
-import { RadioButton, RadioButtonGroup } from '@carbon/react';
+import { Select, SelectItem } from '@carbon/react';
 import { VIDEO_FPS, VIDEO_SIZES, type VideoFps, type VideoSize } from '../core/video.ts';
 import type { ExportChoice } from './export-choice.ts';
-import { sizeText } from './video-text.ts';
+import { sizeLabel } from './video-text.ts';
 
 interface Props {
   choice: ExportChoice;
@@ -13,30 +13,30 @@ interface Props {
 export function ExportChoices({ choice, onChange, disabled }: Props) {
   return (
     <>
-      <RadioButtonGroup
-        legendText="Size"
-        name="video-size"
-        orientation="vertical"
-        valueSelected={choice.size}
-        onChange={(value) => onChange({ size: value as VideoSize })}
+      <Select
+        id="video-size"
+        className="video-output__size"
+        labelText="Size"
+        value={choice.size}
+        onChange={({ target }) => onChange({ size: target.value as VideoSize })}
         disabled={disabled}
       >
         {VIDEO_SIZES.map((size) => (
-          <RadioButton key={size} id={`video-size-${size}`} value={size} labelText={sizeText(size)} />
+          <SelectItem key={size} value={size} text={sizeLabel(size)} />
         ))}
-      </RadioButtonGroup>
-      <RadioButtonGroup
-        legendText="Frames per second"
-        name="video-fps"
-        orientation="vertical"
-        valueSelected={choice.fps}
-        onChange={(value) => onChange({ fps: Number(value) as VideoFps })}
+      </Select>
+      <Select
+        id="video-fps"
+        className="video-output__fps"
+        labelText="Frames per second"
+        value={choice.fps}
+        onChange={({ target }) => onChange({ fps: Number(target.value) as VideoFps })}
         disabled={disabled}
       >
         {VIDEO_FPS.map((fps) => (
-          <RadioButton key={fps} id={`video-fps-${fps}`} value={fps} labelText={String(fps)} />
+          <SelectItem key={fps} value={fps} text={String(fps)} />
         ))}
-      </RadioButtonGroup>
+      </Select>
     </>
   );
 }

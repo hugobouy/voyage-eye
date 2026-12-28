@@ -1,21 +1,16 @@
-import { FormGroup, Stack, TextInput } from '@carbon/react';
+import { FormGroup, TextInput } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
 import type { StationRef } from '../core/journey.ts';
 import type { VideoName, VideoText } from '../core/video.ts';
 import { lookFor, routeColourFor, withLook } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
-import { ChoicesNotSaved } from './ChoicesNotSaved.tsx';
-import { CreditsPanel } from './CreditsPanel.tsx';
-import { ExportChoices } from './ExportChoices.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
 import { exportChoiceOf } from './export-choice.ts';
 import { LengthChoice } from './LengthChoice.tsx';
 import { LookChoice } from './LookChoice.tsx';
 import { RouteColourChoice } from './RouteColourChoice.tsx';
-import { StillImagePanel } from './StillImagePanel.tsx';
 import { TextsChoice } from './TextsChoice.tsx';
 import { useExportSupport } from './use-export-support.ts';
-import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { usePreview } from './use-preview.ts';
 import { useSettled } from './use-settled.ts';
 import { useStillImage } from './use-still-image.ts';
@@ -27,9 +22,6 @@ import { changedName, nameError } from './video-text.ts';
 
 const FROM_ID = 'video-from';
 const TO_ID = 'video-to';
-const CHOICES_ID = 'video-choices';
-const EXPORT_ID = 'video-export';
-const CREDITS_ID = 'video-credits';
 /** Always the same list: a new one would load the preview again. */
 const NOTHING_HIDDEN: VideoText[] = [];
 
@@ -43,7 +35,7 @@ interface Props {
 
 /** The choices for the video in the column. Its preview, its file and its credits next to them. */
 export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props) {
-  const { options, change, saveState, retry } = videoOptions;
+  const { options, change } = videoOptions;
   const start = legs.at(0)?.leg.calls.at(0)?.station;
   const end = legs.at(-1)?.leg.calls.at(-1)?.station;
   const [from, setFrom] = useTypedName(start, options.from);
@@ -69,7 +61,6 @@ export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props)
   const exportChoice = exportChoiceOf(options);
   const exportSupport = useExportSupport(exportChoice);
   const stillImage = useStillImage();
-  const focusAfterRender = useFocusAfterRender();
   const isExporting = state.status === 'working';
 
   function changeFrom(text: string) {
@@ -80,12 +71,6 @@ export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props)
   function changeTo(text: string) {
     setTo(text);
     change({ to: changedName(text, end, options.to) });
-  }
-
-  function saveAgain() {
-    retry();
-    // The button is gone until the answer.
-    focusAfterRender(CHOICES_ID);
   }
 
   const focusWrongName = () => document.getElementById(fromError ? FROM_ID : TO_ID)?.focus();
@@ -106,14 +91,9 @@ export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props)
   return (
     <>
       <div className="journey-page__column">
-        <Stack gap={7}>
-          <h3 id={CHOICES_ID} className="journey-heading" tabIndex={-1}>
-            Choices
-          </h3>
-          {saveState.kind === 'failed' && <ChoicesNotSaved code={saveState.code} onRetry={saveAgain} />}
+        <div className="video-choices">
           <FormGroup legendText="Names in the title">
-            <Stack gap={5}>
-              <p className="helper-text">Shorter names are easier to read, such as “Paris”.</p>
+            <div className="name-fields">
               <TextInput
                 id={FROM_ID}
                 labelText="From"
@@ -134,9 +114,11 @@ export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props)
                 invalidText={toError}
                 disabled={isExporting}
               />
-            </Stack>
+            </div>
           </FormGroup>
           <LookChoice
+            legend="Map look"
+            name="video-look"
             look={look}
             onChange={(next) => change(withLook({ look, routeColour }, next))}
             disabled={isExporting}
@@ -154,53 +136,27 @@ export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props)
             disabled={isExporting}
           />
           <TextsChoice hidden={hiddenTexts} onChange={(next) => change({ hiddenTexts: next })} disabled={isExporting} />
-        </Stack>
-        <p role="status" className="cds--visually-hidden">
-          {saveState.kind === 'saved-again' && 'Choices saved.'}
-        </p>
+        </div>
       </div>
       <div className="journey-page__main journey-page__main--video">
-        <Stack gap={7}>
-          <VideoPreview
-            canvas={canvas}
-            preview={preview}
-            description={`The video, from ${previewProject.from} to ${previewProject.to}`}
-            isLocked={isExporting}
-          />
-          <div className="video-output">
-            <section aria-labelledby={EXPORT_ID}>
-              <Stack gap={6}>
-                <h3 id={EXPORT_ID} className="journey-heading">
-                  Export
-                </h3>
-                <ExportChoices choice={exportChoice} onChange={change} disabled={isExporting} />
-                <ExportPanel
-                  state={state}
-                  choice={exportChoice}
-                  support={exportSupport}
-                  isBlocked={stillImage.state.status === 'working'}
-                  onExport={exportVideo}
-                  onCancel={cancel}
-                />
-                <StillImagePanel
-                  state={stillImage.state}
-                  size={exportChoice.size}
-                  isExporting={isExporting}
-                  hasPreview={preview.status === 'ready'}
-                  onSave={saveStillImage}
-                />
-              </Stack>
-            </section>
-            <section aria-labelledby={CREDITS_ID}>
-              <Stack gap={6}>
-                <h3 id={CREDITS_ID} className="journey-heading">
-                  Credits
-                </h3>
-                <CreditsPanel project={project} />
-              </Stack>
-            </section>
-          </div>
-        </Stack>
+        <VideoPreview
+          canvas={canvas}
+          preview={preview}
+          description={`The video, from ${previewProject.from} to ${previewProject.to}`}
+          isLocked={isExporting}
+        />
+        <ExportPanel
+          project={project}
+          state={state}
+          choice={exportChoice}
+          support={exportSupport}
+          stillImage={stillImage.state}
+          hasPreview={preview.status === 'ready'}
+          onChoose={change}
+          onExport={exportVideo}
+          onCancel={cancel}
+          onSaveImage={saveStillImage}
+        />
       </div>
     </>
   );

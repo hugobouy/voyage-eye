@@ -3,6 +3,7 @@ import { formatDistance, type TextFormat } from '../core/format.ts';
 import type { Call } from '../core/journey.ts';
 import type { Path, PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
 import type { FailureCode } from './api.ts';
+import type { LegRoute } from './leg-routes.ts';
 
 // What the page of a journey says about a route, its via points and what went wrong.
 
@@ -33,6 +34,17 @@ export function describeDistance(
   return isIndicative ? `About ${length}` : `${length} by rail`;
 }
 
+/** "390 km" or "about 390 km", of the whole journey. Undefined as long as a leg has no route. */
+export function describeLength(legRoutes: LegRoute[], format: TextFormat): string | undefined {
+  const paths = legRoutes.flatMap(({ status, route }) => (status.kind === 'found' && route.path) || []);
+  if (paths.length < legRoutes.length) return undefined;
+  const length = formatDistance(
+    paths.reduce((sum, { distance }) => sum + distance, 0),
+    format,
+  );
+  return paths.some(({ isIndicative }) => isIndicative) ? `about ${length}` : length;
+}
+
 /** Of the whole journey, from what is saved. A part of the distance must not pass for all of it. */
 export function describeTotalDistance({ legs }: SavedJourney, format: TextFormat): string {
   const sketches = legs.flatMap(({ sketch }) => sketch ?? []);
@@ -56,6 +68,8 @@ export function describeMissingRoute(calls: Call[], withoutTrack: ReadonlySet<st
   const named = others > 1 ? [...stops.slice(0, MAX_NAMES), `${others} other stops`] : stops;
   return `Route not available: no rail data near ${names.format(named)}.`;
 }
+
+export const countViaPoints = (count: number): string => (count === 1 ? '1 via point' : `${count} via points`);
 
 /** "Via point 1, between Paris and Lyon" */
 export function describeViaPoint(calls: Call[], { afterCall }: ViaPoint, index: number): string {

@@ -1,27 +1,44 @@
-import { Button, InlineNotification, Stack } from '@carbon/react';
+import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import { useLayoutEffect, useRef } from 'react';
+import type { VideoProject } from '../scene/project.ts';
+import { CreditsButtons } from './CreditsButtons.tsx';
+import { ExportChoices } from './ExportChoices.tsx';
 import { ExportProgress, ExportResult } from './ExportNews.tsx';
 import type { ExportChoice, ExportSupport } from './export-choice.ts';
+import type { StillImageState } from './use-still-image.ts';
 import type { ExportState } from './use-video-export.ts';
 import { exportChoiceText } from './video-text.ts';
 
+const HELP_ID = 'export-help';
+
 interface Props {
+  /** For its credits. */
+  project: VideoProject;
   state: ExportState;
   choice: ExportChoice;
   /** Undefined as long as it is not known. */
   support: ExportSupport | undefined;
-  /** While something else needs the memory. */
-  isBlocked: boolean;
+  stillImage: StillImageState;
+  /** Without a preview, nobody knows which frame the still image would be. */
+  hasPreview: boolean;
+  onChoose: (change: Partial<ExportChoice>) => void;
   onExport: () => void;
   onCancel: () => void;
+  onSaveImage: () => void;
 }
 
-export function ExportPanel({ state, choice, support, isBlocked, onExport, onCancel }: Props) {
+/**
+ * All that leaves the app: the video, a still image and the credits. One row of controls, then what they do or did. The
+ * preview above gives the room for it, so it never moves out of sight.
+ */
+export function ExportPanel(props: Props) {
+  const { project, state, choice, support, stillImage, hasPreview, onChoose, onExport, onCancel, onSaveImage } = props;
   const exportButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const warning = useRef<HTMLDivElement>(null);
   const isWorking = state.status === 'working';
   const isUnsupported = !isWorking && support?.isSupported === false;
+  const isMakingImage = stillImage.status === 'working';
 
   // Each button replaces the other. When the one that is gone had the focus, nothing has it any more. The export button
   // also loses it when it is disabled, which the warning explains.
@@ -36,29 +53,54 @@ export function ExportPanel({ state, choice, support, isBlocked, onExport, onCan
   }, [isWorking, isUnsupported]);
 
   return (
-    <Stack gap={5}>
-      {isWorking ? (
-        <>
-          <ExportProgress percent={state.percent} />
+    <section aria-label="Export" className="video-output">
+      <div className="video-output__row">
+        <ExportChoices choice={choice} onChange={onChoose} disabled={isWorking} />
+        {isWorking ? (
           <Button key="cancel" ref={cancelButton} kind="tertiary" size="md" onClick={onCancel}>
             Cancel
           </Button>
-        </>
-      ) : (
+        ) : (
+          <Button
+            key="export"
+            ref={exportButton}
+            size="md"
+            // Both need much memory.
+            disabled={isMakingImage || isUnsupported}
+            onClick={onExport}
+            aria-describedby={HELP_ID}
+          >
+            Export video
+          </Button>
+        )}
         <Button
-          key="export"
-          ref={exportButton}
+          kind="tertiary"
           size="md"
-          disabled={isBlocked || isUnsupported}
-          onClick={onExport}
-          aria-describedby="export-help"
+          disabled={isWorking || !hasPreview}
+          // Not disabled while working: it would lose the focus.
+          onClick={() => !isMakingImage && onSaveImage()}
+          aria-describedby={HELP_ID}
         >
-          Export video
+          Save a still image
         </Button>
+        <CreditsButtons project={project} />
+      </div>
+      {isWorking ? (
+        <ExportProgress
+          percent={state.percent}
+          helpId={HELP_ID}
+          help="Keep this page open until the file is saved. A still image can only be saved after that."
+        />
+      ) : isMakingImage ? (
+        <div id={HELP_ID}>
+          <InlineLoading description="Making the image…" aria-live="off" />
+        </div>
+      ) : (
+        <p id={HELP_ID} className="helper-text">
+          MP4, {exportChoiceText(choice)}. Keep this page open until the file is saved. The still image is a PNG of the
+          moment shown.
+        </p>
       )}
-      <p id="export-help" className="helper-text">
-        MP4, {exportChoiceText(choice)}. Keep this page open until the file is saved.
-      </p>
       {isUnsupported && (
         <div ref={warning} tabIndex={-1}>
           <InlineNotification
@@ -81,10 +123,44 @@ export function ExportPanel({ state, choice, support, isBlocked, onExport, onCan
         </div>
       )}
       <ExportResult state={state} />
+      <StillImageResult state={stillImage} />
       <p role="status" className="cds--visually-hidden">
         {isWorking && 'Exporting the video.'}
         {state.status === 'cancelled' && 'Export cancelled.'}
+        {isMakingImage && 'Making the image…'}
       </p>
-    </Stack>
+    </section>
+  );
+}
+
+function StillImageResult({ state }: { state: StillImageState }) {
+  if (state.status === 'failed') {
+    return (
+      <InlineNotification
+        className="notification"
+        kind="error"
+        role="alert"
+        title="Image not saved"
+        subtitle={
+          state.cause === 'map'
+            ? 'The map could not be loaded. Check your internet connection, then try again.'
+            : 'Something went wrong while making the image. Close other tabs to free memory, then try again.'
+        }
+        lowContrast
+        hideCloseButton
+      />
+    );
+  }
+  if (state.status !== 'done') return null;
+  return (
+    <InlineNotification
+      className="notification"
+      kind="success"
+      role="status"
+      title="Image saved"
+      subtitle={`Your browser saves it as ${state.fileName}.`}
+      lowContrast
+      hideCloseButton
+    />
   );
 }

@@ -117,28 +117,34 @@ export function RouteTab(props: Props) {
         onNotice(null);
         onChangeRoute(selected.leg.id, route);
       }}
-      onRetry={onRetry}
     >
-      {editing ? (
-        <LegEditor target={editing} onSaved={(saved) => finish(editing, saved)} onCancel={() => cancel(editing)} />
-      ) : (
-        <LegList
-          journey={journey}
-          legRoutes={legRoutes}
-          selectedId={selected.leg.id}
-          onSelect={select}
-          onAdd={() => {
-            const previous = journey.legs.at(-1);
-            if (previous) edit({ kind: 'new-leg', journeyId: journey.id, previous });
-          }}
-          onEdit={editLeg}
-          onChanged={show}
-          onOutdated={onOutdated}
-        />
+      {(viaPoints) => (
+        <>
+          {editing ? (
+            <LegEditor target={editing} onSaved={(saved) => finish(editing, saved)} onCancel={() => cancel(editing)} />
+          ) : (
+            <LegList
+              journey={journey}
+              legRoutes={legRoutes}
+              selectedId={selected.leg.id}
+              viaPoints={viaPoints}
+              isLocked={isExporting}
+              onSelect={select}
+              onRetry={onRetry}
+              onAdd={() => {
+                const previous = journey.legs.at(-1);
+                if (previous) edit({ kind: 'new-leg', journeyId: journey.id, previous });
+              }}
+              onEdit={editLeg}
+              onChanged={show}
+              onOutdated={onOutdated}
+            />
+          )}
+          <p role="status" className="cds--visually-hidden">
+            {announcement}
+          </p>
+        </>
       )}
-      <p role="status" className="cds--visually-hidden">
-        {announcement}
-      </p>
     </RouteEditor>
   );
 }

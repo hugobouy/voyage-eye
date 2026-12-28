@@ -1,11 +1,11 @@
-import { Button, Stack } from '@carbon/react';
+import { Button } from '@carbon/react';
 import { type ReactNode, useState } from 'react';
 import type { LngLat } from '../core/journey.ts';
-import type { LookChoice, LookId } from '../scene/looks.ts';
+import { type LookChoice, type LookId, routeMapLookOf } from '../scene/looks.ts';
 import type { LegRoute } from './leg-routes.ts';
 import { describeMissingRoutes, legLabel } from './leg-text.ts';
 import { RouteMap } from './RouteMap.tsx';
-import { RouteStatus } from './RouteStatus.tsx';
+import { mapColours } from './route-map-style.ts';
 import { describeViaPoint } from './route-text.ts';
 import { openVideo } from './use-open-journey.ts';
 import { ViaPointList } from './ViaPointList.tsx';
@@ -26,27 +26,15 @@ interface Props {
   isExporting: boolean;
   /** The via points of the selected leg were changed. */
   onChange: (route: Route) => void;
-  onRetry: () => void;
-  /** The legs or the form, above the route of the selected leg. */
-  children: ReactNode;
+  /** The legs or the form. The legs get the list of via points, which is in the card of the selected one. */
+  children: (viaPoints: ReactNode) => ReactNode;
 }
 
 /** The map of a journey, with the via points that correct the route of the selected leg. */
 export function RouteEditor(props: Props) {
-  const {
-    journeyId,
-    legRoutes,
-    selected,
-    colours,
-    onChangeLook,
-    zoomTo,
-    isFormOpen,
-    isExporting,
-    onChange,
-    onRetry,
-    children,
-  } = props;
-  const { leg, route, status } = selected;
+  const { journeyId, legRoutes, selected, colours, onChangeLook, zoomTo, isFormOpen, isExporting, onChange, children } =
+    props;
+  const { leg, route } = selected;
   const { calls } = leg;
   const [announcement, setAnnouncement] = useState('');
   const hasSeveralLegs = legRoutes.length > 1;
@@ -76,38 +64,39 @@ export function RouteEditor(props: Props) {
     setAnnouncement(`Via point ${index + 1} removed.`);
   }
 
-  const makeVideo = (
-    <Button size="md" disabled={Boolean(missingRoutes)} onClick={() => openVideo(journeyId)}>
-      Make the video
-    </Button>
-  );
-
   return (
     <>
       {/* Disables every button and field in it. */}
-      <fieldset className="journey-page__column" disabled={isExporting}>
-        <Stack gap={7}>
-          {children}
-          {/* The video is about all legs, and the rest of this column about the selected one. */}
-          {!isFormOpen && hasSeveralLegs && (
-            <Stack gap={5}>
-              {makeVideo}
+      <fieldset className="journey-page__column" style={mapColours(routeMapLookOf(colours))} disabled={isExporting}>
+        <div className="route-parts">
+          {children(
+            <ViaPointList
+              mode={leg.mode}
+              legName={hasSeveralLegs ? legLabel(leg, legRoutes.indexOf(selected)) : undefined}
+              calls={calls}
+              via={route.via}
+              onRemove={remove}
+            />,
+          )}
+        </div>
+        {!isFormOpen && (
+          <div className="journey-page__action">
+            {/* The only leg says it itself. */}
+            {hasSeveralLegs && (
               <p role="status" className="helper-text">
                 {missingRoutes}
               </p>
-            </Stack>
-          )}
-          {!isFormOpen && (
-            <>
-              {hasSeveralLegs && (
-                <h3 className="journey-heading">Route of {legLabel(leg, legRoutes.indexOf(selected))}</h3>
-              )}
-              <RouteStatus status={status} leg={leg} path={route.path} onRetry={onRetry} />
-              {!hasSeveralLegs && makeVideo}
-              <ViaPointList calls={calls} via={route.via} onRemove={remove} />
-            </>
-          )}
-        </Stack>
+            )}
+            <Button
+              className="wide-button"
+              size="md"
+              disabled={Boolean(missingRoutes)}
+              onClick={() => openVideo(journeyId)}
+            >
+              Make the video
+            </Button>
+          </div>
+        )}
         <p role="status" className="cds--visually-hidden">
           {announcement}
         </p>

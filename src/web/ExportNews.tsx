@@ -18,8 +18,26 @@ export function ExportNews({ state }: { state: ExportState }) {
   );
 }
 
-export function ExportProgress({ percent }: { percent: number }) {
-  return <ProgressBar label="Exporting the video" value={percent} helperText={progressText(percent)} />;
+interface ProgressProps {
+  percent: number;
+  helpId?: string;
+  help?: string;
+}
+
+export function ExportProgress({
+  percent,
+  helpId,
+  help = 'Keep this page open until the file is saved.',
+}: ProgressProps) {
+  return (
+    <div className="export-progress">
+      <ProgressBar type="inline" label="Exporting the video" value={percent} />
+      <p className="helper-text">{progressText(percent)}</p>
+      <p id={helpId} className="helper-text">
+        {help}
+      </p>
+    </div>
+  );
 }
 
 /** How an export ended. Nothing if it was cancelled, or has not ended. */

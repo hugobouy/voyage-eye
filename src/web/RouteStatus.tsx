@@ -27,14 +27,12 @@ export function RouteStatus({ status, leg, path, onRetry }: Props) {
     <div id={id} tabIndex={-1} className="route-status">
       {status.kind === 'finding' && <InlineLoading description={findingText} aria-live="off" />}
       {foundText && (
-        <>
-          <p className="journey-line">{foundText}</p>
-          <p className="helper-text">
-            {path?.isIndicative
-              ? 'Indicative line, not the real route: it only joins the stops and your via points.'
-              : 'The most likely line, calculated from OpenStreetMap. It is not proof of the exact tracks the train used.'}
-          </p>
-        </>
+        <p className="helper-text">
+          <span className="route-status__distance">{foundText}</span>.{' '}
+          {path?.isIndicative
+            ? 'Indicative line, not the real route: it only joins the stops and your via points.'
+            : 'The most likely line, not proof of the exact tracks.'}
+        </p>
       )}
       {status.kind === 'failed' && (
         <Stack gap={5}>
@@ -72,7 +70,7 @@ export function RouteStatus({ status, leg, path, onRetry }: Props) {
 export function useFindingText(legRoutes: Pick<LegRoute, 'status' | 'leg'>[]): string {
   const isSlow = useIsSlow(legRoutes.some(({ status, leg }) => status.kind === 'finding' && leg.mode === 'rail'));
   const text = legRoutes.length > 1 ? 'Finding the routes…' : 'Finding the route…';
-  return isSlow ? `${text} The first one takes several seconds, while the rail network is loaded.` : text;
+  return isSlow ? `${text} The first one takes several seconds.` : text;
 }
 
 function useIsSlow(isWaiting: boolean): boolean {
