@@ -1,4 +1,3 @@
-import { firstLeg } from '../core/journey.ts';
 import { createBaseMap } from './base-map.ts';
 import { finalView, viewAt } from './camera.ts';
 import { createMeasure, loadFonts } from './fonts.ts';
@@ -6,7 +5,7 @@ import { LOOKS } from './looks.ts';
 import { SCENE_HEIGHT, SCENE_WIDTH } from './mercator.ts';
 import { createPainter } from './painter.ts';
 import type { VideoProject } from './project.ts';
-import { createRoute } from './route.ts';
+import { createTrip } from './trip.ts';
 
 export interface Scene {
   /**
@@ -30,21 +29,21 @@ export async function createScene(canvas: HTMLCanvasElement, project: VideoProje
   if (!context) throw new Error('No 2D canvas');
 
   await loadFonts();
-  const route = createRoute(firstLeg(project).path);
+  const trip = createTrip(project.legs.map(({ path }) => path));
   // The names are chosen in the final view, so the map starts there.
-  const lastView = finalView(route);
+  const lastView = finalView(trip);
   const map = await createBaseMap(lastView, canvas.width, LOOKS[project.look]);
 
   let paint: ReturnType<typeof createPainter>;
   try {
-    paint = createPainter(project, lastView, map.towns(), createMeasure());
+    paint = createPainter(project, trip, lastView, map.towns(), createMeasure());
   } catch (error) {
     map.remove();
     throw error;
   }
 
   async function drawNow(frame: number) {
-    const view = viewAt(route, frame);
+    const view = viewAt(trip, frame);
     await map.show(view);
     context?.setTransform(1, 0, 0, 1, 0, 0);
     context?.drawImage(map.canvas, 0, 0, canvas.width, canvas.height);

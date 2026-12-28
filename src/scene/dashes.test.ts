@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import type { Path } from '../core/path.ts';
 import { finalView, viewAt } from './camera.ts';
 import { dashesAt } from './dashes.ts';
 import { scaleAt } from './mercator.ts';
-import { FRAME_COUNT } from './project.ts';
 import { createRoute, lengthOf } from './route.ts';
+import { createTrip } from './trip.ts';
 
-const route = createRoute({
+const path: Path = {
   line: [
     [-4.62, 53.31],
     [-6.21, 53.35],
   ],
   distance: 106_000,
   passes: [0, 1],
-});
-const { zoom } = finalView(route);
-const length = lengthOf(route) * scaleAt(zoom);
+};
+const trip = createTrip([path]);
+const { zoom } = finalView(trip);
+const length = lengthOf(createRoute(path)) * scaleAt(zoom);
 
 /** Pixels without line around a place, given as a share of the route. 0 when a dash covers it. */
 function gapAt(share: number, closer: number): number {
@@ -29,7 +31,7 @@ function gapAt(share: number, closer: number): number {
 }
 
 describe('dashes', () => {
-  const closers = Array.from({ length: FRAME_COUNT }, (_, frame) => viewAt(route, frame).zoom - zoom);
+  const closers = Array.from({ length: 480 }, (_, frame) => viewAt(trip, frame).zoom - zoom);
   const count = Math.round(length / 34);
 
   it('keep their gaps at the same places on the ground while the camera moves', () => {

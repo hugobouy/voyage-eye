@@ -36,8 +36,9 @@ with its path finder in `server/main.ts`: its own `modes/*` module, or `modes/in
 missing: its icon (`scene/icons.ts`) and its words (`web/mode-text.ts`). Neither should require changes to `export`. The `scene` takes the
 icon from the mode, but dashes a line only because its path says `isIndicative`.
 
-A journey is a list of legs, each with its own mode, stops, provenance, via points and path. For now the app only creates and
-shows journeys of one leg ([plan](phase-3.md)): the code that relies on it calls `firstLeg` (`core/journey.ts`).
+A journey is a list of legs, each with its own mode, stops, provenance, via points and path. `scene` draws them all: `trip.ts`
+joins their paths and says where the traveller is on each frame. For now the app only creates and shows journeys of one leg
+([plan](phase-3.md)): the code that relies on it calls `firstLeg` (`core/journey.ts`).
 
 ## Common model
 

@@ -1,4 +1,3 @@
-import { firstLeg } from '../core/journey.ts';
 import { type Column, DISTANCE, layoutColumn, MARGIN } from './column.ts';
 import { type Dashes, dashesAt } from './dashes.ts';
 import { fontOf } from './fonts.ts';
@@ -14,15 +13,17 @@ import {
   VEHICLE_RADIUS,
 } from './labels.ts';
 import { LOOKS, type Look } from './looks.ts';
-import { type Point, SCENE_WIDTH, scaleAt, toScreen, toWorld, type View } from './mercator.ts';
+import { type Point, SCENE_WIDTH, scaleAt, toScreen, type View } from './mercator.ts';
 import type { VideoProject } from './project.ts';
-import { callIndexes, createRoute, lengthOf, travelled } from './route.ts';
+import { lengthOf, travelled } from './route.ts';
+import { stopsOf } from './stops.ts';
 import type { Measure, TextStyle } from './text-wrap.ts';
 import { CREDIT, counterText, dateText, trainTexts } from './texts.ts';
-import { metresAt, stopOpacity, textOpacities } from './timeline.ts';
+import { shownLeg, stopOpacity, textOpacities } from './timeline.ts';
+import { momentAt, type Trip } from './trip.ts';
 
 const LINE_WIDTH = { ahead: 5, travelled: 10 };
-const DOT = { town: 4, passed: 8, end: 11 };
+const DOT = { town: 4, passed: 8, change: 11, end: 11 };
 /** The moving dot, with the icon of the type of transport. */
 const VEHICLE = { radius: VEHICLE_RADIUS, icon: 43 };
 const HALO_WIDTH = 9;
@@ -33,45 +34,43 @@ const CREDIT_Y = 976;
 type Context = CanvasRenderingContext2D;
 
 /** Everything over the map: route, icon, names and texts. Returns what draws them on one frame. */
-export function createPainter(project: VideoProject, finalView: View, towns: Town[], measure: Measure) {
-  const { from, to } = project;
-  const { leg, path } = firstLeg(project);
+export function createPainter(project: VideoProject, trip: Trip, finalView: View, towns: Town[], measure: Measure) {
+  const { from, to, legs } = project;
+  const { routes, spans } = trip;
   const look = LOOKS[project.look];
-  const route = createRoute(path);
   const column = layoutColumn(
     {
       from,
       to,
-      date: dateText(leg.serviceDate),
-      train: trainTexts(leg),
-      distance: counterText(path, route.distance),
+      legs: legs.map(({ leg }) => ({ date: dateText(leg.serviceDate), train: trainTexts(leg) })),
+      distance: counterText(trip, trip.distance),
     },
     measure,
   );
 
-  const last = leg.calls.length - 1;
-  const indexes = callIndexes(leg, path);
-  const stops = leg.calls.map(({ station }, call) => ({
-    name: call === 0 ? from : call === last ? to : station.name,
-    position: route.points[indexes[call] as number] ?? toWorld(station.position),
-    isEnd: call === 0 || call === last,
-    metres: route.metres[indexes[call] as number] ?? 0,
-  }));
-  const surroundings = { finalView, route: route.points, columnRight: column.right, measure };
+  const stops = stopsOf(project, trip, finalView);
+  // Names also avoid the crossings between legs, because the icon passes there.
+  const lines = routes.flatMap(({ points }, leg) => {
+    const next = routes[leg + 1]?.points[0];
+    return next ? [points, [points.at(-1) as Point, next]] : [points];
+  });
+  const changes = stops.filter(({ isChange }) => isChange).map(({ position }) => position);
+  const surroundings = { finalView, lines, changes, columnRight: column.right, measure };
   const stopLabels = placeStops(stops, surroundings);
   const townLabels = chooseTowns(
     towns,
-    [from, to, ...leg.calls.map(({ station }) => station.name)],
+    [from, to, ...legs.flatMap(({ leg }) => leg.calls.map(({ station }) => station.name))],
     stopLabels.filter((label) => label !== null),
     surroundings,
   );
 
   // The icon depends on the type of transport, the dashes on whether the real route is known.
-  const icon = new Path2D(ICONS[leg.mode]);
-  const finalLength = lengthOf(route) * scaleAt(finalView.zoom);
+  const paths = new Map(legs.map(({ leg }) => [leg.mode, new Path2D(ICONS[leg.mode])]));
+  const icons = legs.map(({ leg }) => paths.get(leg.mode) as Path2D);
+  const finalLengths = routes.map((route) => lengthOf(route) * scaleAt(finalView.zoom));
 
   return (context: Context, frame: number, view: View) => {
-    const metres = metresAt(route.distance, frame);
+    const now = momentAt(trip, frame);
     const onScreen = (point: Point) => toScreen(view, point);
     const visibility = (label: Label) =>
       besideColumn(screenBox(label.box, onScreen(label.position)).left, column.right);
@@ -83,17 +82,26 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
     }
 
     context.globalAlpha = 1;
-    const dashes = path.isIndicative ? dashesAt(finalLength, view.zoom - finalView.zoom) : undefined;
+    const dashes = legs.map(({ path }, leg) =>
+      path.isIndicative ? dashesAt(finalLengths[leg] as number, view.zoom - finalView.zoom) : undefined,
+    );
     const ahead = fading(context, look.routeAhead, column.right);
-    paintLine(context, route.points.map(onScreen), LINE_WIDTH.ahead, ahead, dashes);
-    const done = travelled(route, metres).map(onScreen);
-    paintLine(context, done, LINE_WIDTH.travelled, fading(context, look.route, column.right), dashes);
+    routes.forEach(({ points }, leg) => {
+      paintLine(context, points.map(onScreen), LINE_WIDTH.ahead, ahead, dashes[leg]);
+    });
+    const done = fading(context, look.route, column.right);
+    routes.slice(0, now.leg + 1).forEach((route, leg) => {
+      const points = leg < now.leg ? route.points : travelled(route, now.legMetres);
+      paintLine(context, points.map(onScreen), LINE_WIDTH.travelled, done, dashes[leg]);
+    });
 
-    const opacities = stops.map((stop) => (stop.isEnd ? 1 : stopOpacity(stop.metres, route.distance, frame)));
-    stops.forEach(({ position, isEnd }, index) => {
+    const opacities = stops.map(({ isEnd, arrival }) => (isEnd ? 1 : stopOpacity(arrival, frame)));
+    stops.forEach(({ position, isEnd, isChange }, index) => {
       const dot = onScreen(position);
-      context.globalAlpha = (opacities[index] as number) * besideColumn(dot.x, column.right);
-      paintDot(context, dot, isEnd ? DOT.end : DOT.passed, look.stop, look.route);
+      // The dots of changes are there from the start, or the next line would begin nowhere. Their names come later.
+      const opacity = isChange ? 1 : (opacities[index] as number);
+      context.globalAlpha = opacity * besideColumn(dot.x, column.right);
+      paintDot(context, dot, isEnd ? DOT.end : isChange ? DOT.change : DOT.passed, look.stop, look.route);
     });
     stopLabels.forEach((label, index) => {
       if (!label) return;
@@ -101,10 +109,10 @@ export function createPainter(project: VideoProject, finalView: View, towns: Tow
       paintLabel(context, label, onScreen(label.position), look.text, look.land);
     });
 
+    const shown = shownLeg(spans, frame);
     context.globalAlpha = 1;
-    paintVehicle(context, done.at(-1) as Point, icon, look);
-
-    paintColumn(context, column, counterText(path, metres), textOpacities(frame), look);
+    paintVehicle(context, onScreen(now.position), icons, shown, look);
+    paintColumn(context, column, shown, counterText(trip, now.metres), textOpacities(frame), look);
   };
 }
 
@@ -139,15 +147,30 @@ function paintDot(context: Context, { x, y }: Point, radius: number, colour: str
   context.stroke();
 }
 
+type ShownLeg = ReturnType<typeof shownLeg>;
+
+/** How visible the icon and the texts of a leg are. One goes before the next comes: two texts at once cannot be read. */
+function presence({ leg: current, next }: ShownLeg, leg: number): number {
+  if (leg === current) return Math.max(0, 1 - 2 * next);
+  return leg === current + 1 ? Math.max(0, 2 * next - 1) : 0;
+}
+
 /** Always upright, whatever the direction. The thin edge keeps it apart from the line. */
-function paintVehicle(context: Context, { x, y }: Point, icon: Path2D, look: Look) {
+function paintVehicle(context: Context, { x, y }: Point, icons: Path2D[], shown: ShownLeg, look: Look) {
   paintDot(context, { x, y }, VEHICLE.radius, look.route, look.stop);
   const scale = VEHICLE.icon / ICON_GRID;
   context.save();
   context.translate(x - VEHICLE.icon / 2, y - VEHICLE.icon / 2);
   context.scale(scale, scale);
   context.fillStyle = look.stop;
-  context.fill(icon, 'evenodd');
+  icons.forEach((icon, leg) => {
+    // From one train to another, the icon stays.
+    const isKept = icons[shown.leg + 1] === icons[shown.leg];
+    const opacity = isKept ? Number(leg === shown.leg) : presence(shown, leg);
+    if (opacity === 0) return;
+    context.globalAlpha = opacity;
+    context.fill(icon, 'evenodd');
+  });
   context.restore();
 }
 
@@ -172,14 +195,25 @@ function paintLabel(
 function paintColumn(
   context: Context,
   { title, details, distanceY }: Column,
+  shown: ShownLeg,
   distance: string,
   opacities: ReturnType<typeof textOpacities>,
   look: Look,
 ) {
   context.globalAlpha = opacities.title;
   for (const { text, y } of title.lines) paintText(context, text, MARGIN, y, title.style, look.text);
-  context.globalAlpha = opacities.details;
-  for (const { text, y } of details.lines) paintText(context, text, MARGIN, y, details.style, look.softText);
+  details.lines.forEach((lines, leg) => {
+    const [before, after] = [details.lines[leg - 1], details.lines[leg + 1]];
+    for (const [index, { text, y }] of lines.entries()) {
+      // A line that both legs share, such as the date, stays still. The leg that ends draws it.
+      const isKept = shown.next > 0 && leg === shown.leg && after?.[index]?.text === text;
+      const isDrawn = shown.next > 0 && leg === shown.leg + 1 && before?.[index]?.text === text;
+      const opacity = isKept ? 1 : isDrawn ? 0 : presence(shown, leg);
+      if (opacity === 0) continue;
+      context.globalAlpha = opacities.details * opacity;
+      paintText(context, text, MARGIN, y, details.style, look.softText);
+    }
+  });
   context.globalAlpha = opacities.distance;
   paintText(context, distance, MARGIN, distanceY, DISTANCE, look.route);
   context.globalAlpha = 1;
