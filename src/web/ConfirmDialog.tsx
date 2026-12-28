@@ -1,5 +1,5 @@
 import { InlineNotification, Modal, Stack } from '@carbon/react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
 
 interface Props {
   heading: string;
@@ -19,6 +19,15 @@ export function ConfirmDialog(props: Props) {
   const { heading, action, actionRunning, failureTitle, children, onConfirm, onCancel } = props;
   const [isRunning, setIsRunning] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
+
+  // "Back" can hide the tab or page this dialog is in. Left open, it would still keep what is shown instead from scrolling,
+  // and be there again later.
+  const cancel = useEffectEvent(onCancel);
+  useEffect(() => {
+    const leave = () => cancel();
+    window.addEventListener('hashchange', leave);
+    return () => window.removeEventListener('hashchange', leave);
+  }, []);
 
   async function confirm() {
     if (isRunning) return;
