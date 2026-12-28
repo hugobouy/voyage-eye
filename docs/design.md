@@ -64,9 +64,26 @@ same. All are in `src/scene/looks.ts`. Approved by the owner on 2026-12-27, from
   fine details, because it is about 14 pixels high on a phone. A test checks its contrast in all five looks. We drew the
   three ourselves (`src/scene/icons.ts`): Carbon has no ferry.
 
+### Several legs
+
+Timings are at the top of `src/scene/timeline.ts`.
+
+- **Time** is shared by distance, after each leg has received 1.2 seconds. With many legs that is too much: each then gets at least
+  70 % of an equal share.
+- **Every leg starts and ends at rest,** like a train, so nothing jumps at a change. The dot then crosses to the next
+  departure in 0.2 to 1 second, depending on how far it is. No line is drawn there, and the distance does not move.
+- **Icon and texts** change as the next leg starts, not during the crossing: the traveller is not yet on that ferry. The old
+  ones fade out before the new ones fade in, because two texts at once cannot be read. A line that both legs share, such as
+  the date, stays still. The distance keeps its place, below the leg with the most lines.
+- **Changes** have a large dot from the start, and a name once the traveller is there, chosen after the two ends and before the other
+  stops. An arrival and the next departure that nearly touch in the final view share one dot and one name: "Paris" for Paris Gare du
+  Nord and Paris Gare de Lyon, otherwise the name of the arrival.
+- A journey that crosses the map many times starts from less close, so that the camera never rushes.
+
 ### In every look
 
 - IBM Plex Sans.
-- 8 seconds. The camera starts close on the departure, follows the train while pulling back, and ends on the whole route.
+- 8 seconds for one leg, 2 more for each other leg, 16 at most. The camera starts close on the departure, follows the
+  traveller while pulling back, and ends on the whole route.
 - Texts on the left third, the route on the right.
 - Few town names, chosen once for the final view, so that none appears or disappears by itself.

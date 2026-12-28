@@ -39,6 +39,12 @@ describe('file name', () => {
     );
   });
 
+  it('leaves out the operator when there are several legs', () => {
+    expect(videoFileName({ legs: [...legs, ...legs], from: 'Paris', to: 'Dublin', look })).toBe(
+      '2026-12-17-paris-dublin-night.mp4',
+    );
+  });
+
   it('leaves out a name without any safe character', () => {
     expect(videoFileName({ legs, from: 'Москва', to: 'Paris', look })).toBe('2026-12-17-eurostar-paris-night.mp4');
   });

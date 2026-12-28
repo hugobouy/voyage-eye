@@ -1,0 +1,110 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Leg, LngLat, Mode } from '../core/journey.ts';
+import { finalView, viewAt } from './camera.ts';
+import { ICONS } from './icons.ts';
+import { createPainter } from './painter.ts';
+import type { VideoLeg, VideoProject } from './project.ts';
+import { createTrip } from './trip.ts';
+
+vi.mock('./fonts.ts', () => ({ fontOf: () => '' }));
+
+class FakePath {
+  readonly data: string;
+  constructor(data: string) {
+    this.data = data;
+  }
+}
+beforeAll(() => {
+  vi.stubGlobal('Path2D', FakePath);
+  return () => vi.unstubAllGlobals();
+});
+
+const ride = (mode: Mode, serviceName: string, from: LngLat, to: LngLat): VideoLeg => {
+  const leg: Leg = {
+    mode,
+    serviceName,
+    serviceDate: '2026-12-17',
+    calls: [from, to].map((position) => ({
+      station: { id: `${position}`, name: `Stop ${position}`, position, timeZone: 'Europe/Paris' },
+    })),
+    provenance: { kind: 'manual', sourceId: 'manual' },
+  };
+  const isIndicative = mode !== 'rail';
+  return { leg, path: { line: [from, to], distance: 200_000, passes: [0, 1], ...(isIndicative && { isIndicative }) } };
+};
+const project: VideoProject = {
+  legs: [ride('rail', 'Train 1', [0, 45], [3, 45]), ride('bus', 'Bus 2', [3.5, 45], [6, 45])],
+  from: 'A',
+  to: 'B',
+  look: 'atlas',
+};
+const trip = createTrip(project.legs.map(({ path }) => path));
+
+/** What is visible on a frame: texts, icons, and the dashes of each line. */
+function drawnAt(seconds: number) {
+  const texts: string[] = [];
+  const icons: string[] = [];
+  const lines: boolean[] = [];
+  let dashes: number[] = [];
+  let hasLine = false;
+  const known: Record<string, unknown> = {
+    globalAlpha: 1,
+    createLinearGradient: () => ({ addColorStop() {} }),
+    setLineDash: (pattern: number[]) => {
+      dashes = pattern;
+    },
+    beginPath: () => {
+      hasLine = false;
+    },
+    lineTo: () => {
+      hasLine = true;
+    },
+    stroke: () => hasLine && lines.push(dashes.length > 0),
+    fill: (icon?: FakePath) => icon && (known.globalAlpha as number) > 0 && icons.push(icon.data),
+    fillText: (text: string) => (known.globalAlpha as number) > 0 && texts.push(text),
+  };
+  const context = new Proxy(known, { get: (target, key: string) => target[key] ?? (() => {}) });
+  const last = finalView(trip);
+  const paint = createPainter(project, trip, last, [], (text, { size }) => (text.length * size) / 2);
+  const frame = Math.round(seconds * 60);
+  paint(context as unknown as CanvasRenderingContext2D, frame, viewAt(trip, frame));
+  return { texts, icons, lines };
+}
+
+describe('a journey by train, then by bus', () => {
+  const [first, second] = trip.spans as [{ start: number; end: number }, { start: number; end: number }];
+
+  it('shows the train on the first leg, and the whole way ahead', () => {
+    const { texts, icons, lines } = drawnAt((first.start + first.end) / 2);
+    expect(texts).toContain('Train 1');
+    expect(texts).not.toContain('Bus 2');
+    expect(texts).toContain('About 100 km');
+    expect(icons).toEqual([ICONS.rail]);
+    // Both ahead, then what is travelled: only the bus is dashed.
+    expect(lines).toEqual([false, true, false]);
+  });
+
+  it('still shows the train while crossing to the bus', () => {
+    const { icons, lines } = drawnAt(first.end + 0.01);
+    expect(icons).toEqual([ICONS.rail]);
+    expect(lines).toEqual([false, true, false]);
+  });
+
+  it('never shows two trains at once, and keeps the date', () => {
+    for (let seconds = first.end; seconds < second.start + 0.3; seconds += 1 / 60) {
+      const { texts, icons } = drawnAt(seconds);
+      expect(texts.filter((text) => text === 'Train 1' || text === 'Bus 2').length).toBeLessThan(2);
+      expect(texts.filter((text) => text === '17 December 2026')).toHaveLength(1);
+      expect(icons.length).toBeLessThan(2);
+    }
+  });
+
+  it('shows the bus on the second leg, and both lines at the end', () => {
+    const { texts, icons, lines } = drawnAt(trip.seconds - 1 / 60);
+    expect(texts).toContain('Bus 2');
+    expect(texts).not.toContain('Train 1');
+    expect(texts).toContain('About 400 km');
+    expect(icons).toEqual([ICONS.bus]);
+    expect(lines).toEqual([false, true, false, true]);
+  });
+});

@@ -10,6 +10,8 @@ const PASSED_STOP_STYLE: TextStyle = { size: 34, weight: 600 };
 const TOWN_STYLE: TextStyle = { size: 30, weight: 400 };
 /** In order of preference. A long name can be clear of the route on one line, or on several short ones. */
 const LABEL_WIDTHS = [380, 240, Infinity];
+/** Changes matter more than other stops, so for them it also tries one word per line. */
+const CHANGE_WIDTHS = [...LABEL_WIDTHS, 120];
 const LINE_HEIGHT = 1.1;
 /**
  * Between the centre of a dot and its name, beside it and above or below it. At the ends there is room for the icon,
@@ -41,6 +43,10 @@ export interface Stop {
   /** World position. */
   position: Point;
   isEnd: boolean;
+  /** Where the traveller changes from one leg to the next. */
+  isChange?: boolean;
+  /** How enlarged the final view is when the name appears, if it matters. */
+  scale?: number;
 }
 
 export interface Town {
@@ -65,7 +71,10 @@ export interface Label {
 /** What names must avoid. */
 interface Surroundings {
   finalView: View;
-  route: Point[];
+  /** Names keep clear of these lines, in travel order. */
+  lines: Point[][];
+  /** Changes between legs, where the icon rests for a moment. */
+  changes?: Point[];
   /** Where the text column ends. */
   columnRight: number;
   measure: Measure;
@@ -74,16 +83,18 @@ interface Surroundings {
 /** The label of each stop. Null for a stop on the way whose name has no room, and for a name already there. */
 export function placeStops(stops: Stop[], surroundings: Surroundings): (Label | null)[] {
   const labels = new Map<Stop, Label>();
-  // The departure and the arrival choose first.
-  for (const stop of [...stops].sort((a, b) => Number(b.isEnd) - Number(a.isEnd))) {
+  // The departure and the arrival choose first, then the changes.
+  for (const stop of [...stops].sort((a, b) => importance(b) - importance(a))) {
     // A journey can end where it began: one name is enough.
     if (stop.isEnd && [...labels.keys()].some((other) => isSamePlace(stop, other))) continue;
-    const scales = stop === stops[0] ? DEPARTURE_SCALES : OTHER_SCALES;
+    const scales = stop === stops[0] ? DEPARTURE_SCALES : [...OTHER_SCALES, ...(stop.scale ? [stop.scale] : [])];
     const label = placeStop(stop, scales, [...labels.values()], surroundings);
     if (label) labels.set(stop, label);
   }
   return stops.map((stop) => labels.get(stop) ?? null);
 }
+
+const importance = ({ isEnd, isChange }: Stop): number => (isEnd ? 2 : isChange ? 1 : 0);
 
 const isSamePlace = (a: Stop, b: Stop): boolean =>
   a.name === b.name && a.position.x === b.position.x && a.position.y === b.position.y;
@@ -92,26 +103,30 @@ function placeStop(
   stop: Stop,
   scales: number[],
   others: Label[],
-  { finalView, route, columnRight, measure }: Surroundings,
+  { finalView, lines: route, changes = [], columnRight, measure }: Surroundings,
 ) {
   const style = stop.isEnd ? STOP_STYLE : PASSED_STOP_STYLE;
   const dot = toScreen(finalView, stop.position);
-  const fromDot = route.map((point) => {
-    const { x, y } = toScreen(finalView, point);
-    return { x: x - dot.x, y: y - dot.y };
-  });
+  const fromDot = route.map((line) =>
+    line.map((point) => {
+      const { x, y } = toScreen(finalView, point);
+      return { x: x - dot.x, y: y - dot.y };
+    }),
+  );
   // An end keeps clear of its own icon with its gap.
   const icons = iconAreas(route, finalView).filter((icon) => !stop.isEnd || !contains(icon, dot));
+  // The name of a change keeps clear of its own icon with its gap. A dot may be covered for a moment, but not a name.
+  const rests = changes.filter((change) => change !== stop.position).map((change) => iconArea(change, finalView));
   const areas = others.map((other) => screenBox(withDot(other.box), toScreen(finalView, other.position)));
 
   let best: { label: Label; cost: number } | undefined;
-  const candidates = LABEL_WIDTHS.flatMap((maxWidth): Label[] => {
+  const candidates = (stop.isChange ? CHANGE_WIDTHS : LABEL_WIDTHS).flatMap((maxWidth): Label[] => {
     const { lines, isCut } = wrap(stop.name, style, maxWidth, measure);
     // On one line, no name is cut.
     if (isCut) return [];
     const width = Math.max(...lines.map((line) => measure(line, style)));
     const height = lines.length * style.size * LINE_HEIGHT;
-    return placesAround(width, height, stop.isEnd ? END_GAP : PASSED_STOP_GAP).map((place) => ({
+    return placesAround(width, height, stop.isEnd || stop.isChange ? END_GAP : PASSED_STOP_GAP).map((place) => ({
       lines,
       style,
       position: stop.position,
@@ -121,8 +136,9 @@ function placeStop(
   for (const label of candidates) {
     const area = screenBox(withDot(label.box), dot);
     const isBlocked = !isInFrame(area, columnRight) || areas.some((other) => overlap(area, other));
-    const isUnderIcon = icons.some((icon) => overlap(area, icon));
-    const onRoute = scales.map((scale) => lengthInside(fromDot, label.box, scale));
+    const name = screenBox(label.box, dot);
+    const isUnderIcon = icons.some((icon) => overlap(area, icon)) || rests.some((rest) => overlap(name, rest));
+    const onRoute = scales.map((scale) => fromDot.reduce((sum, line) => sum + lengthInside(line, label.box, scale), 0));
     if (!stop.isEnd && (isBlocked || isUnderIcon || onRoute[0])) continue;
     // The ends always have a name, in the least bad place.
     const cost =
@@ -161,11 +177,12 @@ export function chooseTowns(
   /** Names of the stations and of the ends of the route: their towns are not named again. */
   stopNames: string[],
   stopLabels: Label[],
-  { finalView, route, columnRight, measure }: Surroundings,
+  { finalView, lines, changes = [], columnRight, measure }: Surroundings,
 ): Label[] {
-  const line = route.map((point) => toScreen(finalView, point));
+  const route = lines.map((line) => line.map((point) => toScreen(finalView, point)));
   const taken = [
-    ...iconAreas(route, finalView),
+    ...iconAreas(lines, finalView),
+    ...changes.map((change) => iconArea(change, finalView)),
     ...stopLabels.map(({ box, position }) => screenBox(withDot(box), toScreen(finalView, position))),
   ];
   const named = stopNames.map(asWords);
@@ -178,7 +195,7 @@ export function chooseTowns(
     const area = screenBox(withDot(box), toScreen(finalView, town.position));
     const padded = grow(area, TOWN_PADDING);
     if (!isInFrame(area, columnRight) || taken.some((other) => overlap(padded, other))) continue;
-    if (lengthInside(line, padded, 1) > 0) continue;
+    if (route.some((line) => lengthInside(line, padded, 1) > 0)) continue;
     // The same town can come from several tiles: the second one finds its place taken.
     taken.push(area);
     chosen.push({ lines: [town.name], style: TOWN_STYLE, position: town.position, align: 'center', box });
@@ -187,10 +204,11 @@ export function chooseTowns(
 }
 
 /** Where the icon stands at first and at the end. */
-function iconAreas(route: Point[], finalView: View): Box[] {
-  const room = { left: -ICON_ROOM, top: -ICON_ROOM, right: ICON_ROOM, bottom: ICON_ROOM };
-  return [...route.slice(0, 1), ...route.slice(-1)].map((end) => screenBox(room, toScreen(finalView, end)));
-}
+const iconAreas = (lines: Point[][], finalView: View): Box[] =>
+  [...(lines[0]?.slice(0, 1) ?? []), ...(lines.at(-1)?.slice(-1) ?? [])].map((end) => iconArea(end, finalView));
+
+const iconArea = (place: Point, finalView: View): Box =>
+  screenBox({ left: -ICON_ROOM, top: -ICON_ROOM, right: ICON_ROOM, bottom: ICON_ROOM }, toScreen(finalView, place));
 
 function byImportance(a: Town, b: Town): number {
   // The name last: tiles arrive in any order, and the choice must not depend on it.

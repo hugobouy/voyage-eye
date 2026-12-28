@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { distance } from '../core/distance.ts';
 import type { LngLat } from '../core/journey.ts';
+import type { Path } from '../core/path.ts';
 import { ACTION_AREA, finalView, viewAt } from './camera.ts';
-import { scaleAt, toScreen, type View } from './mercator.ts';
-import { FRAME_COUNT } from './project.ts';
-import { createRoute, positionAt } from './route.ts';
-import { metresAt } from './timeline.ts';
+import { scaleAt, toScreen, toWorld, type View } from './mercator.ts';
+import { createTrip, momentAt } from './trip.ts';
 
 const routes: Record<string, LngLat[]> = {
   '20 km': [
@@ -36,7 +36,7 @@ const routes: Record<string, LngLat[]> = {
   ],
   'a single point': [[2, 48]],
 };
-const frames = Array.from({ length: FRAME_COUNT }, (_, frame) => frame);
+const frames = Array.from({ length: 480 }, (_, frame) => frame);
 
 /** Largest change from one item to the next. */
 const largestStep = (values: number[]) =>
@@ -44,7 +44,8 @@ const largestStep = (values: number[]) =>
 const steps = (values: number[]) => values.slice(1).map((value, index) => value - (values[index] as number));
 
 describe.each(Object.entries(routes))('camera on a route of %s', (_, line) => {
-  const route = createRoute({ line, distance: line.length > 1 ? 100_000 : 0, passes: [] });
+  const route = createTrip([{ line, distance: line.length > 1 ? 100_000 : 0, passes: [] }]);
+  const points = line.map(toWorld);
   const last = finalView(route);
   const views = frames.map((frame) => viewAt(route, frame));
 
@@ -54,7 +55,7 @@ describe.each(Object.entries(routes))('camera on a route of %s', (_, line) => {
       expect(view.centre.x).toBeCloseTo(last.centre.x, 9);
       expect(view.centre.y).toBeCloseTo(last.centre.y, 9);
     }
-    for (const point of route.points) {
+    for (const point of points) {
       const { x, y } = toScreen(last, point);
       expect(x).toBeGreaterThan(ACTION_AREA.left - 0.01);
       expect(x).toBeLessThan(ACTION_AREA.right + 0.01);
@@ -64,7 +65,7 @@ describe.each(Object.entries(routes))('camera on a route of %s', (_, line) => {
   });
 
   it('starts close to the departure and only pulls back', () => {
-    const start = toScreen(views[0] as View, route.points[0] as { x: number; y: number });
+    const start = toScreen(views[0] as View, points[0] as { x: number; y: number });
     expect(start.x).toBeCloseTo((ACTION_AREA.left + ACTION_AREA.right) / 2, 0);
     expect(start.y).toBeCloseTo((ACTION_AREA.top + ACTION_AREA.bottom) / 2, 0);
     expect((views[0] as View).zoom).toBeGreaterThan(last.zoom + 0.9);
@@ -73,7 +74,7 @@ describe.each(Object.entries(routes))('camera on a route of %s', (_, line) => {
 
   it('keeps the train on screen, beside the texts', () => {
     views.forEach((view, frame) => {
-      const { x, y } = toScreen(view, positionAt(route, metresAt(route.distance, frame)));
+      const { x, y } = toScreen(view, momentAt(route, frame).position);
       expect(x).toBeGreaterThan(ACTION_AREA.left - 60);
       expect(x).toBeLessThan(ACTION_AREA.right + 60);
       expect(y).toBeGreaterThan(20);
@@ -94,3 +95,43 @@ describe.each(Object.entries(routes))('camera on a route of %s', (_, line) => {
     expect(largestStep(zoomSteps)).toBeLessThan(0.0005);
   });
 });
+
+describe('camera on a journey of several legs', () => {
+  const pathOf = (...line: LngLat[]): Path => ({ line, distance: lengthInMetres(line), passes: [] });
+  const zigzag = Array.from({ length: 21 }, (_, i): LngLat => [i % 2 ? 7 : 0, 50 - i / 3]);
+  const journeys: Record<string, Path[]> = {
+    'a short leg between two long ones': [
+      pathOf([2.3, 48.8], [5, 47.3]),
+      pathOf([5, 47.3], [4.8, 47]),
+      pathOf([4.8, 47], [4.8, 43.7]),
+    ],
+    'there and back': [pathOf([2, 48], [7, 48]), pathOf([7, 48], [2, 48])],
+    'a crossing of 1,000 km': [pathOf([2, 48], [2.2, 48]), pathOf([12, 42], [12.2, 42])],
+    '20 legs across the whole map': zigzag.slice(1).map((end, i) => pathOf(zigzag[i] as LngLat, end)),
+  };
+
+  it.each(Object.entries(journeys))('follows %s without a jump', (_, paths) => {
+    const trip = createTrip(paths);
+    const last = finalView(trip);
+    const views = Array.from({ length: trip.seconds * 60 }, (_, frame) => viewAt(trip, frame));
+    views.forEach((view, frame) => {
+      const { x, y } = toScreen(view, momentAt(trip, frame).position);
+      expect(x).toBeGreaterThan(ACTION_AREA.left - 60);
+      expect(x).toBeLessThan(ACTION_AREA.right + 60);
+      expect(y).toBeGreaterThan(20);
+      expect(y).toBeLessThan(1060);
+    });
+    expect(Math.max(...steps(views.map(({ zoom }) => zoom)))).toBeLessThanOrEqual(0);
+    for (const axis of ['x', 'y'] as const) {
+      const move = steps(views.map(({ centre }) => centre[axis])).map((s, i) => s * scaleAt((views[i] as View).zoom));
+      expect(Math.max(...move.map(Math.abs))).toBeLessThan(45);
+      expect(largestStep(move)).toBeLessThan(2.5);
+    }
+    // Still for the last second and a half.
+    expect(views.at(-90)?.zoom).toBeCloseTo(last.zoom, 9);
+    expect(views.at(-90)?.centre.x).toBeCloseTo(last.centre.x, 9);
+  });
+});
+
+const lengthInMetres = (line: LngLat[]) =>
+  line.slice(1).reduce((sum, point, i) => sum + distance(line[i] as LngLat, point), 0);
