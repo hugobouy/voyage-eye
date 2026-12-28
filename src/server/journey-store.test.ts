@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import type { SavedJourney } from '../core/api.ts';
-import { firstLeg, type Journey, type Leg } from '../core/journey.ts';
+import type { SavedJourney, SavedLeg } from '../core/api.ts';
+import type { Journey, Leg } from '../core/journey.ts';
 import type { ViaPoint } from '../core/path.ts';
 import { openJourneyStore } from './journey-store.ts';
 
@@ -17,6 +17,7 @@ const leg = (serviceDate: string, serviceName = 'TGV 6607'): Leg => ({
 });
 const journey = (serviceDate: string, serviceName?: string): Journey => ({ legs: [leg(serviceDate, serviceName)] });
 const via: ViaPoint[] = [{ position: [2.5, 48.1], afterCall: 0 }];
+const firstLeg = ({ legs }: SavedJourney) => legs[0] as SavedLeg;
 const names = (journeys: SavedJourney[]) => journeys.map((saved) => firstLeg(saved).serviceName);
 const newId = expect.stringMatching(/^[0-9a-f-]{36}$/);
 

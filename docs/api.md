@@ -53,6 +53,7 @@ about 5 seconds. Other requests are answered meanwhile. Searching trains never l
 the page then shows no warning, and saving works as usual. An empty list means that every stop has a railway nearby, not
 that a route exists: a line can still be missing in between.
 
-Paths are not stored: they are calculated from the stops and via points of the leg each time.
+Paths are not stored: they are calculated from the stops and via points of the leg each time. The page asks for each leg on its
+own, so one without a route does not hide the others.
 A saved journey keeps its own copy of each station's name, position and time zone, so a later station list does not
 change it. The stations it already has are accepted in its new or changed legs, even if the list no longer has them.

@@ -2,9 +2,9 @@ import { Button, InlineLoading, InlineNotification, Stack } from '@carbon/react'
 import { useEffect, useState } from 'react';
 import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
+import { canRetry, type RouteStatus as Status } from './leg-routes.ts';
 import { describeDistance, failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
-import type { RouteStatus as Status } from './use-route.ts';
 
 /** After this time, the server is probably loading the rail network. */
 const SLOW_AFTER_MS = 1500;
@@ -49,7 +49,7 @@ export function RouteStatus({ status, leg, path, onRetry }: Props) {
             lowContrast
             hideCloseButton
           />
-          {status.failure.code !== 'path-not-found' && (
+          {canRetry(status) && (
             <Button
               kind="tertiary"
               size="md"

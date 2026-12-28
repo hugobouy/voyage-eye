@@ -1,25 +1,27 @@
 import { Add } from '@carbon/icons-react';
 import { Button, InlineLoading, InlineNotification, Stack } from '@carbon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Call, LngLat, Mode } from '../core/journey.ts';
+import type { LngLat, Mode } from '../core/journey.ts';
+import type { LegRoute } from './leg-routes.ts';
 import type { RouteMapHandle } from './route-map.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
-import { MAX_VIA_POINTS, type Route } from './via-points.ts';
+import { MAX_VIA_POINTS } from './via-points.ts';
 
 const HELP_ID = 'via-help';
 const MAP_ID = 'route-map';
 
 interface Props {
-  mode: Mode;
-  calls: Call[];
-  route: Route;
-  /** The line is not the one for the present via points. */
-  isOutdated: boolean;
+  /** All legs, in travel order. */
+  legRoutes: LegRoute[];
+  /** The leg whose via points can be changed. */
+  selected: LegRoute;
+  /** Moves the map to a leg. A new object moves it again. */
+  zoomTo: { legId: string } | null;
   onAdd: (position: LngLat) => void;
   onMove: (index: number, position: LngLat) => void;
 }
 
-export function RouteMap({ mode, calls, route, isOutdated, onAdd, onMove }: Props) {
+export function RouteMap({ legRoutes, selected, zoomTo, onAdd, onMove }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<RouteMapHandle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -27,12 +29,14 @@ export function RouteMap({ mode, calls, route, isOutdated, onAdd, onMove }: Prop
   const [isCloseEnough, setIsCloseEnough] = useState(false);
   const [isAiming, setIsAiming] = useState(false);
   const focusAfterRender = useFocusAfterRender();
-  const isFull = route.via.length >= MAX_VIA_POINTS;
+  const { mode, id: selectedId } = selected.leg;
+  const isFull = selected.route.via.length >= MAX_VIA_POINTS;
 
   const add = useEffectEvent((position: LngLat) => {
     if (!isFull) onAdd(position);
   });
   const move = useEffectEvent(onMove);
+  const presentContent = useEffectEvent(() => ({ legRoutes, selectedId }));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt means "load the map again"
   useEffect(() => {
@@ -43,8 +47,7 @@ export function RouteMap({ mode, calls, route, isOutdated, onAdd, onMove }: Prop
         if (!isCurrent || !container.current) return;
         created = createRouteMap({
           container: container.current,
-          calls,
-          isRail: mode === 'rail',
+          content: presentContent(),
           onAdd: (position) => add(position),
           onMove: (index, position) => move(index, position),
           onZoom: setIsCloseEnough,
@@ -60,9 +63,14 @@ export function RouteMap({ mode, calls, route, isOutdated, onAdd, onMove }: Prop
       created?.remove();
       setMap(null);
     };
-  }, [mode, calls, attempt]);
+  }, [attempt]);
 
-  useEffect(() => map?.show(route, isOutdated), [map, route, isOutdated]);
+  // One map for all legs: a new one would be blank for a moment.
+  useEffect(() => map?.show({ legRoutes, selectedId }), [map, legRoutes, selectedId]);
+  // After the line above, so that the leg is on the map.
+  useEffect(() => {
+    if (zoomTo) map?.goTo(zoomTo.legId);
+  }, [map, zoomTo]);
 
   function retry() {
     setStatus('loading');

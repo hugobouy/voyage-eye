@@ -7,9 +7,10 @@ import { trainTexts } from '../scene/texts.ts';
 import { type FailureCode, failureCode, removeLeg, saveLegOrder } from './api.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { describeProvenance, describeRoute, formatDate } from './journey-text.ts';
+import type { LegRoute, RouteStatus } from './leg-routes.ts';
 import { legWarnings } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
-import { failureMessage } from './route-text.ts';
+import { failureMessage, failureTitle } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
 export const LEGS_HEADING_ID = 'legs';
@@ -17,7 +18,9 @@ export const ADD_LEG_ID = 'add-leg';
 
 interface Props {
   journey: SavedJourney;
-  /** The leg on the map. */
+  /** The routes of its legs. */
+  legRoutes: LegRoute[];
+  /** The leg whose route can be corrected on the map. */
   selectedId: string;
   /** A form is open: the legs are shown without their buttons. */
   isLocked: boolean;
@@ -31,7 +34,7 @@ interface Props {
 
 /** The legs of a journey in travel order, and what can be done with each. */
 export function LegList(props: Props) {
-  const { journey, selectedId, isLocked, onSelect, onAdd, onEdit, onChanged, onOutdated } = props;
+  const { journey, legRoutes, selectedId, isLocked, onSelect, onAdd, onEdit, onChanged, onOutdated } = props;
   const { legs } = journey;
   const [toRemove, setToRemove] = useState<SavedLeg | null>(null);
   const [failure, setFailure] = useState<{ title: string; code: FailureCode } | null>(null);
@@ -118,7 +121,13 @@ export function LegList(props: Props) {
               key={leg.id}
               className={legs.length > 1 && leg.id === selectedId && !isLocked ? 'leg-row--selected' : ''}
             >
-              <LegSummary leg={leg} previous={legs[index - 1]} number={index + 1} />
+              <LegSummary
+                leg={leg}
+                previous={legs[index - 1]}
+                number={index + 1}
+                // The only leg has its status next to the map.
+                routeStatus={legs.length > 1 ? legRoutes[index]?.status : undefined}
+              />
               {!isLocked && (
                 <div className="leg-row__actions">
                   {legs.length > 1 && (
@@ -213,7 +222,16 @@ export function LegList(props: Props) {
   );
 }
 
-function LegSummary({ leg, previous, number }: { leg: SavedLeg; previous: SavedLeg | undefined; number: number }) {
+interface SummaryProps {
+  leg: SavedLeg;
+  previous: SavedLeg | undefined;
+  number: number;
+  routeStatus: RouteStatus | undefined;
+}
+
+function LegSummary({ leg, previous, number, routeStatus }: SummaryProps) {
+  const warnings = legWarnings(previous, leg);
+  if (routeStatus?.kind === 'failed') warnings.push(`${failureTitle(routeStatus.failure)}.`);
   return (
     <>
       <h4 id={legHeadingId(leg.id)} className="journey-heading" tabIndex={-1}>
@@ -224,7 +242,7 @@ function LegSummary({ leg, previous, number }: { leg: SavedLeg; previous: SavedL
       </p>
       <p className="journey-line">{describeRoute(leg)}</p>
       <p className="helper-text">{describeProvenance(leg.provenance)}</p>
-      {legWarnings(previous, leg).map((warning) => (
+      {warnings.map((warning) => (
         <p key={warning} className="row-warning">
           <WarningAlt aria-hidden />
           {warning}

@@ -2,7 +2,6 @@ import { TrashCan } from '@carbon/icons-react';
 import { Button, ContainedList, ContainedListItem, InlineNotification, SkeletonText, Stack } from '@carbon/react';
 import { useState } from 'react';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
-import { firstLeg } from '../core/journey.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { DeleteJourneyDialog } from './DeleteJourneyDialog.tsx';
 import {
@@ -128,9 +127,10 @@ function nameAndDate(journey: SavedJourney): string {
 }
 
 function JourneySummary({ journey }: { journey: SavedJourney }) {
+  const [first, ...others] = journey.legs;
   return (
     <>
-      {journey.legs.length === 1 ? <OneLeg leg={firstLeg(journey)} /> : <SeveralLegs journey={journey} />}
+      {first && others.length === 0 ? <OneLeg leg={first} /> : <SeveralLegs journey={journey} />}
       <Button
         id={routeButtonId(journey.id)}
         className="show-route"

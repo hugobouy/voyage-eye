@@ -1,7 +1,7 @@
 import { Button, Form, InlineNotification, RadioButton, RadioButtonGroup, Stack, TextInput } from '@carbon/react';
 import { type FormEvent, useRef, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
-import { firstLeg, MODES, type Mode } from '../core/journey.ts';
+import { MODES, type Mode } from '../core/journey.ts';
 import { MAX_LEGS } from '../core/legs.ts';
 import { ApiFailure, type FailureCode, failureCode, type SaveTarget, saveByHand } from './api.ts';
 import {
@@ -17,7 +17,7 @@ import {
   toNewLeg,
   validate,
 } from './journey-form.ts';
-import { formatDate, localDate } from './journey-text.ts';
+import { describeDates, journeyName, localDate } from './journey-text.ts';
 import type { LegFormProps } from './LegForms.tsx';
 import { describeLostVia } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
@@ -209,8 +209,7 @@ function startForm(target: SaveTarget): FormContent {
 }
 
 function describeSaved(journey: SavedJourney): string {
-  const { serviceName, serviceDate } = firstLeg(journey);
-  return `${serviceName}, ${formatDate(serviceDate)}.`;
+  return `${journeyName(journey)}, ${describeDates(journey)}.`;
 }
 
 function withoutCorrected(errors: FormErrors, before: FormContent, after: FormContent): FormErrors {

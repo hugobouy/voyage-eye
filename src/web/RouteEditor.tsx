@@ -1,78 +1,77 @@
 import { Column, Stack } from '@carbon/react';
 import { useState } from 'react';
-import type { SavedLeg } from '../core/api.ts';
 import type { LngLat } from '../core/journey.ts';
-import type { ViaPoint } from '../core/path.ts';
 import { CreateVideoButton } from './CreateVideoButton.tsx';
+import type { LegRoute } from './leg-routes.ts';
+import { describeMissingRoutes } from './leg-text.ts';
 import { RouteMap } from './RouteMap.tsx';
 import { RouteStatus } from './RouteStatus.tsx';
 import { describeViaPoint } from './route-text.ts';
-import { useRoute } from './use-route.ts';
 import { ViaPointList } from './ViaPointList.tsx';
-import { addViaPoint, moveViaPoint, removeViaPoint } from './via-points.ts';
-
-/** Until the video shows all legs. */
-export const NO_VIDEO_YET = 'A journey with several legs cannot be made into a video yet.';
+import { addViaPoint, moveViaPoint, type Route, removeViaPoint } from './via-points.ts';
 
 interface Props {
   journeyId: string;
-  leg: SavedLeg;
-  isOnlyLeg: boolean;
-  /** By leg: via points that could not be saved. */
-  unsavedVia: Map<string, ViaPoint[]>;
-  onViaSaved: (via: ViaPoint[]) => void;
+  /** All legs, in travel order. */
+  legRoutes: LegRoute[];
+  /** The one whose via points can be changed. */
+  selected: LegRoute;
+  zoomTo: { legId: string } | null;
+  /** The via points of the selected leg were changed. */
+  onChange: (route: Route) => void;
+  onRetry: () => void;
   isBackFromVideo: boolean;
 }
 
-/** The map of a leg, with the via points that correct its route. */
-export function RouteEditor({ journeyId, leg, isOnlyLeg, unsavedVia, onViaSaved, isBackFromVideo }: Props) {
+/** The map of a journey, with the via points that correct the route of the selected leg. */
+export function RouteEditor({ journeyId, legRoutes, selected, zoomTo, onChange, onRetry, isBackFromVideo }: Props) {
+  const { leg, route, status } = selected;
   const { calls } = leg;
-  const { route, status, change, retry } = useRoute(journeyId, leg, { unsavedVia, onViaSaved });
   const [announcement, setAnnouncement] = useState('');
+  const hasSeveralLegs = legRoutes.length > 1;
+  const missingRoutes = describeMissingRoutes(legRoutes);
 
   function add(position: LngLat) {
     const next = addViaPoint(calls, route, position);
     const index = next.via.findIndex((point) => !route.via.includes(point));
     const added = next.via[index];
-    change(next);
+    onChange(next);
     if (added) setAnnouncement(`${describeViaPoint(calls, added, index)}, added.`);
   }
 
   function move(index: number, position: LngLat) {
-    change(moveViaPoint(route, index, position));
+    onChange(moveViaPoint(route, index, position));
     setAnnouncement(`Via point ${index + 1} moved.`);
   }
 
   function remove(index: number) {
-    change(removeViaPoint(route, index));
+    onChange(removeViaPoint(route, index));
     setAnnouncement(`Via point ${index + 1} removed.`);
   }
+
+  const createVideo = (
+    <CreateVideoButton journeyId={journeyId} isReady={!missingRoutes} isBackFromVideo={isBackFromVideo} />
+  );
 
   return (
     <>
       <Column sm={4} md={8} lg={{ span: 11, offset: 5 }} className="page-section route-page__map">
-        <RouteMap
-          mode={leg.mode}
-          calls={calls}
-          route={route}
-          isOutdated={status.kind !== 'found'}
-          onAdd={add}
-          onMove={move}
-        />
+        <RouteMap legRoutes={legRoutes} selected={selected} zoomTo={zoomTo} onAdd={add} onMove={move} />
       </Column>
       <Column sm={4} md={8} lg={5} className="page-section">
         <Stack gap={7}>
-          {!isOnlyLeg && <h3 className="section-heading">Route of {leg.serviceName}</h3>}
-          <RouteStatus status={status} leg={leg} path={route.path} onRetry={retry} />
-          {isOnlyLeg ? (
-            <CreateVideoButton
-              journeyId={journeyId}
-              isReady={status.kind === 'found'}
-              isBackFromVideo={isBackFromVideo}
-            />
-          ) : (
-            <p className="helper-text">{NO_VIDEO_YET}</p>
+          {/* The video is about all legs, and the rest of this column about the selected one. */}
+          {hasSeveralLegs && (
+            <Stack gap={5}>
+              {createVideo}
+              <p role="status" className="helper-text">
+                {missingRoutes}
+              </p>
+            </Stack>
           )}
+          {hasSeveralLegs && <h3 className="section-heading">Route of {leg.serviceName}</h3>}
+          <RouteStatus status={status} leg={leg} path={route.path} onRetry={onRetry} />
+          {!hasSeveralLegs && createVideo}
           <ViaPointList calls={calls} via={route.via} onRemove={remove} />
         </Stack>
         <p role="status" className="cds--visually-hidden">

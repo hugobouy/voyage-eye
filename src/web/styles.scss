@@ -234,7 +234,7 @@
   margin-inline-start: -$spacing-05;
 }
 
-// The leg on the map.
+// The leg whose route can be corrected.
 .leg-row--selected {
   box-shadow: inset $spacing-01 0 theme.$border-interactive;
 }

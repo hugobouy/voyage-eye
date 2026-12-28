@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import type { Leg, LngLat } from '../core/journey.ts';
 import type { LegCourse } from '../core/legs.ts';
-import { describeLostVia, legWarnings } from './leg-text.ts';
+import { type RouteStatus, routeToFind } from './leg-routes.ts';
+import { describeLostVia, describeMissingRoutes, legWarnings } from './leg-text.ts';
 
 const places = {
   'Paris Nord': [2.355, 48.881],
@@ -54,4 +55,22 @@ it('says before saving that via points go, and only then', () => {
   expect(describeLostVia(before, 1, { ...same, mode: 'bus' })).toContain('removes the via point of this leg');
   expect(describeLostVia(before, 2, { ...same, stationIds: ['Lyon', 'Paris Nord'] })).toContain('the 2 via points');
   expect(describeLostVia(before, 2, { ...same, stationIds: ['Paris Nord', 'Caen', 'Lyon'] })).toBeDefined();
+});
+
+it('names the legs that block the video, also when they have the same name', () => {
+  const found: RouteStatus = { kind: 'found' };
+  const finding: RouteStatus = { kind: 'finding' };
+  const failed: RouteStatus = { kind: 'failed', failure: { step: 'find', code: 'path-not-found' } };
+  const missing = (...statuses: RouteStatus[]) =>
+    describeMissingRoutes(
+      statuses.map((status, index) => ({
+        ...routeToFind({ ...leg('Lyon', 'Caen'), id: String(index), via: [] }),
+        status,
+      })),
+    );
+  expect(missing(found, found)).toBeUndefined();
+  expect(missing(found, finding)).toBe('Finding the route of leg 2 (Train)…');
+  expect(missing(failed, finding, failed)).toBe(
+    'A video needs the route of every leg. Not available: leg 1 (Train) and leg 3 (Train).',
+  );
 });

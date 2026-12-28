@@ -26,7 +26,8 @@ export function describeDistance({ distance, isIndicative }: Path): string {
   return isIndicative ? `About ${formatDistance(distance)}` : `${formatDistance(distance)} by rail`;
 }
 
-const names = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+/** "A, B and C" */
+export const names = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 const MAX_NAMES = 3;
 
 /** For a train that is not saved yet. Undefined when all its stops have a railway nearby. */

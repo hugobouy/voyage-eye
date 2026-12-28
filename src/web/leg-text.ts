@@ -2,7 +2,8 @@ import { distance } from '../core/distance.ts';
 import type { Leg } from '../core/journey.ts';
 import { courseOf, isSameCourse, type LegCourse } from '../core/legs.ts';
 import { endDate, formatDate } from './journey-text.ts';
-import { formatDistance } from './route-text.ts';
+import type { LegRoute } from './leg-routes.ts';
+import { formatDistance, names } from './route-text.ts';
 
 // What the page says about how a leg fits in its journey.
 
@@ -30,6 +31,18 @@ export function legWarnings(before: Leg | undefined, leg: Leg): string[] {
     );
   }
   return warnings;
+}
+
+/** Tells legs apart that have the same name, such as "Bus". */
+export const legLabel = ({ serviceName }: Leg, index: number): string => `leg ${index + 1} (${serviceName})`;
+
+/** What a journey of several legs still misses for its video. Undefined when every leg has its route. */
+export function describeMissingRoutes(legRoutes: LegRoute[]): string | undefined {
+  const labelsOf = (kind: LegRoute['status']['kind']) =>
+    legRoutes.flatMap(({ leg, status }, index) => (status.kind === kind ? [legLabel(leg, index)] : []));
+  const [failed, finding] = [labelsOf('failed'), labelsOf('finding')];
+  if (failed.length > 0) return `A video needs the route of every leg. Not available: ${names.format(failed)}.`;
+  return finding.length > 0 ? `Finding the route of ${names.format(finding)}…` : undefined;
 }
 
 /** Said before saving. Undefined when the leg has no via points, or keeps them. */

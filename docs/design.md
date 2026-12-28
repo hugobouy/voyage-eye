@@ -26,6 +26,15 @@ guidelines, and its default look is exactly the one associated with generated ap
 6. Say where data comes from: "Timetable from 3 November", not just a time.
 7. Meet WCAG 2.2 AA, including keyboard use.
 
+### Map of a journey
+
+- **Selected leg:** blue and thick, with its via points. A click on the map always concerns it. The list of legs says which one it
+  is, with a bar and a pressed button.
+- **Other legs:** grey and thinner, with smaller stations, but not pale: a pale line is one being found again.
+- Each leg is solid or dashed as in the video. No line joins two legs, because we do not know how the traveller got across.
+- The map opens on the whole journey. "Show on the map" moves it to a leg. Otherwise it stays where the user moved it.
+- A leg without a route says so in the list, and again below "Create video", which needs all of them.
+
 ## The video: its own identity
 
 This is what viewers see, so it deserves real design work rather than a UI kit.

@@ -48,13 +48,3 @@ export interface Journey {
   /** In travel order. Never empty. */
   legs: Leg[];
 }
-
-/**
- * For code that only knows journeys of one leg. Each call is a place to change for journeys of several legs
- * (docs/phase-3.md): this function goes away with the last one.
- */
-export function firstLeg<T>({ legs }: { legs: T[] }): T {
-  const [leg] = legs;
-  if (!leg) throw new RangeError('A journey has at least one leg');
-  return leg;
-}

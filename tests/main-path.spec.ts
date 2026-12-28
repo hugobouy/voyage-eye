@@ -63,14 +63,7 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
   });
 
   await test.step('start the export, then cancel it', async () => {
-    await page.getByRole('button', { name: 'Export video' }).click();
-    const progress = page.getByRole('progressbar', { name: 'Exporting the video' });
-    // 1% is 5 frames of 480, drawn and given to the encoder.
-    await untilAboveZero(progress);
-    // The page only answers between two frames. Without a graphics card, one can take 5 seconds.
-    await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
-    await expect(page.getByText('Export cancelled.')).toBeAttached();
-    await expect(page.getByRole('button', { name: 'Export video' })).toBeEnabled();
+    await startAndCancelExport(page);
   });
 
   checkPage();
@@ -103,6 +96,64 @@ test('enter a ferry, see its indicative route', async ({ page }) => {
   checkPage();
 });
 
+test('enter a train and its replacement bus, export them as one video', async ({ page }) => {
+  await allowSoftwareEncoding(page);
+  const checkPage = await openApp(page);
+
+  await test.step('enter the train, then the bus as a second leg', async () => {
+    const form = await openForm(page);
+    await form.getByLabel('Date of departure').fill('2026-12-17');
+    await form.getByRole('textbox', { name: 'Train' }).fill('TER 5678');
+    await enterStation(form, 'Departure station', 'Lille Flandres, France');
+    await enterStation(form, 'Arrival station', 'Lens, France');
+    await form.getByRole('button', { name: 'Save journey' }).click();
+    await page.getByRole('button', { name: 'Show route of TER 5678' }).click();
+
+    await page.getByRole('button', { name: 'Add a leg' }).click();
+    const legForm = await openForm(page);
+    await legForm.getByText('Bus', { exact: true }).click();
+    await legForm.getByRole('textbox', { name: 'Bus line' }).fill('Bus 9');
+    // The bus leaves from where the train arrived.
+    await expect(legForm.getByRole('combobox', { name: 'Departure stop' })).toHaveValue('Lens');
+    await enterStation(legForm, 'Arrival stop', 'Arras, France');
+    await legForm.getByRole('button', { name: 'Save leg' }).click();
+    await expect(page.getByRole('heading', { name: '2. Bus 9' })).toBeFocused();
+  });
+
+  const createVideo = page.getByRole('button', { name: 'Create video' });
+  await test.step('see the route of each', async () => {
+    await expect(page.getByRole('heading', { name: 'Route from Lille Flandres to Arras' })).toBeVisible();
+    await expect(page.getByText('About 16 km', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Show on the map TER 5678' }).click();
+    await expect(page.getByText('29 km by rail', { exact: true })).toBeVisible();
+    await expect(createVideo).toBeEnabled();
+  });
+
+  await test.step('change the order, and back', async () => {
+    await page.getByRole('button', { name: 'Move Bus 9 up' }).click();
+    await expect(page.getByRole('heading', { name: '1. Bus 9' })).toBeVisible();
+    await expect(page.getByText(/^Starts at Lille Flandres, about \d+ km from Arras/)).toBeVisible();
+    await page.getByRole('button', { name: 'Move Bus 9 down' }).click();
+    await expect(page.getByRole('heading', { name: '2. Bus 9' })).toBeVisible();
+  });
+
+  await test.step('preview the whole journey, then start the export', async () => {
+    await createVideo.click();
+    await expect(page.getByText('Preview ready.')).toBeAttached();
+    expect(
+      await countColours(page.getByRole('img', { name: 'The video, from Lille Flandres to Arras' })),
+    ).toBeGreaterThan(2);
+    // 8 seconds for one leg, 2 more for the other.
+    await expect(page.getByText('0:10 of 0:10')).toBeVisible();
+    await expect(page.getByLabel('Credits to paste in the video description')).toHaveValue(
+      /1\. Lille .*\n2\. Lens to Arras/,
+    );
+    await startAndCancelExport(page);
+  });
+
+  checkPage();
+});
+
 /** Opens the app without the internet. Call the function it returns at the end: it checks that nothing went wrong. */
 async function openApp(page: Page) {
   const problems = watchProblems(page);
@@ -123,6 +174,24 @@ async function openForm(page: Page): Promise<Locator> {
 async function choose(field: Locator, name: string) {
   await field.page().getByRole('option', { name, exact: true }).click();
   await expect(field).toHaveValue(name);
+}
+
+/** For a station whose name nothing else starts with. */
+async function enterStation(form: Locator, label: string, name: string) {
+  const field = form.getByRole('combobox', { name: label });
+  await field.pressSequentially(name.slice(0, 4));
+  await choose(field, name);
+}
+
+async function startAndCancelExport(page: Page) {
+  await page.getByRole('button', { name: 'Export video' }).click();
+  const progress = page.getByRole('progressbar', { name: 'Exporting the video' });
+  // 1% is 5 frames of 480 for one leg, drawn and given to the encoder.
+  await untilAboveZero(progress);
+  // The page only answers between two frames. Without a graphics card, one can take 5 seconds.
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
+  await expect(page.getByText('Export cancelled.')).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Export video' })).toBeEnabled();
 }
 
 function watchProblems(page: Page): string[] {
