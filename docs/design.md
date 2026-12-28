@@ -42,10 +42,12 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
 - **"Add a journey"** opens the forms in a panel at the side, as wide as the window on a phone. A saved journey opens at once. Closing the panel
   keeps what was typed. It cannot be closed while a journey is being saved, so that a failure is always seen.
 - **One page for a journey:** a column of 416 px on the left with two tabs, Route and Video. The map or the preview fills the rest and stays in
-  view while the column scrolls with the page. The top bar stays too. Each tab has its address and stays as the user left it.
+  view while the column scrolls with the page. The top bar stays too. Each tab has its address and stays as the user left it,
+  except that the preview goes back to its end after a change of the route.
 - **Route:** the legs, "Make the video", the route of the selected leg and its via points. The form of a leg takes the place of the list. The map
   stays, but via points wait until the form is closed, because the form counts them.
-- **Map look** (not built yet): a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
+- **Map look:** a button on the map opens the five looks, as small maps. It is the same choice as on the tab Video, and is saved with the journey. If it
+  cannot be saved, both tabs say so.
 - **Video:** choices in the column. Position, export, still image and credits below the preview, which scroll with it on their own.
 - **An export goes on** while the user looks at the tab Route, which shows its progress. Until the file is saved nothing can be changed on either
   tab, because the page and its credits must match the file. Leaving the journey asks first, since it stops the export. "What is covered"
@@ -60,9 +62,27 @@ states.
 
 ### Map of a journey
 
-- **Selected leg:** blue and thick, with its via points. A click on the map always concerns it. The list of legs says which one it
-  is, with a bar and a pressed button.
-- **Other legs:** grey and thinner, with smaller stations, but not pale: a pale line is one being found again.
+The map has the look of the video, and the colour chosen for its route. It also shows names, roads and railways, which the video has not.
+`src/web/route-map-style.ts` draws it, with the colours of `src/scene/looks.ts`. Legs are told apart by width and pattern, never by colour
+alone, and every line has an edge in the colour of the stops:
+
+| | Colour | Drawn as |
+|---|---|---|
+| Selected leg | The route | 5 px, larger stations and names |
+| Other legs | The soft text | 3 px, smaller stations and names |
+| Line being found again, or not found | That of its leg | Hollow: two thin lines, or hollow dashes |
+| Via points | The route | A disc of 32 px with its number. Stations are small rings |
+| Railways | `rail`, neutral | 1 to 1.5 px, without an edge. The tiles have them from zoom 8 |
+
+- The via points are those of the selected leg, and a click on the map always concerns it. The list of legs says which one it is, with a
+  bar and a pressed button.
+- **Built-up areas are closer to the land than in the video:** from close, a city fills the map, and lines and names could not be read
+  on it. Atlas has them on this map only. The woods and rivers of Countryside are a little paler too. Nothing else in the ground differs.
+- A test checks each look with each colour of the route: names have a contrast of 4.5 with their edge, lines and railways 3 with the
+  ground. Looked at on 2026-12-28 at zooms 6, 9 and 13, over a city, a coast and mountains.
+- **"Map look"** opens the five looks as small maps, in the colours of the present one. Changing the look changes only colours: the view, the
+  lines and a via point being moved stay. A click on the map closes the choice, without adding a via point. The button is disabled during an export.
+- Buttons (36 px), focus and the credit of the map have the colours of the look too, whatever the theme of the page.
 - Each leg is solid or dashed as in the video. No line joins two legs, because we do not know how the traveller got across.
 - The map opens on the whole journey. "Show on the map" moves it to a leg. Otherwise it stays where the user moved it.
 - A leg without a route says so in the list, and again below "Make the video" and on the tab Video, which need all of them.

@@ -1,10 +1,10 @@
-import { Button, FormGroup, InlineNotification, Stack, TextInput } from '@carbon/react';
+import { FormGroup, Stack, TextInput } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
 import type { StationRef } from '../core/journey.ts';
 import type { VideoName, VideoText } from '../core/video.ts';
-import { LOOKS, type LookId, lookFor, routeColourFor } from '../scene/looks.ts';
+import { lookFor, routeColourFor, withLook } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
-import type { FailureCode } from './api.ts';
+import { ChoicesNotSaved } from './ChoicesNotSaved.tsx';
 import { CreditsPanel } from './CreditsPanel.tsx';
 import { ExportChoices } from './ExportChoices.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
@@ -12,13 +12,11 @@ import { exportChoiceOf } from './export-choice.ts';
 import { LengthChoice } from './LengthChoice.tsx';
 import { LookChoice } from './LookChoice.tsx';
 import { RouteColourChoice } from './RouteColourChoice.tsx';
-import { failureMessage, failureTitle } from './route-text.ts';
 import { StillImagePanel } from './StillImagePanel.tsx';
 import { TextsChoice } from './TextsChoice.tsx';
 import { useExportSupport } from './use-export-support.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { usePreview } from './use-preview.ts';
-import { useFormat } from './use-settings.ts';
 import { useSettled } from './use-settled.ts';
 import { useStillImage } from './use-still-image.ts';
 import type { VideoExport } from './use-video-export.ts';
@@ -84,12 +82,6 @@ export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props)
     change({ to: changedName(text, end, options.to) });
   }
 
-  function changeLook(next: LookId) {
-    // The other colours are made for light looks or for dark ones.
-    const isSameTone = LOOKS[next].tone === LOOKS[look].tone;
-    change({ look: next, routeColour: isSameTone ? routeColour : undefined });
-  }
-
   function saveAgain() {
     retry();
     // The button is gone until the answer.
@@ -118,7 +110,7 @@ export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props)
           <h3 id={CHOICES_ID} className="journey-heading" tabIndex={-1}>
             Choices
           </h3>
-          {saveState.kind === 'failed' && <NotSaved code={saveState.code} onRetry={saveAgain} />}
+          {saveState.kind === 'failed' && <ChoicesNotSaved code={saveState.code} onRetry={saveAgain} />}
           <FormGroup legendText="Names in the title">
             <Stack gap={5}>
               <p className="helper-text">Shorter names are easier to read, such as “Paris”.</p>
@@ -144,7 +136,11 @@ export function VideoEditor({ legs, videoOptions, videoExport, isShown }: Props)
               />
             </Stack>
           </FormGroup>
-          <LookChoice look={look} onChange={changeLook} disabled={isExporting} />
+          <LookChoice
+            look={look}
+            onChange={(next) => change(withLook({ look, routeColour }, next))}
+            disabled={isExporting}
+          />
           <RouteColourChoice
             look={look}
             colour={routeColour}
@@ -220,27 +216,4 @@ function useTypedName(station: StationRef | undefined, saved: VideoName | undefi
   const [typed, setTyped] = useState({ stationId, text: name });
   if (typed.stationId !== stationId) setTyped({ stationId, text: name });
   return [typed.text, (text: string) => setTyped({ stationId, text })] as const;
-}
-
-function NotSaved({ code, onRetry }: { code: FailureCode; onRetry: () => void }) {
-  const format = useFormat();
-  const failure = { step: 'save-video', code } as const;
-  return (
-    <Stack gap={5}>
-      <InlineNotification
-        className="notification"
-        kind="error"
-        role="alert"
-        title={failureTitle(failure)}
-        subtitle={failureMessage(failure, [], format)}
-        lowContrast
-        hideCloseButton
-      />
-      {code !== 'not-found' && (
-        <Button kind="tertiary" size="md" onClick={onRetry}>
-          Try again
-        </Button>
-      )}
-    </Stack>
-  );
 }

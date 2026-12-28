@@ -159,6 +159,10 @@ details on each request, and promises no availability. Good for comparison, not 
 | Station names, positions and identifiers | [Trainline stations](https://github.com/trainline-eu/stations) | ODbL |
 | Ferry ports | Our own list, `src/providers/ports/list.ts`, with positions from [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) | CC0 |
 
+**Small maps of the looks** (`src/web/map-looks`). Five pictures of the coast from Marseille to Toulon, made on 2026-12-28 from OpenFreeMap by our own
+rendering, with `scripts/map-looks.mjs`. Like a video, each is a "produced work" under the ODbL. Data © OpenStreetMap contributors
+(ODbL), © OpenMapTiles, map design CC BY 4.0 with our colours. The credit is shown below them.
+
 **Ferry ports** (checked 2026-12-27). About 130 ports, chosen by hand. A position is near the terminal, to a few hundred
 metres, sometimes over 1 km: enough for an indicative line. No credit is required.
 

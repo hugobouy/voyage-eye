@@ -186,13 +186,49 @@ export function routeColoursOf(look: LookId): [RouteColourId, RouteColour][] {
 export const routeColourFor = (look: LookId, id: string | undefined): RouteColourId | undefined =>
   routeColoursOf(look).find(([other]) => other === id)?.[0];
 
+/** What the user chose for a journey. */
+export interface LookChoice {
+  look: LookId;
+  routeColour?: RouteColourId;
+}
+
+/** What is chosen after a change of look: the other colours are made for light looks or for dark ones, and stay within these. */
+export const withLook = ({ routeColour }: LookChoice, look: LookId): LookChoice => ({
+  look,
+  routeColour: routeColourFor(look, routeColour),
+});
+
 /** The colours of a video: those of its look, with the chosen one for the route. */
-export function lookOf({ look, routeColour }: { look: LookId; routeColour?: RouteColourId }): Look {
+export function lookOf({ look, routeColour }: LookChoice): Look {
   const colours: Look = LOOKS[look];
   const chosen = routeColoursOf(look).find(([id]) => id === routeColour)?.[1];
   if (!chosen) return colours;
   return { ...colours, route: chosen.route, routeAhead: mix(chosen.route, colours.land, AHEAD) };
 }
+
+/** The route map also shows railways and roads, which the video has not. */
+export interface RouteMapLook extends Look {
+  rail: string;
+  road: string;
+}
+
+/**
+ * What differs on the route map. The user comes close, where a city fills the whole map: built-up areas are paler than in
+ * the video, or lines and names could not be read on them.
+ */
+const ROUTE_MAP_COLOURS = {
+  atlas: { urban: '#e6dac2', rail: '#75654a', road: '#fffaf0' },
+  countryside: { urban: '#d3d6cc', wood: '#b2cd99', river: '#9cc6dc', rail: '#5a6650', road: '#ffffff' },
+  night: { urban: '#2b2722', rail: '#7787a0', road: '#34405a' },
+  paper: { urban: '#ededea', rail: '#7c7c79', road: '#d6d6d2' },
+  blueprint: { urban: '#29598f', rail: '#a5c3e2', road: '#4377b0' },
+} satisfies Record<LookId, Partial<Look> & Pick<RouteMapLook, 'rail' | 'road'>>;
+
+/** The colours of the route map: those of the video, except the ones above. */
+export const routeMapLookOf = (choice: LookChoice): RouteMapLook => ({
+  ...lookOf(choice),
+  ...ROUTE_MAP_COLOURS[choice.look],
+});
 
 /** The colour at `share` of the way from one to the other. */
 function mix(from: string, to: string, share: number): string {

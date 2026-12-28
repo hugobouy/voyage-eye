@@ -16,8 +16,11 @@ export async function videoOptionsSaved(id: string): Promise<void> {
   await lastSaves.get(id);
 }
 
-/** The options of the video, as chosen on this page. Each change is saved, also when the user leaves right after it. */
-export function useVideoOptions({ id, legs, video = {} }: SavedJourney) {
+/**
+ * The options of the video, as chosen on this page. Each change is saved, also when the user leaves right after it.
+ * The first `onSaved` is kept, and can be called after the page was left.
+ */
+export function useVideoOptions({ id, legs, video = {} }: SavedJourney, onSaved: () => void) {
   // The page of another journey is another component, so the id never changes.
   const [options, setOptions] = useState(video);
   // The server forgets a name when that end of the journey gets another station. So does this page, or the name would be
@@ -28,11 +31,13 @@ export function useVideoOptions({ id, legs, video = {} }: SavedJourney) {
   const [saver] = useState(() =>
     createNewestSaver(options, {
       save: (newest) => saveVideoOptions(id, newest),
-      onSettled: (error) =>
+      onSettled: (error) => {
         setSaveState((current) => {
           if (error !== undefined) return { kind: 'failed', code: failureCode(error) };
           return current.kind === 'quiet' ? current : { kind: 'saved-again' };
-        }),
+        });
+        if (error === undefined) onSaved();
+      },
     }),
   );
 

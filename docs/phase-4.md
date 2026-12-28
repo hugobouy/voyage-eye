@@ -153,7 +153,8 @@ Task 9 is the least certain: start it with a test of the five looks at several z
 - The five small maps are pictures made once from our own rendering: `createBaseMap` of `src/scene/base-map.ts` gives a canvas for a view and a look, as was
   done for the mockup. They come with the credit of the map. Record their licence in `data-sources.md`.
 
-**Done when** a via point was placed in each look, and names and railways could be read in all of them at zooms 6, 9 and 13.
+**Done when** a via point was placed in each look, and in all of them names could be read at zooms 6, 9 and 13, and railways at 9 and 13. The map
+has no railways below zoom 8.
 
 ### 10. What is covered
 

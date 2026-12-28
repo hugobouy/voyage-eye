@@ -4,7 +4,7 @@ import type { Call } from '../core/journey.ts';
 import type { Path, PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
 import type { FailureCode } from './api.ts';
 
-// What the route view says about a route, its via points and what went wrong.
+// What the page of a journey says about a route, its via points and what went wrong.
 
 export interface RouteFailure {
   /** What did not work: saving the via points or the options of the video, or finding the line. */

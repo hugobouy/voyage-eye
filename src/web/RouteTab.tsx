@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
+import { lookFor, routeColourFor, withLook } from '../scene/looks.ts';
 import type { SaveTarget } from './api.ts';
 import type { Notice } from './JourneyTabs.tsx';
 import { LegEditor } from './LegEditor.tsx';
@@ -7,11 +8,13 @@ import { ADD_LEG_ID, changeButtonId, LEGS_HEADING_ID, LegList, legHeadingId } fr
 import type { LegRoute } from './leg-routes.ts';
 import { RouteEditor } from './RouteEditor.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
+import type { VideoOptionsState } from './use-video-options.ts';
 import type { Route } from './via-points.ts';
 
 interface Props {
   journey: SavedJourney;
   legRoutes: LegRoute[];
+  videoOptions: VideoOptionsState;
   /** Nothing can be changed meanwhile, as on the tab of the video: the file would no longer match the journey. */
   isExporting: boolean;
   onChangeRoute: (legId: string, route: Route) => void;
@@ -26,7 +29,8 @@ type Editing = Exclude<SaveTarget, { kind: 'new-journey' }>;
 
 /** The legs of a journey, or the form that adds or changes one, next to the map of all of them. */
 export function RouteTab(props: Props) {
-  const { journey, legRoutes, isExporting, onChangeRoute, onRetry, onChanged, onOutdated, onNotice } = props;
+  const { journey, legRoutes, videoOptions, isExporting, onChangeRoute, onRetry, onChanged, onOutdated, onNotice } =
+    props;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   // The same, for an answer that arrives after "Cancel" was pressed.
@@ -95,11 +99,17 @@ export function RouteTab(props: Props) {
 
   if (!selected) return null;
 
+  const { options, change } = videoOptions;
+  const look = lookFor(options.look);
+  const colours = { look, routeColour: routeColourFor(look, options.routeColour) };
+
   return (
     <RouteEditor
       journeyId={journey.id}
       legRoutes={legRoutes}
       selected={selected}
+      colours={colours}
+      onChangeLook={(next) => change(withLook(colours, next))}
       zoomTo={zoomTo}
       isFormOpen={editing !== null}
       isExporting={isExporting}

@@ -3,8 +3,11 @@ import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { TextFormat } from '../core/format.ts';
 import type { LngLat, Mode } from '../core/journey.ts';
+import { type LookChoice, type LookId, routeMapLookOf } from '../scene/looks.ts';
 import type { LegRoute } from './leg-routes.ts';
+import { MapLook } from './MapLook.tsx';
 import type { RouteMapHandle } from './route-map.ts';
+import { mapColours } from './route-map-style.ts';
 import { NEAR_RAILWAY } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { useFormat } from './use-settings.ts';
@@ -18,6 +21,10 @@ interface Props {
   legRoutes: LegRoute[];
   /** The leg whose via points can be changed. */
   selected: LegRoute;
+  /** Those of the video. */
+  colours: LookChoice;
+  /** Missing while the look cannot be changed. */
+  onChangeLook: ((look: LookId) => void) | undefined;
   /** Moves the map to a leg, or to the whole journey. A new object moves it again. */
   zoomTo: { legId: string | null } | null;
   /** Why no via point can be placed or moved now. The map itself can still be moved. */
@@ -26,7 +33,7 @@ interface Props {
   onMove: (index: number, position: LngLat) => void;
 }
 
-export function RouteMap({ legRoutes, selected, zoomTo, lockedText, onAdd, onMove }: Props) {
+export function RouteMap({ legRoutes, selected, colours, onChangeLook, zoomTo, lockedText, onAdd, onMove }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<RouteMapHandle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -36,6 +43,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, lockedText, onAdd, onMov
   const focusAfterRender = useFocusAfterRender();
   const format = useFormat();
   const { mode, id: selectedId } = selected.leg;
+  const { look, routeColour } = colours;
   const isLocked = lockedText !== undefined;
   const isFull = selected.route.via.length >= MAX_VIA_POINTS;
 
@@ -43,7 +51,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, lockedText, onAdd, onMov
     if (!isFull) onAdd(position);
   });
   const move = useEffectEvent(onMove);
-  const presentContent = useEffectEvent(() => ({ legRoutes, selectedId, isLocked }));
+  const atStart = useEffectEvent(() => ({ content: { legRoutes, selectedId, isLocked }, look: colours }));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt means "load the map again"
   useEffect(() => {
@@ -54,7 +62,7 @@ export function RouteMap({ legRoutes, selected, zoomTo, lockedText, onAdd, onMov
         if (!isCurrent || !container.current) return;
         created = createRouteMap({
           container: container.current,
-          content: presentContent(),
+          ...atStart(),
           onAdd: (position) => add(position),
           onMove: (index, position) => move(index, position),
           onZoom: setIsCloseEnough,
@@ -74,7 +82,8 @@ export function RouteMap({ legRoutes, selected, zoomTo, lockedText, onAdd, onMov
 
   // One map for all legs: a new one would be blank for a moment.
   useEffect(() => map?.show({ legRoutes, selectedId, isLocked }), [map, legRoutes, selectedId, isLocked]);
-  // After the line above, so that the leg is on the map.
+  useEffect(() => map?.setLook({ look, routeColour }), [map, look, routeColour]);
+  // After the first line above, so that the leg is on the map.
   useEffect(() => {
     if (zoomTo) map?.goTo(zoomTo.legId);
   }, [map, zoomTo]);
@@ -103,7 +112,15 @@ export function RouteMap({ legRoutes, selected, zoomTo, lockedText, onAdd, onMov
           </Button>
         </>
       )}
-      <section id={MAP_ID} aria-label="Map" tabIndex={-1} className="route-map" hidden={status === 'failed'}>
+      <section
+        id={MAP_ID}
+        aria-label="Map"
+        tabIndex={-1}
+        className="route-map"
+        style={mapColours(routeMapLookOf(colours))}
+        hidden={status === 'failed'}
+      >
+        <MapLook look={look} onChange={onChangeLook} />
         <div ref={container} className="route-map__canvas" />
         {status === 'loading' && <InlineLoading className="route-map__loading" description="Loading the map…" />}
         {isAiming && isCloseEnough && <Add className="route-map__centre" size={32} aria-hidden />}
