@@ -1,8 +1,18 @@
 import type { FilterSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
-import type { Look } from './looks.ts';
+import type { Grounds, Look } from './looks.ts';
 
 /** The map data, as OpenFreeMap names it in its styles. Its layers: https://openmaptiles.org/schema */
 export const SOURCE = 'openmaptiles';
+
+/** The layers over the plain ground, from the bottom up. The ground is land, countryside and water. */
+const DETAILS = ['urban', 'river', 'water-over-details', 'boundary_2'];
+const BORDERS = 'boundary_2';
+
+/** The lowest layer above each ground. None when nothing is above. */
+export function layersAbove(layers: readonly { id: string }[]): Record<keyof Grounds, string | undefined> {
+  const first = (ids: string[]) => layers.find(({ id }) => ids.includes(id))?.id;
+  return { plain: first(DETAILS), withCities: first([BORDERS]) };
+}
 
 const URBAN = ['residential', 'suburb', 'quarter', 'neighbourhood', 'commercial', 'industrial', 'retail'];
 
@@ -20,6 +30,12 @@ export function mapStyle(style: StyleSpecification, look: Look): StyleSpecificat
     opacity: ['interpolate', ['linear'], ['zoom'], fadeStart, 0, fadeEnd, 1],
   } as const;
 
+  // Water and borders keep the filters of the style: tunnels, claims and borders at sea are left out.
+  const water = style.layers.flatMap((layer) =>
+    layer.id === 'water' && layer.type === 'fill' ? { ...layer, paint: { 'fill-color': look.water } } : [],
+  );
+  const details = [...area('urban', 'landuse', isClass(...URBAN), look.urban), ...rivers(look.river)];
+
   return {
     version: style.version,
     // MapLibre waits for every source, used or not. One that needs no request of its own, like the relief, only starts
@@ -33,9 +49,15 @@ export function mapStyle(style: StyleSpecification, look: Look): StyleSpecificat
       ...area('grass', 'landcover', isClass('grass'), look.grass, countryside),
       ...area('wood', 'landcover', isClass('wood'), look.wood, countryside),
       ...area('ice', 'landcover', isClass('ice'), look.ice),
-      ...area('urban', 'landuse', isClass(...URBAN), look.urban),
-      ...rivers(look.river),
-      ...style.layers.flatMap((layer) => recolour(layer, look) ?? []),
+      ...water,
+      ...details,
+      // Cities reach into rivers and harbours, so the water is drawn over them too.
+      ...(details.length > 0 ? water.map((layer) => ({ ...layer, id: 'water-over-details' })) : []),
+      ...style.layers.flatMap((layer) =>
+        layer.id === BORDERS && layer.type === 'line'
+          ? { ...layer, paint: { 'line-color': look.border, 'line-width': 2.5 } }
+          : [],
+      ),
     ],
   };
 }
@@ -76,13 +98,4 @@ function rivers(colour: string | undefined): LayerSpecification[] {
       paint: { 'line-color': colour, 'line-width': 1.6 },
     },
   ];
-}
-
-/** Water and borders keep the filters of the style: tunnels, claims and borders at sea are left out. */
-function recolour(layer: LayerSpecification, look: Look): LayerSpecification | null {
-  if (layer.id === 'water' && layer.type === 'fill') return { ...layer, paint: { 'fill-color': look.water } };
-  if (layer.id === 'boundary_2' && layer.type === 'line') {
-    return { ...layer, paint: { 'line-color': look.border, 'line-width': 2.5 } };
-  }
-  return null;
 }
