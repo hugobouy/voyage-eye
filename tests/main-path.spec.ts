@@ -180,6 +180,18 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
       ['Bus 1', 1],
     ]);
   });
+
+  await test.step('and the form counts those not saved yet', async () => {
+    await page.route('**/via', (route) => route.fulfill({ status: 500, body: '' }));
+    await map.click({ position: { x: 200, y: 200 } });
+    await expect(page.getByText('Via points not saved', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Change leg 2 (Bus 1)' }).click();
+    const form = page.getByRole('form', { name: 'Enter by hand' });
+    await form.getByText('Train', { exact: true }).click();
+    await expect(form.getByText(/^Saving removes the 2 via points of this leg/)).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.unroute('**/via');
+  });
 });
 
 /** By bus from Lille to Lens, once for each name. */

@@ -42,6 +42,9 @@ export function LegList(props: Props) {
   const isMoving = useRef(false);
   const focusAfterRender = useFocusAfterRender();
 
+  // Those on the page: the last ones may not be saved yet.
+  const viaCountOf = (leg: SavedLeg) => legRoutes.find((each) => each.leg.id === leg.id)?.route.via.length ?? 0;
+
   // Two trains of one company can have the same name.
   const nameOf = (leg: SavedLeg, index: number) => (legs.length > 1 ? legLabel(leg, index) : leg.serviceName);
 
@@ -218,7 +221,7 @@ export function LegList(props: Props) {
           }}
         >
           {toRemove.serviceName}, {formatDate(toRemove.serviceDate)}, {describeRoute(toRemove)}
-          {toRemove.via.length > 0 && ', with its via points'}. This cannot be undone.
+          {viaCountOf(toRemove) > 0 && ', with its via points'}. This cannot be undone.
         </ConfirmDialog>
       )}
     </section>

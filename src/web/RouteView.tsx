@@ -1,6 +1,6 @@
 import { Column } from '@carbon/react';
 import { useEffect, useRef, useState } from 'react';
-import type { SavedJourney } from '../core/api.ts';
+import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import type { SaveTarget } from './api.ts';
 import { JourneyPage } from './JourneyPage.tsx';
 import { LegEditor } from './LegEditor.tsx';
@@ -65,6 +65,12 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
     setZoomTo(null);
   }
 
+  function editLeg(leg: SavedLeg) {
+    // The form warns about the via points shown on the page. The last ones may not be saved yet.
+    const via = legRoutes.find((each) => each.leg.id === leg.id)?.route.via ?? leg.via;
+    edit({ kind: 'change', journeyId: journey.id, leg: { ...leg, via } });
+  }
+
   function select(legId: string) {
     setSelectedId(legId);
     setZoomTo({ legId });
@@ -113,7 +119,7 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
             const previous = journey.legs.at(-1);
             if (previous) edit({ kind: 'new-leg', journeyId: journey.id, previous });
           }}
-          onEdit={(leg) => edit({ kind: 'change', journeyId: journey.id, leg })}
+          onEdit={editLeg}
           onChanged={show}
           onOutdated={refresh}
         />
