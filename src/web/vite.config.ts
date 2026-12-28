@@ -7,6 +7,8 @@ const apiPort = Number(process.env.VOYAGE_EYE_API_PORT || 8787);
 
 export default defineConfig({
   plugins: [react()],
+  // The files of the brand, served as /logo.svg and so on, so that there is no second copy of them.
+  publicDir: '../../docs/brand',
   build: { outDir: '../../dist', emptyOutDir: true },
   server: {
     host: '127.0.0.1',

@@ -1,0 +1,308 @@
+// The look of the app, from docs/brand.md: every colour, corner and size of text is set here, through the tokens of
+// Carbon where they exist. Nothing else in src/web has a colour of its own, except the route map.
+//
+// Loaded after the components of Carbon, so that these rules win.
+
+@use "sass:color";
+@use "sass:map";
+@use "sass:meta";
+@use "@carbon/react/scss/components/notification/tokens" as notification;
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/themes";
+@use "@carbon/react/scss/utilities/component-tokens";
+
+$light: (
+  background: #ffffff,
+  soft: #f5f3f2,
+  line: #dcd8d6,
+  field-border: #857e7b,
+  ink: #1c1a20,
+  quiet: #5f5a5c,
+  tint: #ebe7e5,
+);
+$dark: (
+  background: #17151a,
+  soft: #221f26,
+  line: #3a3640,
+  field-border: #8a8494,
+  ink: #f1f3f8,
+  quiet: #b0acb8,
+  tint: #322e37,
+);
+
+$corner: 8px;
+/// For maps, previews and panels.
+$corner-large: 10px;
+
+/// A theme of Carbon also has its sizes of text, which would replace ours.
+@function only-colours($carbon-theme) {
+  @each $token, $value in $carbon-theme {
+    @if meta.type-of($value) == "map" {
+      $carbon-theme: map.remove($carbon-theme, $token);
+    }
+  }
+
+  @return $carbon-theme;
+}
+
+/// The colours of Carbon's theme $base replaced by ours. Its errors, warnings and success stay.
+@mixin brand($base, $colours, $logo) {
+  $background: map.get($colours, background);
+  $soft: map.get($colours, soft);
+  $line: map.get($colours, line);
+  $field-border: map.get($colours, field-border);
+  // Also the accent. Text on it has the colour of the background.
+  $ink: map.get($colours, ink);
+  $quiet: map.get($colours, quiet);
+  $tint: map.get($colours, tint);
+  // Under the pointer, and while pressed.
+  $accent-hover: color.mix($ink, $background, 82%);
+  $accent-active: color.mix($ink, $background, 70%);
+  $tint-hover: color.mix($ink, $tint, 6%);
+  $tint-active: color.mix($ink, $tint, 12%);
+
+  $ours: (
+    background: $background,
+    background-brand: $ink,
+    background-hover: $soft,
+    background-active: $tint,
+    background-selected: $tint,
+    background-selected-hover: $tint-hover,
+    background-inverse: $ink,
+    background-inverse-hover: $accent-hover,
+    border-disabled: $line,
+    border-interactive: $ink,
+    border-inverse: $ink,
+    focus: $ink,
+    focus-inset: $background,
+    focus-inverse: $background,
+    highlight: $tint,
+    icon-interactive: $ink,
+    icon-inverse: $background,
+    icon-primary: $ink,
+    icon-secondary: $quiet,
+    interactive: $ink,
+    layer-selected-inverse: $ink,
+    link-primary: $ink,
+    link-primary-hover: $ink,
+    link-secondary: $ink,
+    link-visited: $ink,
+    skeleton-background: $tint,
+    skeleton-element: $line,
+    support-info: $ink,
+    text-helper: $quiet,
+    text-inverse: $background,
+    text-on-color-disabled: $field-border,
+    text-placeholder: $quiet,
+    text-primary: $ink,
+    text-secondary: $quiet,
+  );
+
+  // Carbon changes these with the depth of a layer. We only need one depth.
+  @each $depth in "01", "02", "03" {
+    $ours: map.merge(
+      $ours,
+      (
+        "field-#{$depth}": $background,
+        "field-hover-#{$depth}": $soft,
+        "layer-#{$depth}": $soft,
+        "layer-hover-#{$depth}": $tint,
+        "layer-active-#{$depth}": $tint-active,
+        "layer-selected-#{$depth}": $tint,
+        "layer-selected-hover-#{$depth}": $tint-hover,
+        "layer-background-#{$depth}": $background,
+        "layer-accent-#{$depth}": $tint,
+        "layer-accent-hover-#{$depth}": $tint-hover,
+        "layer-accent-active-#{$depth}": $tint-active,
+        "border-strong-#{$depth}": $field-border,
+        "border-subtle-#{$depth}": $line,
+        "border-subtle-selected-#{$depth}": $line,
+        "border-tile-#{$depth}": $line,
+      )
+    );
+  }
+  $ours: map.set($ours, "border-subtle-00", $line);
+
+  @include theme.theme(map.merge(only-colours($base), $ours));
+
+  // Carbon knows the colours of these components for its own themes only.
+  @each $token, $value in component-tokens.get-tokens(notification.$notification-tokens, $base) {
+    --cds-#{$token}: #{$value};
+  }
+
+  --cds-notification-background-info: #{$tint};
+
+  @if $base == themes.$g100 {
+    // Carbon has one grey for all messages on dark backgrounds. Only their icon and their edge have a colour.
+    --cds-notification-background-error: #{$tint};
+    --cds-notification-background-success: #{$tint};
+    --cds-notification-background-warning: #{$tint};
+  }
+
+  --cds-button-primary: #{$ink};
+  --cds-button-primary-hover: #{$accent-hover};
+  --cds-button-primary-active: #{$accent-active};
+  --cds-button-disabled: #{$tint};
+  --logo: url("#{$logo}");
+}
+
+@mixin light {
+  @include brand(themes.$white, $light, "/logo.svg");
+}
+
+@mixin dark {
+  @include brand(themes.$g100, $dark, "/logo-dark.svg");
+}
+
+// Without a choice in the settings (use-settings.ts), the system decides.
+:root {
+  @include light;
+
+  @media (prefers-color-scheme: dark) {
+    &:not([data-theme="light"]) {
+      @include dark;
+    }
+  }
+
+  &[data-theme="dark"] {
+    @include dark;
+  }
+}
+
+// Sizes. Brand.md gives them in pixels, for a browser whose text is 16 px.
+@mixin text($token, $pixels, $line-height, $weight: 400) {
+  --cds-#{$token}-font-size: #{calc($pixels / 16) * 1rem};
+  --cds-#{$token}-line-height: #{$line-height};
+  --cds-#{$token}-font-weight: #{$weight};
+}
+
+:root {
+  // Title of a journey, of a panel or of a dialog.
+  @include text("heading-03", 26, 1.2, 600);
+  // Name of a journey in the list.
+  @include text("heading-02", 18, 1.35, 600);
+  // Section.
+  @include text("heading-compact-02", 16, 1.4, 600);
+  @include text("heading-compact-01", 15, 1.35, 600);
+  @include text("body-01", 15, 1.45);
+  @include text("body-02", 15, 1.45);
+  @include text("body-compact-01", 15, 1.35);
+  @include text("label-01", 14, 1.35);
+  @include text("helper-text-01", 13, 1.4);
+
+  // Controls are 44 px high, and 36 px inside a row.
+  --cds-layout-size-height-lg: 2.75rem;
+  --cds-layout-size-height-md: 2.75rem;
+  --cds-layout-size-height-sm: 2.25rem;
+}
+
+// Buttons: one filled with ink, the others with a border or with nothing.
+.cds--btn {
+  align-items: center;
+  border-radius: $corner;
+  font-weight: 500;
+
+  // Carbon leaves room on the right, where it puts the icon.
+  &:not(.cds--btn--icon-only) {
+    justify-content: center;
+    padding-inline: calc(#{$spacing-05} - 1px);
+  }
+
+  .cds--btn__icon {
+    position: static;
+    margin-inline-start: $spacing-03;
+  }
+
+  &:focus {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid theme.$focus;
+    outline-offset: 2px;
+  }
+}
+
+.cds--btn--primary:not(:disabled) {
+  color: theme.$text-inverse;
+}
+
+.cds--btn--secondary,
+.cds--btn--tertiary {
+  &:not(:disabled) {
+    border-color: theme.$border-strong-01;
+    background-color: theme.$background;
+    color: theme.$text-primary;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: theme.$background-hover;
+  }
+
+  &:active:not(:disabled) {
+    background-color: theme.$background-active;
+  }
+}
+
+// Fields have a border all around.
+.cds--text-input,
+.cds--text-area,
+.cds--list-box {
+  border: 1px solid theme.$border-strong-01;
+  border-radius: $corner;
+}
+
+.cds--list-box .cds--text-input {
+  border: 0;
+}
+
+.cds--text-area__wrapper--readonly .cds--text-area {
+  border-block-end-color: theme.$border-strong-01;
+}
+
+.cds--list-box__menu {
+  border: 1px solid theme.$border-subtle-00;
+  border-radius: $corner;
+  background-color: theme.$background;
+  margin-block-start: $spacing-02;
+}
+
+.cds--list-box__menu-item {
+  border-radius: $corner;
+}
+
+.cds--radio-button__label {
+  align-items: center;
+  // As small as a control in a row may be.
+  min-block-size: var(--cds-layout-size-height-sm);
+}
+
+.cds--radio-button-group--vertical .cds--radio-button-wrapper {
+  margin-block-end: 0;
+}
+
+.cds--inline-notification {
+  border-radius: $corner;
+}
+
+.cds--modal-container {
+  border-color: theme.$border-subtle-00;
+  border-radius: $corner-large;
+  background-color: theme.$background;
+}
+
+// Carbon's buttons touch the edges of a dialog, and are higher.
+.cds--modal-footer.cds--btn-set {
+  block-size: auto;
+  gap: $spacing-03;
+  padding: $spacing-05;
+
+  .cds--btn {
+    align-items: center;
+    block-size: var(--cds-layout-size-height-lg);
+    min-block-size: 0;
+    padding-block: 0;
+  }
+}

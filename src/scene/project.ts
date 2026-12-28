@@ -1,4 +1,5 @@
 import type { SavedLeg } from '../core/api.ts';
+import type { TextFormat } from '../core/format.ts';
 import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
 import type { LookId } from './looks.ts';
@@ -34,4 +35,6 @@ export interface VideoProject {
   from: string;
   to: string;
   look: LookId;
+  /** How its dates and distances are written. The scene must not read the settings itself. */
+  format: TextFormat;
 }

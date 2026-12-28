@@ -347,6 +347,93 @@ test('says so when a leg is added although "Cancel" was pressed', async ({ page 
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
+test('settings change the whole app at once, and stay after a reload', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  const credits = page.getByLabel('Credits to paste in the video description');
+  await expect(credits).toHaveValue(/17 December 2026.*\n.*about 29 km/);
+
+  const openSettings = page.getByRole('button', { name: 'Settings' });
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await openSettings.click();
+  await expect(dialog.getByRole('radio', { name: 'Same as the system' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(openSettings).toBeFocused();
+  await openSettings.click();
+  await dialog.getByText('Dark', { exact: true }).click();
+  await dialog.getByText('September 12, 2026').click();
+  await dialog.getByText('Miles').click();
+  await page.keyboard.press('Escape');
+  await expect(openSettings).toBeFocused();
+
+  const expectChosen = async () => {
+    await expect(credits).toHaveValue(/December 17, 2026.*\n.*about 18 mi/);
+    await expect(page.getByText('December 17, 2026, Lille Flandres to Lens')).toBeVisible();
+    await expect.poll(() => backgroundOf(page)).toBe(DARK);
+  };
+  await expectChosen();
+  await page.reload();
+  await expectChosen();
+
+  await test.step('the theme can follow the system, also when it changes', async () => {
+    await openSettings.click();
+    await dialog.getByText('Same as the system').click();
+    await expect.poll(() => backgroundOf(page)).not.toBe(DARK);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => backgroundOf(page)).toBe(DARK);
+  });
+  checkPage();
+});
+
+test('an export keeps its format when the settings change meanwhile', async ({ page }) => {
+  await allowSoftwareEncoding(page);
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 1');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  await expect(page.getByText('Preview ready.')).toBeAttached();
+  const credits = page.getByLabel('Credits to paste in the video description');
+  await page.getByRole('button', { name: 'Export video' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Exporting the video' })).toBeVisible();
+  // As another tab does it: the page is too busy drawing to be clicked quickly.
+  await page.evaluate(() => {
+    const settings = { theme: 'system', format: { date: 'day-first', distance: 'mi' } };
+    localStorage.setItem('voyage-eye-settings', JSON.stringify(settings));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'voyage-eye-settings' }));
+  });
+  await expect(shownDistance(page, 'About 18 mi')).toBeVisible({ timeout: 60_000 });
+  await expect(credits).toHaveValue(/about 29 km/);
+  // Without a file, nothing has to match.
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
+  await expect(credits).toHaveValue(/about 18 mi/);
+  checkPage();
+});
+
+test('works in a browser that keeps nothing, and says so', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    });
+  });
+  const checkPage = await openApp(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByText('Miles').click();
+  await expect(dialog.getByRole('radio', { name: 'Miles' })).toBeChecked();
+  await expect(dialog.getByText('This browser does not let the page save your settings.')).toBeVisible();
+  checkPage();
+});
+
+/** The dark background of docs/brand.md. */
+const DARK = 'rgb(23, 21, 26)';
+
+const backgroundOf = (page: Page): Promise<string> =>
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
 test('names, look and sorting come back, also when the page is left at once', async ({ page }) => {
   const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 5');
