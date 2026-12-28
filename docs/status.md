@@ -2,7 +2,7 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is planned: see the [roadmap](roadmap.md). Only the
+**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is planned, task by task: see the [plan](phase-4.md). Only the
 [brand](brand.md) is done: logo and its files, colours, type. The new [layout](design.md) was accepted from a mockup, and none of it is built. The public release is
 now phase 5.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
@@ -32,9 +32,9 @@ corrected, and one video in one of five looks.
 
 1. **On 29 December 2026:** check that Anglesey is back on the background map, as described at the top of the
    [roadmap](roadmap.md).
-2. Set up a backup of `data` (see "No backup" below). Recommended before the saved journeys are changed, not decided.
-3. Build phase 4 on a branch `phase-4` (`CONTRIBUTING.md`), in the order of the roadmap. Start with the change of the saved journeys, because
-   sorting, video options and sketches need it.
+2. Copy `data/voyage-eye.sqlite` outside `data` before phase 4 changes how journeys are saved. A backup of all of `data` is better (see
+   "No backup" below), not decided.
+3. Build phase 4 from its [plan](phase-4.md): each task is a pull request into the branch `phase-4`. Start with tasks 1 and 5.
 4. Ask the owner in which browser the video page is very tall. Suspect: the map kept
    out of sight (`src/scene/base-map.ts`), though Chrome and the engine of Safari ignore it. Firefox was not tested.
 5. Before the public release: written confirmation for the Italian data.
@@ -47,12 +47,12 @@ at all its runs, and only the first bytes of a download are checked.
 
 - **Anglesey:** until OpenFreeMap serves its version of 27 December, the background map draws this island as sea
   ([details](data-sources.md)). The branch `test/anglesey-map` already uses that version, for the
-  video only: do not merge it. The owner's checkout was on it on 28 December.
+  video only: do not merge it. The owner's checkout left it for `phase-4` on 28 December.
 - **Holyhead – Dublin:** the straight line crosses the tip of Holy Island: a via point at sea avoids it.
 - **Trains without a route:** no rail data for Switzerland, Luxembourg, southern Germany and Portugal. On 27 December, no
   Eurostar train had such a stop, and 690 of 4,975 SNCF trains did. A station near a track can still have no connecting line.
   One leg without a route blocks the video of the whole journey.
-- **No backup:** `data/snapshots`, `data/archive` and `data/voyage-eye.sqlite` are not copied anywhere. Snapshots and saved
+- **No backup:** `data/snapshots`, `data/archive` and `data/voyage-eye.sqlite` are not copied to another disk. Snapshots and saved
   journeys cannot be made again.
 - **Great Britain:** manual entry only, because the schedule needs an account (D3).
 - **Spain:** Ouigo seems to need an API key, no source was found for Iryo. Renfe's file may list a few coaches as trains.

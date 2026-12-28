@@ -39,7 +39,7 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
 - **Map look:** a button on the map opens the five looks, as small maps. The choice is saved with the journey and used for its video.
 - **Video:** choices in the column. Position, export and credits below the preview.
 - **What is covered:** a table of countries, with the timetables that can be searched and whether routes follow the rails. It also says
-  which dates the timetables saved on this computer cover, because a new user has none of ours.
+  from which days this computer has copies of each timetable, because a new user has none of ours.
 - On a narrow window, the column comes above the map.
 
 Not drawn in the mockup, but kept: deleting a journey, moving and removing legs, the list of via points, and all loading and error

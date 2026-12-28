@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 4, started with the brand. Phases 0 to 3 are done.
+**Status:** accepted. **Current phase:** 4, planned. Only its brand is done. Phases 0 to 3 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -68,23 +68,22 @@ feed is available, and the Holyhead – Dublin ferry exports too. Checked on 202
 
 ## Phase 4: Look and user experience
 
-Layout in [design.md](design.md), logo and colours in [brand.md](brand.md). Each item can be used without the next ones.
+Layout in [design.md](design.md), logo and colours in [brand.md](brand.md). How to build each item, and what it needs, is in the
+[plan](phase-4.md).
 
-- [x] Brand: colours and type
-- [x] Logo, in ink and poppy, with its files ([brand.md](brand.md))
-- [ ] One change of the saved journeys, after a copy of the file: date added, options of the video, simplified line for the sketch
-- [ ] Sort journeys by date of travel or recently added
-- [ ] Video options, saved with the journey: length, size, 60 or 30 frames per second, colour of the route, and which texts are shown
-- [ ] "Made with Voyage Eye" in the video, which the user can remove
-- [ ] Save a still image
-- [ ] Shorter credits to paste, one block for all the clips of a video, and a page on GitHub with the full ones
-- [ ] New style: brand colours, rounder corners, logo, tab icon, top bar
-- [ ] Journeys page: sketch of each route, and the forms in a panel at the side
-- [ ] One page for a journey, with the tabs Route and Video
-- [ ] The five looks on the route map too, chosen on the map and used for the video
-- [ ] What is covered: countries, timetables and dates
-- [ ] Settings: light or dark, date format, kilometres or miles
-- [ ] The very tall video page the owner saw. Not in Chrome (2026-12-28): find out in which browser
+- [x] Brand: logo and its files, colours and type
+- [ ] 1. Options of the video saved with the journey, and journeys sorted by date of travel or recently added. Also the very tall video
+      page the owner saw: not in Chrome (2026-12-28), find out in which browser
+- [ ] 2. Video: length, colour of the route, which texts are shown, and "Made with Voyage Eye"
+- [ ] 3. Export: size, 60 or 30 frames per second, still image
+- [ ] 4. Shorter credits to paste, and a page with the full ones
+- [ ] 5. New style and top bar. Settings: light or dark, date format, kilometres or miles
+- [ ] 6. Sketch and distance of each journey, for the list
+- [ ] 7. Journeys page, with the forms in a panel at the side
+- [ ] 8. One page for a journey, with the tabs Route and Video
+- [ ] 9. The five looks on the route map too, chosen on the map and used for the video
+- [ ] 10. What is covered: countries, timetables and saved copies
+- [ ] 11. Final check: exports, two independent reviews, Safari and Firefox
 
 **Done when** the owner makes a video from a new journey in the new layout, and the journeys already saved still open.
 
@@ -94,7 +93,7 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md). Each
 - [ ] Simple installation, tested on a clean machine
 - [ ] Final licence review, including written confirmation for Italy and the short credits (Renfe, Italy)
 - [ ] Licence file, contribution guide, screenshots
-- [ ] Check that the links to GitHub in the video and the credits work once the repository is public
+- [ ] Once the repository is public: check the links to GitHub in the video and the credits, and offer the short credits first
 
 **Done when** someone else can install it and export a video without help.
 

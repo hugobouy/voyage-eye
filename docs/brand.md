@@ -49,7 +49,8 @@ Ink and poppy. The interface is almost black and white, so that the maps bring t
   3.2 for field borders. WCAG 2.2 AA asks for 4.5 and 3.
 - **Never poppy for a button, a text or a message:** it would look like an error.
 - **Links** are ink and underlined. Selected things also differ by weight, a border or a mark, never by colour alone.
-- **The two colours of the logo** need a contrast of about 3 to 1 with each other, or they compete. Ink and poppy have 4.0.
+- **The two colours of the logo** need a contrast of about 3 to 1 with each other, or they compete. Ink and poppy have 4.0 on light
+  backgrounds and 2.8 on dark ones.
 - **Errors, warnings and success** keep the colours of Carbon.
 - **Maps and videos** have their own colours, the five [looks](design.md#looks).
 
