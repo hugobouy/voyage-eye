@@ -146,9 +146,10 @@ details on each request, and promises no availability. Good for comparison, not 
 **Ferry ports** (checked 2026-12-27). About 130 ports, chosen by hand. A position is near the terminal, to a few hundred
 metres, sometimes over 1 km: enough for an indicative line. No credit is required.
 
-**Fault in the base map** (seen 2026-12-27). The version of OpenFreeMap served that day (`20261220_080001_pt`) shows the
-island of Anglesey, next to Holyhead, as sea, and so does the next one (`20261227_080001_pt`). A later version may correct
-it: check before exporting a video there.
+**Fault in the base map** (checked 2026-12-28). The version of OpenFreeMap in use (`20261220_080001_pt`) shows the island of
+Anglesey as sea from zoom 6 on. It is [known](https://github.com/hyperknot/openfreemap/issues/165), and the next one
+(`20261227_080001_pt`) has the island at every zoom. OpenFreeMap plans to switch to it on 29 December 2026, and the app then
+follows by itself. Asking for a version that is not there yet, or no longer, gives the current one without an error.
 
 **Rail network** (checked 2026-12-27). Data of 26 December 2026 for France, Great Britain, Italy, Belgium, the Netherlands,
 North Rhine-Westphalia and Spain. `scripts/rail-network.sh` lists the regions, downloads the latest copy of each and
