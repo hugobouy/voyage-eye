@@ -12,6 +12,10 @@ export interface RouteFailure {
   failure?: PathFailure | undefined;
 }
 
+const OUTDATED = 'The journey was changed in another tab.';
+/** Said when it was read again. */
+export const NOW_AS_SAVED = `${OUTDATED} It is now shown as it is saved.`;
+
 const RAIL_DATA_LIMIT =
   'The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.';
 
@@ -63,6 +67,8 @@ function causeOf(code: FailureCode): string {
       return 'Cannot reach the local server. Check that Voyage Eye is still running.';
     case 'not-found':
       return 'This journey, or this leg of it, no longer exists. It may have been deleted in another tab.';
+    case 'conflict':
+      return OUTDATED;
     case 'forbidden':
       return 'Open this page at 127.0.0.1, with the same port, and try again.';
     default:

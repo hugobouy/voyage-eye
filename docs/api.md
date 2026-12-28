@@ -19,7 +19,7 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `PUT /api/journeys/:id/legs/:legId` with `NewLeg` | The `SavedJourney`. Replaces the leg, which keeps its id and is now `manual`, also if it came from a timetable |
 | `PUT /api/journeys/:id/legs/:legId/from-train` with `NewTrainLeg` | The `SavedJourney`. Replaces the leg by a train found again in the timetable |
 | `DELETE /api/journeys/:id/legs/:legId` | The `SavedJourney` without the leg. `409` for its only leg: delete the journey instead |
-| `PUT /api/journeys/:id/legs/:legId/via` with `NewViaPoints` | The `SavedJourney`. Replaces all via points of the leg, without checking that a route exists |
+| `PUT /api/journeys/:id/legs/:legId/via` with `NewViaPoints` | The `SavedJourney`. Replaces all via points of the leg, without checking that a route exists. `409` when the leg no longer has the `mode` and `stationIds` of `course` |
 | `GET /api/journeys/:id/legs/:legId/path` | The `Path` of the leg: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
 
 A `SavedJourney` is an `id` and its `legs`, in travel order, never empty. Each leg has its own `id`, which never changes, its own
@@ -32,6 +32,7 @@ Otherwise they are removed: the page says so before saving.
 
 A leg entered by hand has 2 to 100 stations, never the same twice in a row. `serviceName` and `operator` have at most 100
 characters. A leg has at most 50 via points, each between two of its calls (`afterCall`). They are kept in travel order.
+They are sent with the `course` they were placed for: the type of transport and the station ids of the leg as the page shows it.
 
 Errors are `ApiError` with a `code`:
 
@@ -40,7 +41,7 @@ Errors are `ApiError` with a `code`:
 | 400 | `invalid-request` | `field` names what to correct |
 | 403 | `forbidden` | Called by another name than `127.0.0.1` or `localhost`, or by another website |
 | 404 | `not-found` | No such journey, leg, train or address. `field` is `trainId` when the search no longer finds the train |
-| 409 | `conflict` | Not possible for the journey as it is now: it has 20 legs, only one is left, or `legIds` does not match its legs. It may have changed in another tab |
+| 409 | `conflict` | Not possible for the journey as it is now: it has 20 legs, only one is left, `legIds` does not match its legs, or via points were placed for other stations. It may have changed in another tab |
 | 422 | `path-not-found` | Trains only: no railway near a point, or no way between two points. `failure` says which |
 | 503 | `stations-unavailable` | The station list could not be downloaded. The next request tries again |
 | 503 | `rail-network-unavailable` | `data/rail/ways.opl` is missing, cannot be read or has no railway in it. The next request tries again |

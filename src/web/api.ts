@@ -13,6 +13,7 @@ import type {
   TrainSearchResult,
 } from '../core/api.ts';
 import type { Mode } from '../core/journey.ts';
+import { courseOf } from '../core/legs.ts';
 import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
 
 // The only file that talks to the local server. The contract is in docs/api.md.
@@ -127,8 +128,8 @@ export async function getJourney(id: string): Promise<SavedJourney> {
 }
 
 /** Replaces all via points of the leg. */
-export async function saveViaPoints(id: string, legId: string, via: ViaPoint[]): Promise<void> {
-  await sendJson('PUT', `${legUrl(id, legId)}/via`, { via } satisfies NewViaPoints);
+export async function saveViaPoints(id: string, leg: SavedLeg, via: ViaPoint[]): Promise<void> {
+  await sendJson('PUT', `${legUrl(id, leg.id)}/via`, { via, course: courseOf(leg) } satisfies NewViaPoints);
 }
 
 export async function findPath(id: string, legId: string, signal: AbortSignal): Promise<Path> {

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import type { Journey, Leg } from '../core/journey.ts';
 import type { ViaPoint } from '../core/path.ts';
-import { changeLeg, newLeg } from './legs.ts';
+import { newLeg } from './legs.ts';
 
 export interface JourneyStore {
   /** Gives an id to the journey and to each of its legs. */
@@ -18,8 +18,6 @@ export interface JourneyStore {
    * is no such journey. Nothing is saved when `change` gives undefined or throws.
    */
   change(id: string, change: (legs: SavedLeg[]) => SavedLeg[] | undefined): SavedJourney | undefined;
-  /** Replaces all via points of a leg. Undefined when there is no such journey or leg. */
-  setVia(id: string, legId: string, via: ViaPoint[]): SavedJourney | undefined;
   /** False when there is no such journey. */
   remove(id: string): boolean;
   close(): void;
@@ -76,7 +74,6 @@ export function openJourneyStore(file: string): JourneyStore {
     list: () => selectAll.all().map(read),
     get,
     change,
-    setVia: (id, legId, via) => change(id, (legs) => changeLeg(legs, legId, (leg) => ({ ...leg, via }))),
     remove: (id) => deleteOne.run(id).changes > 0,
     close: () => db.close(),
   };

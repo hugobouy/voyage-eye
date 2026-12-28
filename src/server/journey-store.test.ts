@@ -7,6 +7,7 @@ import type { SavedJourney, SavedLeg } from '../core/api.ts';
 import type { Journey, Leg } from '../core/journey.ts';
 import type { ViaPoint } from '../core/path.ts';
 import { openJourneyStore } from './journey-store.ts';
+import { changeLeg } from './legs.ts';
 
 const leg = (serviceDate: string, serviceName = 'TGV 6607'): Leg => ({
   mode: 'rail',
@@ -59,16 +60,18 @@ test('lists the latest service date first, then the last one added', () => {
 
 test('replaces the via points of one leg, and its journey keeps its place in the list', () => {
   const store = openJourneyStore(':memory:');
+  const setVia = (id: string, legId: string, via: ViaPoint[]) =>
+    store.change(id, (legs) => changeLeg(legs, legId, (leg) => ({ ...leg, via })));
   const first = store.add({ legs: [leg('2026-05-01', 'train'), leg('2026-05-01', 'bus')] });
   const second = store.add(journey('2026-05-01', 'second'));
   const [train, bus] = first.legs;
   if (!train || !bus) throw new Error('No legs');
-  store.setVia(first.id, bus.id, [...via, ...via]);
+  setVia(first.id, bus.id, [...via, ...via]);
   const changed = { ...first, legs: [train, { ...bus, via }] };
-  expect(store.setVia(first.id, bus.id, via)).toEqual(changed);
+  expect(setVia(first.id, bus.id, via)).toEqual(changed);
   expect(store.list()).toEqual([second, changed]);
-  expect(store.setVia('none', bus.id, via)).toBeUndefined();
-  expect(store.setVia(second.id, bus.id, via)).toBeUndefined();
+  expect(setVia('none', bus.id, via)).toBeUndefined();
+  expect(setVia(second.id, bus.id, via)).toBeUndefined();
   expect(store.list()).toEqual([second, changed]);
 });
 
@@ -167,7 +170,9 @@ describe('a file from before journeys had legs', () => {
     expect(again.list()).toEqual(converted);
     const [, , last] = converted;
     if (!last) throw new Error('No journey');
-    expect(again.setVia('z', firstLeg(last).id, via)?.legs).toEqual([{ ...firstLeg(last), via }]);
+    expect(again.change('z', (legs) => legs.map((each) => ({ ...each, via })))?.legs).toEqual([
+      { ...firstLeg(last), via },
+    ]);
     again.close();
   });
 

@@ -192,6 +192,23 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.unroute('**/via');
   });
+
+  await test.step('but not when it was changed in another tab, which the page then shows', async () => {
+    const bus = (await readJourney(page, journey.id)).legs[1];
+    const changed = await page.request.put(`${app.url}api/journeys/${journey.id}/legs/${bus?.id}`, {
+      data: { ...busFrom('trainline:2', 'trainline:4'), serviceName: 'Bus 3' },
+    });
+    expect(changed.ok()).toBe(true);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(
+      page.getByText('The journey was changed in another tab. It is now shown as it is saved.'),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: '2. Bus 3' })).toBeVisible();
+    expect(await viaCounts()).toEqual([
+      ['Bus 2', 0],
+      ['Bus 3', 0],
+    ]);
+  });
 });
 
 /** By bus from Lille to Lens, once for each name. */

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { SavedLeg } from '../core/api.ts';
+import type { NewViaPoints, SavedLeg } from '../core/api.ts';
 import type { Leg } from '../core/journey.ts';
 import { courseOf, isSameCourse, MAX_LEGS } from '../core/legs.ts';
 
@@ -24,6 +24,14 @@ export function replaceLeg(legs: SavedLeg[], legId: string, leg: Leg): SavedLeg[
     id: legId,
     via: isSameCourse(courseOf(old), courseOf(leg)) ? old.via : [],
   }));
+}
+
+/** Replaces all via points of a leg, if it still goes the way they were placed for. */
+export function setVia(legs: SavedLeg[], legId: string, { via, course }: NewViaPoints): SavedLeg[] | undefined {
+  return changeLeg(legs, legId, (leg) => {
+    if (!isSameCourse(courseOf(leg), course)) throw new ConflictError('The leg now has other stations or another mode');
+    return { ...leg, via };
+  });
 }
 
 export function changeLeg(

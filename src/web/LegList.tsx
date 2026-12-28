@@ -10,7 +10,7 @@ import { describeProvenance, describeRoute, formatDate } from './journey-text.ts
 import type { LegRoute, RouteStatus } from './leg-routes.ts';
 import { legLabel, legWarnings } from './leg-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
-import { failureMessage, failureTitle } from './route-text.ts';
+import { failureMessage, failureTitle, NOW_AS_SAVED } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
 export const LEGS_HEADING_ID = 'legs';
@@ -260,7 +260,7 @@ function LegSummary({ leg, previous, number, routeStatus }: SummaryProps) {
 
 function describeFailure(code: FailureCode): string {
   if (code === 'conflict' || code === 'not-found') {
-    return 'The journey was changed in another tab. It is now shown as it is saved.';
+    return NOW_AS_SAVED;
   }
   return failureMessage({ step: 'find', code }, []);
 }
