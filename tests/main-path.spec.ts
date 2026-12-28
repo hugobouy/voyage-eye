@@ -32,13 +32,13 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
     // Two stations are called Lens. Leaving the field must not choose one of them, neither when the list is open...
     const arrival = form.getByRole('combobox', { name: 'Arrival station' });
     await arrival.pressSequentially('len');
-    await expect(page.getByRole('option')).toHaveCount(2);
+    await expect(form.getByRole('option')).toHaveCount(2);
     await arrival.press('Tab');
     await expect(arrival).toHaveValue('len');
     // ...nor right after typing, when the list is still the one for the text before. A person needs about 100 ms
     // between two keys, and the search starts after 250 ms.
     await arrival.click();
-    await expect(page.getByRole('option')).toHaveCount(2);
+    await expect(form.getByRole('option')).toHaveCount(2);
     await arrival.press('s');
     await page.waitForTimeout(100);
     await arrival.press('Tab');
@@ -418,9 +418,9 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
   await test.step('when it is closed with Escape, from a field', async () => {
     const arrival = form.getByRole('combobox', { name: 'Arrival station' });
     await arrival.pressSequentially('len');
-    await expect(page.getByRole('option')).toHaveCount(2);
+    await expect(panel.getByRole('option')).toHaveCount(2);
     await arrival.press('Escape');
-    await expect(page.getByRole('option')).toHaveCount(0);
+    await expect(panel.getByRole('option')).toHaveCount(0);
     await expect(panel).toBeVisible();
     await departure.focus();
     await page.keyboard.press('Escape');
@@ -484,7 +484,7 @@ test('what is being entered stays in sight in a low window', async ({ page }) =>
   const panel = page.getByRole('dialog', { name: 'Add a journey' });
   const arrival = form.getByRole('combobox', { name: 'Arrival station' });
   await arrival.pressSequentially('len');
-  await expect(page.getByRole('option')).toHaveCount(2);
+  await expect(panel.getByRole('option')).toHaveCount(2);
   await arrival.press('Escape');
   await panel.evaluate((element) => element.scrollTo(0, 0));
   await expect(arrival).not.toBeInViewport({ ratio: 1 });
