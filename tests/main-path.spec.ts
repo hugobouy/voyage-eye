@@ -722,6 +722,39 @@ test('the tabs of a journey follow the keyboard and the address, and keep what t
     await expect(page.locator('.route-map')).toHaveCount(0);
     await route.click();
     await expect(map).toBeVisible();
+    await video.click();
+    await page.goBack();
+    await expect(route).toBeFocused();
+  });
+
+  await test.step('and Back closes a question that was open', async () => {
+    await page.request.post(`${app.url}api/journeys/${journey.id}/legs`, {
+      data: { ...busFrom('trainline:2', 'trainline:1'), serviceName: 'Bus 2' },
+    });
+    await page.reload();
+    const question = page.getByRole('dialog', { name: 'Remove this leg?' });
+    // For each: what is opened first, and shown again by Back.
+    for (const [first, shown] of [
+      [video, page.getByRole('tabpanel', { name: 'Video' })],
+      [
+        page.getByRole('link', { name: 'What is covered' }).first(),
+        page.getByRole('heading', { name: 'What is covered' }),
+      ],
+    ] as const) {
+      await first.click();
+      await expect(shown).toBeVisible();
+      await page.evaluate((hash) => {
+        location.hash = hash;
+      }, `#journey/${journey.id}`);
+      await page.getByRole('button', { name: 'Remove leg 2 (Bus 2)' }).click();
+      await expect(question).toBeVisible();
+      await page.goBack();
+      await expect(shown).toBeVisible();
+      await expect(page.locator('body')).not.toHaveClass(/modal-open/);
+      await page.goForward();
+      await expect(map).toBeVisible();
+      await expect(question).toBeHidden();
+    }
   });
   checkPage();
 });

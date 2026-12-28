@@ -55,14 +55,14 @@ export function JourneyTabs({ journey, update, view, isHidden, onChanged, onExpo
 
   const focusTab = () => tabs.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
 
-  // What had the focus may be in the tab that is now hidden.
+  // What had the focus may be in the tab that is now hidden, or be the button of that tab.
   const lastView = useRef(view);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the other tab is opened
   useEffect(() => {
     if (view === lastView.current) return;
     lastView.current = view;
     const { activeElement, body } = document;
-    if (!activeElement || activeElement === body || activeElement.closest('[hidden]')) focusTab();
+    if (!activeElement || activeElement === body || activeElement.closest('[hidden], [role="tab"]')) focusTab();
   }, [view]);
 
   function showVia(legId: string, via: ViaPoint[]) {

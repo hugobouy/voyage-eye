@@ -3,7 +3,7 @@ import { MAX_VIDEO_NAME, pixelsOf, type VideoName, type VideoSize } from '../cor
 import { FPS, type VideoProject } from '../scene/project.ts';
 import type { ExportChoice } from './export-choice.ts';
 
-// The texts of the video view, and the name of the exported file.
+// The texts of the tab Video, and the name of the exported file.
 
 /** What is wrong with a name for the title, if anything. */
 export function nameError(name: string): string | undefined {

@@ -6,7 +6,7 @@ const NONE: ReadonlySet<string> = new Set();
 
 /**
  * The stops of the found trains where no route can be shown. Asked for after the search, because the first answer
- * waits several seconds for the rail network. Without an answer nothing is said: the route view explains what is wrong.
+ * waits several seconds for the rail network. Without an answer nothing is said: the page of the journey explains what is wrong.
  */
 export function useStopsWithoutTrack({ date, from, to }: TrainQuery, hasTrains: boolean) {
   const [state, setState] = useState({ isChecking: hasTrains, withoutTrack: NONE });

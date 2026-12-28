@@ -42,7 +42,8 @@ Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifac
 - **"Add a journey"** opens the forms in a panel at the side, as wide as the window on a phone. A saved journey opens at once. Closing the panel
   keeps what was typed. It cannot be closed while a journey is being saved, so that a failure is always seen.
 - **One page for a journey:** a column of 416 px on the left with two tabs, Route and Video. The map or the preview fills the rest and stays in
-  view while the column scrolls with the page. The top bar stays too. Each tab has its address and stays as the user left it.
+  view while the column scrolls with the page. The top bar stays too. Each tab has its address and stays as the user left it,
+  except that the preview goes back to its end after a change of the route.
 - **Route:** the legs, "Make the video", the route of the selected leg and its via points. The form of a leg takes the place of the list. The map
   stays, but via points wait until the form is closed, because the form counts them.
 - **Map look:** a button on the map opens the five looks, as small maps. It is the same choice as on the tab Video, and is saved with the journey. If it
