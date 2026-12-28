@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { ApiError, SavedJourney, SavedLeg, Station, TrainQuery, TrainSearchResult } from '../core/api.ts';
+import type {
+  ApiError,
+  Coverage,
+  SavedJourney,
+  SavedLeg,
+  Station,
+  TrainQuery,
+  TrainSearchResult,
+} from '../core/api.ts';
 import type { LngLat } from '../core/journey.ts';
 import { courseOf } from '../core/legs.ts';
 import { type Path, PathNotFoundError, type ViaPoint } from '../core/path.ts';
@@ -47,6 +55,8 @@ const found: TrainSearchResult = {
   timetables: [{ name: 'Feed', credit: 'Feed', snapshotDate: '2026-04-30' }],
 };
 
+const coverage: Coverage = { countries: [], timetables: [{ name: 'Feed' }], hasRailNetwork: false };
+
 function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPaths = async () => finder) {
   const journeys = openJourneyStore(':memory:');
   const search = vi.fn(async (_: TrainQuery) => found);
@@ -55,6 +65,7 @@ function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPath
     journeys,
     paths: { rail: createLazyPathFinder(loadPaths), ferry: indicativePathFinder, bus: indicativePathFinder },
     trains: { search },
+    coverage: async () => coverage,
   });
   const post = (body: unknown, contentType = 'application/json', address = '/api/journeys') =>
     app.request(address, {
@@ -98,6 +109,12 @@ test('health endpoint answers', async () => {
   const response = await setUp().app.request('/api/health');
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ status: 'ok' });
+});
+
+test('says what is covered', async () => {
+  const response = await setUp().app.request('/api/coverage');
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(coverage);
 });
 
 test('searches stations', async () => {

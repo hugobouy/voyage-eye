@@ -42,6 +42,28 @@ export interface TimetableSource {
   credit: string;
   /** What must still be written next to a link to the full credits, `docs/credits.md`. Left out when that is all of `credit`. */
   shortCredit?: string;
+  /** Where it has trains that stay in the country, as ISO 3166-1 alpha-2. Perhaps not all of them. */
+  domesticIn: string[];
+  /** Other countries where its trains stop: nearly all of them come from another country or go to one. */
+  internationalIn: string[];
   /** The timetable to use for a date, as YYYY-MM-DD. Undefined when no saved copy covers it. */
   load(date: string): Promise<Timetable | undefined>;
+  /** Undefined without any saved copy. Reads no copy, so it says nothing about the days between. */
+  savedDays(): Promise<SavedDays | undefined>;
+}
+
+/** The first and the last day a copy was saved, as YYYY-MM-DD. */
+export interface SavedDays {
+  first: string;
+  last: string;
+}
+
+/** Trains that are in none of our timetables. */
+export interface MissingTimetable {
+  /** ISO 3166-1 alpha-2 */
+  country: string;
+  /** For the user, for example "Iryo". */
+  name: string;
+  /** For the user: the end of a sentence. */
+  reason: string;
 }

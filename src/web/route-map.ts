@@ -56,8 +56,10 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
   let { legRoutes, selectedId } = content;
   /** The leg to look at, or the whole journey. */
   let legInView: string | null = null;
+  // Not while the page is hidden behind another one: MapLibre then takes a size of its own.
+  const hasSize = () => container.clientWidth > 0;
   // The view is fitted again once the lines are found, unless the user has already moved the map.
-  let isFitted = areSettled(legRoutes);
+  let isFitted = hasSize() && areSettled(legRoutes);
 
   const map = new MapLibreMap({
     container,
@@ -147,7 +149,8 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
   }
 
   function fitView() {
-    isFitted = areSettled(legsInView());
+    isFitted = hasSize() && areSettled(legsInView());
+    if (!hasSize()) return;
     map.fitBounds(boundsOf(legsInView()), FIT);
   }
 
@@ -158,6 +161,10 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
   });
   map.on('movestart', (event) => {
     if (event.originalEvent) isFitted = true;
+  });
+  // The page is shown again.
+  map.on('resize', () => {
+    if (!isFitted && areSettled(legsInView())) fitView();
   });
   map.on('zoom', applyZoom);
   map.on('click', handleClick);

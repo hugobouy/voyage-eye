@@ -387,6 +387,10 @@ test('the panel to add a journey keeps what was typed, and gives the focus back'
     // The browser lets a page refuse to close its dialog only once in a row.
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
+    // A link does not leave it either.
+    await panel.getByRole('tab', { name: 'Find a train' }).click();
+    await panel.getByRole('link', { name: 'What is covered' }).click();
+    await expect(page.getByRole('heading', { name: 'What is covered' })).toHaveCount(0);
     await expect(panel).toBeVisible();
     answer.resolve();
     await expect(page.getByRole('heading', { name: 'Route of TER 4321' })).toBeFocused();
@@ -584,6 +588,80 @@ test('an export keeps its format when the settings change meanwhile', async ({ p
   // Without a file, nothing has to match.
   await page.getByRole('button', { name: 'Cancel' }).press('Enter', { timeout: 60_000 });
   await expect(credits).toHaveValue(/about 18 mi/);
+  checkPage();
+});
+
+test('"What is covered" keeps what was typed, and says how to get timetables', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const heading = page.getByRole('heading', { name: 'What is covered' });
+  const linkIn = (form: Locator) => form.getByRole('link', { name: 'What is covered' });
+
+  await test.step('from the search of a new journey, and Back', async () => {
+    const add = page.getByRole('button', { name: 'Add a journey' });
+    const panel = page.getByRole('dialog', { name: 'Add a journey' });
+    await expect(add).toBeVisible();
+    await expect(page.locator('body')).toBeFocused();
+    await add.click();
+    const form = panel.getByRole('form', { name: 'Find a train' });
+    await form.getByLabel('Date of departure').fill('2026-12-17');
+    await linkIn(form).click();
+    await expect(heading).toBeFocused();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole('row', { name: /^Spain Renfe.*Iryo.* Yes$/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: 'SNCF No copy yet' })).toBeVisible();
+    await expect(page.getByText('node scripts/snapshot.mjs')).toBeVisible();
+    for (const goBack of [() => page.goBack(), () => page.getByRole('button', { name: 'Back to journeys' }).click()]) {
+      await goBack();
+      await expect(panel).toBeVisible();
+      await expect(linkIn(form)).toBeFocused();
+      await expect(form.getByLabel('Date of departure')).toHaveValue('2026-12-17');
+      await linkIn(form).click();
+      await expect(heading).toBeFocused();
+    }
+    await page.goBack();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(add).toBeFocused();
+  });
+
+  await test.step('from the form of a leg', async () => {
+    const journey = await createJourney(page, 'Bus 1');
+    await page.goto(`${app.url}#journey/${journey.id}`);
+    await page.getByRole('button', { name: 'Add a leg' }).click();
+    const form = page.getByRole('form', { name: 'Find a train' });
+    await form.getByLabel('Date of departure').fill('2026-12-16');
+    await linkIn(form).click();
+    await expect(heading).toBeFocused();
+    await page.getByRole('button', { name: 'Back to the journey' }).click();
+    await expect(linkIn(form)).toBeFocused();
+    await expect(form.getByLabel('Date of departure')).toHaveValue('2026-12-16');
+  });
+  checkPage();
+});
+
+test('the map shows the route from close when it was found behind "What is covered"', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const data = { ...busFrom('trainline:1', 'trainline:2'), mode: 'rail', serviceName: 'TER 1' };
+  const created = await page.request.post(`${app.url}api/journeys`, { data });
+  const journey = (await created.json()) as SavedJourney;
+  const answer = Promise.withResolvers<void>();
+  await page.route('**/path', async (route) => {
+    await answer.promise;
+    await route.continue();
+  });
+  await page.goto(`${app.url}#journey/${journey.id}`);
+  // Only said where the map is close enough to place a via point.
+  const isClose = page.getByText('click the railway the train took');
+  await expect(isClose).toBeVisible();
+  await page.getByRole('link', { name: 'What is covered' }).first().click();
+  const found = page.waitForResponse('**/path');
+  answer.resolve();
+  await found;
+  // Drawn behind the page.
+  await expect(page.getByText('29 km by rail').first()).toBeAttached();
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Create video' })).toBeVisible();
+  await expect(isClose).toBeVisible();
   checkPage();
 });
 

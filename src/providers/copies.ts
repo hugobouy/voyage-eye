@@ -26,7 +26,7 @@ const MIN_SHARE = 0.1;
  * of a date, or undefined when the copy does not cover it.
  */
 export function createCopiesSource(
-  { id, name, credit, shortCredit }: Omit<TimetableSource, 'load'>,
+  { id, name, credit, shortCredit, domesticIn, internationalIn }: Omit<TimetableSource, 'load' | 'savedDays'>,
   folders: string[],
   read: (copy: Copy, date: string) => Promise<TimetableTrain[] | undefined>,
 ): TimetableSource {
@@ -47,16 +47,25 @@ export function createCopiesSource(
     return undefined;
   }
 
+  const list = () => listCopies(folders.map((folder) => join(folder, id)));
+
   return {
     id,
     name,
     credit,
     ...(shortCredit && { shortCredit }),
+    domesticIn,
+    internationalIn,
     async load(date) {
-      const copies = copiesFor(date, await listCopies(folders.map((folder) => join(folder, id))));
+      const copies = copiesFor(date, await list());
       const key = [date, ...copies.map(({ file }) => file)].join('\n');
       if (last?.key !== key) last = { key, timetable: readFirst(copies, date, key) };
       return last.timetable;
+    },
+    async savedDays() {
+      const copies = await list();
+      const [first, last] = [copies.at(0), copies.at(-1)];
+      return first && last && { first: first.date, last: last.date };
     },
   };
 }
@@ -84,7 +93,7 @@ function copiesFor(date: string, copies: Copy[]): Copy[] {
 
 async function listFolder(folder: string): Promise<Copy[]> {
   const entries = await readdirIfPresent(folder);
-  const days = entries.filter((entry) => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}$/.test(entry.name));
+  const days = entries.filter((entry) => entry.isDirectory() && isDate(entry.name));
   const lists = await Promise.all(
     days.map(async ({ name: date }) => {
       const names = await readdir(join(folder, date));
@@ -93,6 +102,9 @@ async function listFolder(folder: string): Promise<Copy[]> {
   );
   return lists.flat();
 }
+
+/** Written as YYYY-MM-DD, and in the calendar. */
+const isDate = (name: string) => /^\d{4}-\d{2}-\d{2}$/.test(name) && !!new Date(name).toJSON()?.startsWith(name);
 
 async function readdirIfPresent(folder: string): Promise<Dirent[]> {
   try {

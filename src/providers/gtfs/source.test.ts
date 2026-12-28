@@ -6,7 +6,14 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Feed } from './feeds.ts';
 import { createGtfsSource } from './source.ts';
 
-const feed: Feed = { id: 'feed', name: 'Feed', credit: '', describe: ({ headsign }) => ({ serviceName: headsign }) };
+const feed: Feed = {
+  id: 'feed',
+  name: 'Feed',
+  credit: '',
+  domesticIn: ['FR'],
+  internationalIn: [],
+  describe: ({ headsign }) => ({ serviceName: headsign }),
+};
 let folder: string;
 
 beforeEach(async () => {
@@ -67,4 +74,20 @@ test('tries again after a copy could not be read', async () => {
   expect(await source.load('2026-12-05')).toBeUndefined();
   await save('2026-12-04', ['2026-12-05']);
   expect((await source.load('2026-12-05'))?.snapshotDate).toBe('2026-12-04');
+});
+
+test('gives the first and last day a copy was saved, in all folders, without reading one', async () => {
+  const archive = join(folder, 'archive');
+  const saved = () => createGtfsSource(feed, [folder, archive, join(folder, 'missing')]).savedDays();
+  expect(await saved()).toBeUndefined();
+  await write('2026-12-04', strToU8('not a zip file'));
+  expect(await saved()).toEqual({ first: '2026-12-04', last: '2026-12-04' });
+  await mkdir(join(archive, 'feed', '2026-02-01'), { recursive: true });
+  await writeFile(join(archive, 'feed', '2026-02-01', 'gtfs.zip'), '');
+  await write('2026-13-45', strToU8(''));
+  await write('2026-02-31', strToU8(''));
+  // A download that was interrupted.
+  await mkdir(join(folder, 'feed', '2026-12-05'));
+  await writeFile(join(folder, 'feed', '2026-12-05', '090500-gtfs.zip.part'), '');
+  expect(await saved()).toEqual({ first: '2026-02-01', last: '2026-12-04' });
 });

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import type { Call, LngLat } from '../../core/journey.ts';
-import { loadRailPathFinder } from './load.ts';
+import { hasRailNetwork, loadRailPathFinder } from './load.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'rail-'));
 afterAll(() => rmSync(folder, { recursive: true }));
@@ -15,6 +15,12 @@ function fileWith(name: string, text: string): string {
 }
 
 const callAt = (position: LngLat): Call => ({ station: { id: '', name: '', position, timeZone: 'UTC' } });
+
+test('says whether there is a rail network', async () => {
+  expect(await hasRailNetwork(join(folder, 'missing', 'ways.opl'))).toBe(false);
+  expect(await hasRailNetwork(fileWith('empty.opl', ''))).toBe(false);
+  expect(await hasRailNetwork(fileWith('some.opl', 'w1'))).toBe(true);
+});
 
 test('finds paths on the railway of a file', async () => {
   const finder = await loadRailPathFinder(fileWith('ways.opl', 'w1 Trailway=rail Nn1x0y0,n2x0.004y0\n'));

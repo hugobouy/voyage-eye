@@ -13,6 +13,7 @@ import { journeyAddress } from './use-open-journey.ts';
 import { useFormat } from './use-settings.ts';
 
 const HEADING_ID = 'your-journeys';
+export const ADD_JOURNEY_ID = 'add-journey';
 
 interface Props {
   state: JourneysState;
@@ -62,7 +63,9 @@ export function JourneyList({ state, onAdd, onRetry, onDeleted }: Props) {
               <RadioButton id="journey-sort-added" value="added" labelText="Recently added" />
             </RadioButtonGroup>
           )}
-          <Button onClick={onAdd}>Add a journey</Button>
+          <Button id={ADD_JOURNEY_ID} onClick={onAdd}>
+            Add a journey
+          </Button>
         </div>
         {state.status === 'loading' && <SkeletonText paragraph lineCount={4} />}
         {failureCode && (
@@ -148,6 +151,11 @@ function JourneyTile({ journey, onDelete }: { journey: SavedJourney; onDelete: (
       </div>
     </li>
   );
+}
+
+/** For when nothing better can receive the focus. */
+export function focusJourneys() {
+  document.getElementById(HEADING_ID)?.focus();
 }
 
 /** Gives the focus back to the journey that was open. */

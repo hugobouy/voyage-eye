@@ -6,6 +6,7 @@ import { formatDate } from '../core/format.ts';
 import { courseOf, MAX_LEGS } from '../core/legs.ts';
 import { trainTexts } from '../scene/texts.ts';
 import { ApiFailure, type SaveTarget, saveTrain } from './api.ts';
+import { CoverageLink } from './CoverageView.tsx';
 import { countTrains, describeStops, describeTimes } from './journey-text.ts';
 import { describeLostVia } from './leg-text.ts';
 import { describeMissingRoute } from './route-text.ts';
@@ -81,7 +82,10 @@ export function TrainResults({ headingId, search, result, onEnterByHand, ...row 
             </ContainedList>
           </>
         ) : (
-          searched.length > 0 && <p>Only direct trains are searched. Check the stations and the date.</p>
+          <p>
+            {searched.length > 0 && 'Only direct trains are searched. Check the stations and the date. '}
+            <CoverageLink /> tells which trains and dates can be found.
+          </p>
         )}
         <div>
           <p className="helper-text">Your train is not here?</p>

@@ -1,11 +1,19 @@
 import { Close } from '@carbon/icons-react';
 import { Button } from '@carbon/react';
-import { type KeyboardEvent, type ReactNode, type RefObject, useId, useLayoutEffect, useRef } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 
 interface Props {
   title: string;
   isOpen: boolean;
-  /** While true, the user cannot close the panel. */
+  /** While true, the user cannot close the panel, nor leave it by a link. */
   closeLock: RefObject<boolean>;
   onClose: () => void;
   /** Stays on the page while the panel is closed, to keep what was typed. */
@@ -38,6 +46,10 @@ export function SidePanel({ title, isOpen, closeLock, onClose, children }: Props
     if (!hasOpenList) event.stopPropagation();
   }
 
+  function handleClick(event: MouseEvent) {
+    if (closeLock.current && event.target instanceof Element && event.target.closest('a')) event.preventDefault();
+  }
+
   return (
     <dialog
       ref={dialog}
@@ -45,7 +57,9 @@ export function SidePanel({ title, isOpen, closeLock, onClose, children }: Props
       aria-labelledby={headingId}
       // Escape again, when nothing inside has the focus.
       onCancel={(event) => closeLock.current && event.preventDefault()}
-      onClose={onClose}
+      // Also comes after the page itself closed the panel.
+      onClose={() => isOpen && onClose()}
+      onClickCapture={handleClick}
       onKeyDownCapture={handleEscape}
     >
       <div className="side-panel__header">

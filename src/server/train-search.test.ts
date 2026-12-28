@@ -44,18 +44,23 @@ const train = (id: string, ...calls: TimetableCall[]): TimetableTrain => ({
   calls,
 });
 
+/** Not used by the search. */
+const coverage = { domesticIn: [], internationalIn: [], savedDays: async () => undefined };
+
 function searchIn(...trains: TimetableTrain[]) {
   const source: TimetableSource = {
     id: 'feed',
     name: 'Feed',
     credit: 'Feed, open licence',
     shortCredit: 'Feed',
+    ...coverage,
     load: async () => ({ snapshotDate: '2026-12-10', trains }),
   };
   const other: TimetableSource = {
     id: 'other',
     name: 'Other',
     credit: 'Other, open licence',
+    ...coverage,
     load: async () => undefined,
   };
   return (from: string, to: string, date = '2026-12-17') =>
@@ -190,6 +195,7 @@ test('gives an unknown stop the same time zone whatever was searched before', as
     id: 'feed',
     name: 'Feed',
     credit: '',
+    ...coverage,
     load: async () => ({ snapshotDate: '2026-12-10', trains: [run] }),
   };
   const search = createTrainSearch([source], stations);

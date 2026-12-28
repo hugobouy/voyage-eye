@@ -69,7 +69,8 @@ come back after the page is loaded again, and two that the list gives the distan
 Three are about the first page: the panel to add a journey keeps what was typed, its fields and lists stay in sight in a low window, and
 deleting journeys moves the focus to the next one.
 Three are about the settings: they come back too, a file being exported keeps its own, and the app works when the browser blocks
-storage. One chooses the size and speed of the file and saves a still image. It does **not** cover:
+storage. One chooses the size and speed of the file and saves a still image. One opens "What is covered" from the search and comes back to
+what was typed, and one finds a route behind that page. It does **not** cover:
 
 - a finished video file, and how the map and the video look: watch one exported video;
 - hardware encoding: the test lets Chromium encode in software, because the machine may have no graphics card, as on

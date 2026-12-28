@@ -1,6 +1,7 @@
 import type {
   ApiError,
   ApiErrorCode,
+  Coverage,
   JourneySort,
   NewLeg,
   NewLegOrder,
@@ -67,6 +68,11 @@ export async function findStopsWithoutTrack({ date, from, to }: TrainQuery, sign
 export async function searchTrains({ date, from, to }: TrainQuery, signal: AbortSignal): Promise<TrainSearchResult> {
   const response = await request(`/api/trains?${new URLSearchParams({ date, from, to })}`, { signal });
   return (await response.json()) as TrainSearchResult;
+}
+
+export async function getCoverage(signal: AbortSignal): Promise<Coverage> {
+  const response = await request('/api/coverage', { signal });
+  return (await response.json()) as Coverage;
 }
 
 /**
