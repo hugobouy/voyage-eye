@@ -1,6 +1,7 @@
 import { Column, InlineNotification, Stack } from '@carbon/react';
 import { useEffect, useRef, useState } from 'react';
 import type { SavedJourney, SavedLeg } from '../core/api.ts';
+import type { ViaPoint } from '../core/path.ts';
 import type { SaveTarget } from './api.ts';
 import { JourneyPage } from './JourneyPage.tsx';
 import { LegEditor } from './LegEditor.tsx';
@@ -17,7 +18,7 @@ interface Props {
   id: string;
   /** The user comes back from the video, and expects to be on the button that opened it. */
   isBackFromVideo: boolean;
-  /** The legs changed, so the list of journeys is out of date. */
+  /** The legs or their routes changed, so the list of journeys is out of date. Also called after leaving the page. */
   onChanged: () => void;
 }
 
@@ -56,7 +57,7 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
   const focusAfterRender = useFocusAfterRender();
   // Here rather than next to the map, so that no route is asked for again after a form was open.
   // The first functions given are kept, which is fine: what they call does not change.
-  const { legRoutes, change, retry } = useLegRoutes(journey, update.setVia, refuseVia);
+  const { legRoutes, change, retry } = useLegRoutes(journey, onChanged, showVia, refuseVia);
   const [zoomTo, setZoomTo] = useState<{ legId: string } | null>(null);
   const selected = legRoutes.find(({ leg }) => leg.id === selectedId) ?? legRoutes[0];
   // Kept even when the user has not chosen it: otherwise moving the first leg would select another one.
@@ -68,6 +69,12 @@ function JourneyEditor({ journey, update, isBackFromVideo, onChanged }: EditorPr
   useEffect(() => {
     if (document.activeElement === document.body) document.getElementById(LEGS_HEADING_ID)?.focus();
   }, [legIds]);
+
+  function showVia(legId: string, via: ViaPoint[]) {
+    update.setVia(legId, via);
+    // Can also come after the user went back to the list: the distance there is no longer the right one.
+    onChanged();
+  }
 
   function refuseVia() {
     setNotice({ kind: 'error', title: 'Via points not saved', text: NOW_AS_SAVED });

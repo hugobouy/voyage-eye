@@ -30,6 +30,7 @@ function setUp() {
   const saves: { legId: string; via: ViaPoint[]; answer: PromiseWithResolvers<void> }[] = [];
   const onViaSaved = vi.fn();
   const onOutdated = vi.fn();
+  const onSettled = vi.fn();
   const routes = createLegRoutes({
     findPath(legId, signal) {
       const answer = Promise.withResolvers<Path>();
@@ -43,6 +44,7 @@ function setUp() {
     },
     onViaSaved,
     onOutdated,
+    onSettled,
   });
   const change = (legId: string, via: ViaPoint[]) => routes.change(legId, { via, path: null });
   const settled = () => new Promise((resolve) => setTimeout(resolve));
@@ -52,6 +54,7 @@ function setUp() {
     saves,
     onViaSaved,
     onOutdated,
+    onSettled,
     change,
     async found(index: number, distance: number) {
       searches[index]?.answer.resolve(pathOf(distance));
@@ -197,8 +200,21 @@ it('says that the journey is out of date when the leg was changed or removed in 
   expect(onOutdated).toHaveBeenCalledTimes(2);
 });
 
-it('saves the last via points after the page is closed, but finds no line', async () => {
-  const { routes, saves, change, saved, asked } = setUp();
+it('says once that several routes were found, also after the page is closed', async () => {
+  const { routes, searches, found, notFound, onSettled } = setUp();
+  routes.setLegs([leg('a'), leg('b'), leg('c')]);
+  routes.close();
+  expect(searches.map(({ signal }) => signal.aborted)).toEqual([false, false, false]);
+  await found(1, 200);
+  await notFound(2, noRoute);
+  expect(onSettled).not.toHaveBeenCalled();
+  await found(0, 100);
+  expect(onSettled).toHaveBeenCalledTimes(1);
+  expect(routes.current().size).toBe(0);
+});
+
+it('saves the last via points after the page is closed, and finds the line for the list', async () => {
+  const { routes, saves, change, saved, found, notFound, asked, onSettled } = setUp();
   routes.setLegs([leg('a')]);
   change('a', viaAt(1));
   change('a', viaAt(2));
@@ -206,5 +222,10 @@ it('saves the last via points after the page is closed, but finds no line', asyn
   await saved(0);
   await saved(1);
   expect(saves.map(({ via }) => via)).toEqual([viaAt(1), viaAt(2)]);
-  expect(asked()).toEqual(['a']);
+  expect(asked()).toEqual(['a', 'a']);
+  // The browser ends the search for the route before, which was aborted.
+  await notFound(0, new Error('aborted'));
+  expect(onSettled).not.toHaveBeenCalled();
+  await found(1, 100);
+  expect(onSettled).toHaveBeenCalledTimes(1);
 });

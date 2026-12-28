@@ -745,3 +745,93 @@ describe('the options of the video', () => {
     expect((await send('PUT', `${legs}/${b}`, back)).body.video).toEqual(others);
   });
 });
+
+describe('the sketch of a route', () => {
+  const line: LngLat[] = [paris.position, marseille.position];
+  /** A path finder that answers when told to, with the distance given. */
+  function slowFinder() {
+    const answers: ((distance: number) => void)[] = [];
+    const find = () =>
+      new Promise<Path>((resolve) => answers.push((distance) => resolve({ line, distance, passes: [0, 1] })));
+    return { answers, load: async () => ({ ...finder, find }) };
+  }
+  const distanceOf = (journey: SavedJourney | undefined) => journey && firstLeg(journey).sketch?.distance;
+
+  test('is saved once the route was found, and changes nothing else', async () => {
+    const { app, send, create, journeys } = setUp();
+    const [journey, other] = [await create(), await create()];
+    await send('PUT', `/api/journeys/${journey.id}/video`, { look: 'night' });
+    await app.request(`${legAddress(journey)}/path`);
+    const sketch = { madeFor: expect.any(String), line, distance: 750_000 };
+    expect(journeys.list('added')).toEqual([other, { ...withLeg(journey, { sketch }), video: { look: 'night' } }]);
+  });
+
+  test('says when the line is indicative', async () => {
+    const { app, post, journeys } = setUp();
+    const journey = (await (await post({ ...valid, mode: 'bus' })).json()) as SavedJourney;
+    await app.request(`${legAddress(journey)}/path`);
+    expect(journeys.get(journey.id)).toMatchObject({ legs: [{ sketch: { isIndicative: true } }] });
+  });
+
+  test('is never taken from a request', async () => {
+    const { send, create } = setUp();
+    const sketch = { madeFor: 'x', line, distance: 1 };
+    const journey = await create();
+    expect(firstLeg((await send('POST', '/api/journeys', { ...valid, sketch })).body)).not.toHaveProperty('sketch');
+    expect(firstLeg((await send('PUT', legAddress(journey), { ...valid, sketch })).body)).not.toHaveProperty('sketch');
+  });
+
+  test('stays when the leg goes the same way, and is removed when it does not', async () => {
+    const { app, send, putVia, create } = setUp();
+    const journey = await create();
+    const find = () => app.request(`${legAddress(journey)}/path`);
+    await find();
+    const renamed = (await send('PUT', legAddress(journey), { ...valid, serviceName: 'TER 1' })).body;
+    expect(distanceOf(renamed)).toBe(750_000);
+    expect(distanceOf((await (await putVia(journey, { via: [point] })).json()) as SavedJourney)).toBeUndefined();
+    await find();
+    expect(distanceOf((await send('PUT', legAddress(journey), { ...valid, mode: 'bus' })).body)).toBeUndefined();
+  });
+
+  test('of a route that arrives after the leg was changed is not saved', async () => {
+    const { answers, load } = slowFinder();
+    const { app, putVia, create, journeys } = setUp(undefined, load);
+    const journey = await create();
+    const find = () => app.request(`${legAddress(journey)}/path`);
+    const saved = () => distanceOf(journeys.get(journey.id));
+
+    const before = find();
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    await putVia(journey, { via: [point] });
+    const after = find();
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+    // The newer route is found first. The older one must neither replace nor remove it.
+    answers[1]?.(2000);
+    await after;
+    expect(saved()).toBe(2000);
+    answers[0]?.(1000);
+    expect(((await (await before).json()) as Path).distance).toBe(1000);
+    expect(saved()).toBe(2000);
+
+    // The same for a leg that is gone.
+    const last = find();
+    await vi.waitFor(() => expect(answers).toHaveLength(3));
+    journeys.remove(journey.id);
+    answers[2]?.(3000);
+    expect((await last).status).toBe(200);
+    expect(journeys.list()).toEqual([]);
+  });
+
+  test('that cannot be saved does not hide the route', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { app, create, journeys } = setUp();
+    const journey = await create();
+    vi.spyOn(journeys, 'change').mockImplementation(() => {
+      throw new Error('database is locked');
+    });
+    const response = await app.request(`${legAddress(journey)}/path`);
+    expect(await response.json()).toEqual(path);
+    expect(log).toHaveBeenCalled();
+  });
+});
