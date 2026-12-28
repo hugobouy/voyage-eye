@@ -557,6 +557,7 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 
 .video-output {
   display: grid;
+  grid-auto-rows: max-content;
   // It scrolls by itself before the preview gets too small. The margin is for the lines around what has the focus.
   overflow: auto;
   box-sizing: border-box;
