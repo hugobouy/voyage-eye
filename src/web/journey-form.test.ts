@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Station } from '../core/api.ts';
-import type { Leg } from '../core/journey.ts';
+import { type Leg, MODES } from '../core/journey.ts';
 import {
   addStop,
   changeMode,
@@ -21,6 +21,7 @@ import {
   updateStation,
   validate,
 } from './journey-form.ts';
+import { MODE_TEXTS } from './mode-text.ts';
 
 function station(id: string, name = id): Station {
   return { id, name, country: 'FR', position: [2, 48], timeZone: 'Europe/Paris' };
@@ -45,6 +46,12 @@ function keyAt(form: JourneyForm, index: number): string {
   if (!entry) throw new Error(`No station at ${index}`);
   return entry.key;
 }
+
+it.each(MODES)('says what to write when the name of the %s is not known', (mode) => {
+  const { label, serviceHelp, serviceMissing } = MODE_TEXTS[mode];
+  expect(serviceHelp).toContain(`write ${label}.`);
+  expect(serviceMissing).toContain(`or just “${label}”.`);
+});
 
 const names = (form: JourneyForm) => form.stations.map((entry) => entry.text);
 
