@@ -55,6 +55,8 @@ it('credits every source, and does not claim that the train ran there', () => {
     from: 'Paris',
     to: 'Marseille',
     look: 'atlas',
+    length: 'normal',
+    hiddenTexts: [],
   });
   expect(text).toContain('Paris to Marseille, 17 December 2026, TGV INOUI 6607, SNCF');
   for (const source of ['OpenStreetMap contributors', 'OpenFreeMap', 'OpenMapTiles', 'CC BY 4.0', 'Trainline']) {

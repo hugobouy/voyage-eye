@@ -234,6 +234,54 @@ test('says so when a leg is added although "Cancel" was pressed', async ({ page 
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
+test('length, colour of the route and texts change the video, and come back', async ({ page }) => {
+  const checkPage = await openApp(page);
+  const journey = await createJourney(page, 'Bus 6');
+  await page.goto(`${app.url}#journey/${journey.id}/video`);
+  const choice = (name: string) => page.getByRole('radio', { name, exact: true });
+  const video = async () => (await readJourney(page, journey.id)).video;
+  await expect(page.getByText('0:08 of 0:08')).toBeVisible();
+
+  await test.step('the preview stays at its end when the length changes', async () => {
+    await page.getByText('Long, 12 seconds', { exact: true }).click();
+    await expect(page.getByText('0:12 of 0:12')).toBeVisible();
+    await page.getByText('Short, 6 seconds', { exact: true }).click();
+    await expect(page.getByText('0:06 of 0:06')).toBeVisible();
+  });
+
+  await test.step('the colour stays between light looks, and not from a light one to a dark one', async () => {
+    await expect(choice('Deep red, as in Atlas')).toBeChecked();
+    await page.getByText('Blue', { exact: true }).click();
+    await page.getByText('Paper', { exact: true }).click();
+    await expect(choice('Blue')).toBeChecked();
+    await expect.poll(video).toEqual({ length: 'short', look: 'paper', routeColour: 'blue' });
+    await page.getByText('Night', { exact: true }).click();
+    await expect(choice('Yellow, as in Night')).toBeChecked();
+    await expect.poll(video).toEqual({ length: 'short', look: 'night' });
+    await page.getByText('Mint', { exact: true }).click();
+  });
+
+  await test.step('all come back', async () => {
+    await page.getByText('Distance', { exact: true }).click();
+    await page.getByText('Date', { exact: true }).click();
+    await page.reload();
+    await expect(choice('Short, 6 seconds')).toBeChecked();
+    await expect(choice('Mint')).toBeChecked();
+    for (const [name, isShown] of [
+      ['Date', false],
+      ['Train, ferry or bus', true],
+      ['Distance', false],
+      ['“Made with Voyage Eye”', true],
+    ] as const) {
+      await expect(page.getByRole('checkbox', { name })).toBeChecked({ checked: isShown });
+    }
+    expect((await video())?.hiddenTexts).toEqual(['date', 'distance']);
+    await expect(page.getByText('Preview ready.')).toBeAttached();
+  });
+
+  checkPage();
+});
+
 test('names, look and sorting come back, also when the page is left at once', async ({ page }) => {
   const blocked = await replaceInternet(page);
   const journey = await createJourney(page, 'Bus 5');
@@ -242,7 +290,7 @@ test('names, look and sorting come back, also when the page is left at once', as
   await page.request.post(`${app.url}api/journeys`, { data: older });
   await page.goto(`${app.url}#journey/${journey.id}/video`);
   const from = page.getByRole('textbox', { name: 'From' });
-  const night = page.getByRole('radio', { name: 'Night' });
+  const night = page.getByRole('radio', { name: 'Night', exact: true });
   const names = page.getByRole('heading', { level: 3, name: /^Bus [45]$/ });
 
   await test.step('after loading the page again, right after a change', async () => {

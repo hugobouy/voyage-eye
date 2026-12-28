@@ -1,7 +1,7 @@
 import { createBaseMap } from './base-map.ts';
 import { finalView, viewAt } from './camera.ts';
 import { createMeasure, loadFonts } from './fonts.ts';
-import { LOOKS } from './looks.ts';
+import { lookOf } from './looks.ts';
 import { SCENE_HEIGHT, SCENE_WIDTH } from './mercator.ts';
 import { createPainter } from './painter.ts';
 import type { VideoProject } from './project.ts';
@@ -29,10 +29,13 @@ export async function createScene(canvas: HTMLCanvasElement, project: VideoProje
   if (!context) throw new Error('No 2D canvas');
 
   await loadFonts();
-  const trip = createTrip(project.legs.map(({ path }) => path));
+  const trip = createTrip(
+    project.legs.map(({ path }) => path),
+    project.length,
+  );
   // The names are chosen in the final view, so the map starts there.
   const lastView = finalView(trip);
-  const map = await createBaseMap(lastView, canvas.width, LOOKS[project.look]);
+  const map = await createBaseMap(lastView, canvas.width, lookOf(project));
 
   let paint: ReturnType<typeof createPainter>;
   try {

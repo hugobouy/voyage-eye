@@ -184,7 +184,7 @@ points, placed anywhere.
 
 ## Export
 
-1. Fix the project: legs with their paths, names, look, duration, size.
+1. Fix the project: legs with their paths, names, look, colour of the route, length, texts shown.
 2. For each frame, compute the scene from the frame number alone.
 3. Draw the map at 3840×2160 and wait until all its tiles are loaded, then draw the route and all texts over it. The map
    itself has no text: MapLibre's labels depend on earlier frames, and would run into the title.

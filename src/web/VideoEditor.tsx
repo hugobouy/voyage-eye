@@ -1,20 +1,16 @@
-import {
-  Button,
-  Column,
-  FormGroup,
-  InlineNotification,
-  RadioButton,
-  RadioButtonGroup,
-  Stack,
-  TextInput,
-} from '@carbon/react';
+import { Button, Column, FormGroup, InlineNotification, Stack, TextInput } from '@carbon/react';
 import { useMemo, useRef, useState } from 'react';
-import { LOOKS, lookFor } from '../scene/looks.ts';
+import type { VideoText } from '../core/video.ts';
+import { LOOKS, type LookId, lookFor, routeColourFor } from '../scene/looks.ts';
 import type { VideoLeg, VideoProject } from '../scene/project.ts';
 import type { FailureCode } from './api.ts';
 import { CreditsPanel } from './CreditsPanel.tsx';
 import { ExportPanel } from './ExportPanel.tsx';
+import { LengthChoice } from './LengthChoice.tsx';
+import { LookChoice } from './LookChoice.tsx';
+import { RouteColourChoice } from './RouteColourChoice.tsx';
 import { failureMessage, failureTitle } from './route-text.ts';
+import { TextsChoice } from './TextsChoice.tsx';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import { usePreview } from './use-preview.ts';
 import { useSettled } from './use-settled.ts';
@@ -26,6 +22,8 @@ import { changedName, nameError } from './video-text.ts';
 const FROM_ID = 'video-from';
 const TO_ID = 'video-to';
 const CHOICES_ID = 'video-choices';
+/** Always the same list: a new one would load the preview again. */
+const NOTHING_HIDDEN: VideoText[] = [];
 
 interface Props {
   legs: VideoLeg[];
@@ -40,14 +38,16 @@ export function VideoEditor({ legs, videoOptions }: Props) {
   const [from, setFrom] = useState(options.from?.name ?? start?.name ?? '');
   const [to, setTo] = useState(options.to?.name ?? end?.name ?? '');
   const look = lookFor(options.look);
+  const routeColour = routeColourFor(look, options.routeColour);
+  const { length = 'normal', hiddenTexts = NOTHING_HIDDEN } = options;
   const fromError = nameError(from);
   const toError = nameError(to);
   const isValid = !fromError && !toError;
 
   const [fromName, toName] = [from.trim(), to.trim()];
   const project = useMemo<VideoProject>(
-    () => ({ legs, from: fromName, to: toName, look }),
-    [legs, fromName, toName, look],
+    () => ({ legs, from: fromName, to: toName, look, routeColour, length, hiddenTexts }),
+    [legs, fromName, toName, look, routeColour, length, hiddenTexts],
   );
   const previewProject = useSettled(project, isValid);
 
@@ -65,6 +65,12 @@ export function VideoEditor({ legs, videoOptions }: Props) {
   function changeTo(text: string) {
     setTo(text);
     change({ to: changedName(text, end, options.to) });
+  }
+
+  function changeLook(next: LookId) {
+    // The other colours are made for light looks or for dark ones.
+    const isSameTone = LOOKS[next].tone === LOOKS[look].tone;
+    change({ look: next, routeColour: isSameTone ? routeColour : undefined });
   }
 
   function saveAgain() {
@@ -120,18 +126,24 @@ export function VideoEditor({ legs, videoOptions }: Props) {
               />
             </Stack>
           </FormGroup>
-          <RadioButtonGroup
-            legendText="Look"
-            name="video-look"
-            orientation="vertical"
-            valueSelected={look}
-            onChange={(value) => change({ look: String(value) })}
-            disabled={isExporting}
-          >
-            {Object.entries(LOOKS).map(([id, { label }]) => (
-              <RadioButton key={id} id={`video-look-${id}`} value={id} labelText={label} />
-            ))}
-          </RadioButtonGroup>
+          <LookChoice look={look} onChange={changeLook} isDisabled={isExporting} />
+          <RouteColourChoice
+            look={look}
+            colour={routeColour}
+            onChange={(next) => change({ routeColour: next })}
+            isDisabled={isExporting}
+          />
+          <LengthChoice
+            length={length}
+            legCount={legs.length}
+            onChange={(next) => change({ length: next })}
+            isDisabled={isExporting}
+          />
+          <TextsChoice
+            hidden={hiddenTexts}
+            onChange={(next) => change({ hiddenTexts: next })}
+            isDisabled={isExporting}
+          />
           <ExportPanel state={state} onExport={exportVideo} onCancel={cancel} />
           <CreditsPanel project={project} />
         </Stack>

@@ -10,10 +10,10 @@ export function usePreview(canvas: RefObject<HTMLCanvasElement | null>, project:
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   const lastFrame = frameCountOf(project) - 1;
-  // The end shows the whole route.
-  const [wantedFrame, setFrame] = useState(lastFrame);
-  // A project with fewer legs is shorter.
-  const frame = Math.min(wantedFrame, lastFrame);
+  // From 0 to 1, so that another length still shows the same moment. The end shows the whole route.
+  const [position, setPosition] = useState(1);
+  const frame = Math.round(position * lastFrame);
+  const setFrame = (next: number) => setPosition(next / lastFrame);
   const [isPlaying, setIsPlaying] = useState(false);
   const drawFrame = useRef<(frame: number) => void>(undefined);
   const presentFrame = useEffectEvent(() => frame);
@@ -64,7 +64,7 @@ export function usePreview(canvas: RefObject<HTMLCanvasElement | null>, project:
     let request = requestAnimationFrame(function tick() {
       const elapsed = Math.max(0, performance.now() - start) / 1000;
       const next = Math.min(lastFrame, firstFrame + Math.floor(elapsed * FPS));
-      setFrame(next);
+      setPosition(next / lastFrame);
       if (next === lastFrame) setIsPlaying(false);
       else request = requestAnimationFrame(tick);
     });

@@ -1,6 +1,9 @@
 import { ease } from './easing.ts';
 import { FPS } from './project.ts';
 
+// Only the ride takes more or less time when the user chooses another length. All times below are what the eye needs to
+// read a text or to follow a change, so they are the same in a short video and in a long one.
+
 /** Seconds from the start of the video, and before its end. */
 const MOVEMENT = { start: 0.7, beforeEnd: 1.7 };
 /** Seconds. */

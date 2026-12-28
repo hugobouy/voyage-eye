@@ -2,6 +2,7 @@ import type { Leg } from '../core/journey.ts';
 import type { Path } from '../core/path.ts';
 
 export const CREDIT = 'OpenFreeMap © OpenMapTiles  Data from OpenStreetMap';
+export const MADE_WITH = 'Made with Voyage Eye, free on GitHub';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',

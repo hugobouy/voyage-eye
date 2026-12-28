@@ -1,4 +1,5 @@
-import { type Column, DISTANCE, layoutColumn, MARGIN } from './column.ts';
+import type { VideoText } from '../core/video.ts';
+import { type Column, DISTANCE, layoutColumn, MARGIN, type PlacedLine } from './column.ts';
 import { type Dashes, dashesAt } from './dashes.ts';
 import { fontOf } from './fonts.ts';
 import { ICON_GRID, ICONS } from './icons.ts';
@@ -13,13 +14,13 @@ import {
   type Town,
   VEHICLE_RADIUS,
 } from './labels.ts';
-import { LOOKS, type Look } from './looks.ts';
+import { type Look, lookOf } from './looks.ts';
 import { type Point, SCENE_WIDTH, scaleAt, toScreen, type View } from './mercator.ts';
 import type { VideoProject } from './project.ts';
 import { lengthOf, travelled } from './route.ts';
 import { stopsOf } from './stops.ts';
 import type { Measure, TextStyle } from './text-wrap.ts';
-import { CREDIT, counterText, dateText, trainTexts } from './texts.ts';
+import { CREDIT, counterText, dateText, MADE_WITH, trainTexts } from './texts.ts';
 import { shownLeg, stopOpacity, textOpacities } from './timeline.ts';
 import { momentAt, type Trip } from './trip.ts';
 
@@ -31,20 +32,26 @@ const HALO_WIDTH = 9;
 const CREDIT_STYLE: TextStyle = { size: 24, weight: 400 };
 /** Above the controls of the YouTube player. */
 const CREDIT_Y = 976;
+/** Just above the credit. */
+const MADE_WITH_Y = CREDIT_Y - 34;
 
 type Context = CanvasRenderingContext2D;
 
 /** Everything over the map: route, icon, names and texts. Returns what draws them on one frame. */
 export function createPainter(project: VideoProject, trip: Trip, finalView: View, towns: Town[], measure: Measure) {
-  const { from, to, legs } = project;
+  const { from, to, legs, hiddenTexts } = project;
   const { routes, spans } = trip;
-  const look = LOOKS[project.look];
+  const look = lookOf(project);
+  const isShown = (text: VideoText) => !hiddenTexts.includes(text);
   const column = layoutColumn(
     {
       from,
       to,
-      legs: legs.map(({ leg }) => ({ date: dateText(leg.serviceDate), train: trainTexts(leg) })),
-      distance: counterText(trip, trip.distance),
+      legs: legs.map(({ leg }) => ({
+        ...(isShown('date') && { date: dateText(leg.serviceDate) }),
+        train: isShown('train') ? trainTexts(leg) : [],
+      })),
+      ...(isShown('distance') && { distance: counterText(trip, trip.distance) }),
     },
     measure,
   );
@@ -56,10 +63,15 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
     return next ? [points, [points.at(-1) as Point, next]] : [points];
   });
   const changes = stops.filter(({ isChange }) => isChange).map(({ position }) => position);
+  // From the bottom up.
+  const smallLines = [
+    { text: CREDIT, y: CREDIT_Y },
+    ...(isShown('made-with') ? [{ text: MADE_WITH, y: MADE_WITH_Y }] : []),
+  ];
   const credit = {
     left: MARGIN,
-    top: CREDIT_Y - CREDIT_STYLE.size,
-    right: MARGIN + measure(CREDIT, CREDIT_STYLE),
+    top: (smallLines.at(-1) as PlacedLine).y - CREDIT_STYLE.size,
+    right: MARGIN + Math.max(...smallLines.map(({ text }) => measure(text, CREDIT_STYLE))),
     bottom: CREDIT_Y + CREDIT_STYLE.size / 4,
   };
   const surroundings = { finalView, lines, changes, columnRight: column.right, credit, measure };
@@ -122,6 +134,8 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
     context.globalAlpha = 1;
     paintVehicle(context, onScreen(now.position), icons, shown, look);
     paintColumn(context, column, shown, counterText(trip, now.metres), textOpacities(frame), look);
+    // Always there, from the first frame.
+    for (const { text, y } of smallLines) paintText(context, text, MARGIN, y, CREDIT_STYLE, look.softText);
   };
 }
 
@@ -223,10 +237,11 @@ function paintColumn(
       paintText(context, text, MARGIN, y, details.style, look.softText);
     }
   });
-  context.globalAlpha = opacities.distance;
-  paintText(context, distance, MARGIN, distanceY, DISTANCE, look.route);
+  if (distanceY !== undefined) {
+    context.globalAlpha = opacities.distance;
+    paintText(context, distance, MARGIN, distanceY, DISTANCE, look.route);
+  }
   context.globalAlpha = 1;
-  paintText(context, CREDIT, MARGIN, CREDIT_Y, CREDIT_STYLE, look.softText);
 }
 
 function paintText(

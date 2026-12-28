@@ -19,7 +19,11 @@ const ride = (...calls: Call[]): VideoLeg => {
 };
 const stops = (...legs: VideoLeg[]) => {
   const trip = createTrip(legs.map(({ path }) => path));
-  return stopsOf({ legs, from: 'From', to: 'To', look: 'atlas' }, trip, finalView(trip));
+  return stopsOf(
+    { legs, from: 'From', to: 'To', look: 'atlas', length: 'normal', hiddenTexts: [] },
+    trip,
+    finalView(trip),
+  );
 };
 const summary = (list: ReturnType<typeof stops>) =>
   list.map(({ name, isEnd, isChange }) => `${name}${isEnd ? ' (end)' : isChange ? ' (change)' : ''}`);
@@ -68,7 +72,11 @@ describe('stopsOf', () => {
     const back: Call = ['Lille', [3.071, 50.631]];
     const legs = [ride(lille, marseille), ride(marseille, back)];
     const trip = createTrip(legs.map(({ path }) => path));
-    const list = stopsOf({ legs, from: 'Lille', to: 'Lille', look: 'atlas' }, trip, finalView(trip));
+    const list = stopsOf(
+      { legs, from: 'Lille', to: 'Lille', look: 'atlas', length: 'normal', hiddenTexts: [] },
+      trip,
+      finalView(trip),
+    );
     expect(list.at(-1)?.position).toEqual(list[0]?.position);
   });
 
