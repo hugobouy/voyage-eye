@@ -91,7 +91,7 @@ interface PathFinder {
 }
 ```
 
-A saved leg also has an `id` and its via points (`SavedLeg` in `core/api.ts`).
+A saved leg also has an `id`, its via points, and a sketch of its route once it was found (`SavedLeg` in `core/api.ts`).
 
 Known traps: services running past midnight, London–Paris time zones, trains that split or
 join, one train under several numbers, and one station under different ids in each feed.
@@ -202,7 +202,12 @@ added last. Each change is read and written in one transaction. The file says wh
 | Version | Content |
 |---|---|
 | 1 | Journeys without legs |
-| 2 | Journeys with legs. Since phase 4 they can also have options for the video. A version from before opens the file, but loses the options of a journey when it changes its legs |
+| 2 | Journeys with legs. Since phase 4 they can also have options for the video, and legs a sketch. A version from before opens the file, but loses the options of a journey when it changes its legs |
+
+**Sketches.** The list of journeys needs a line and a distance, but calculating a route loads the rail network. So the server saves a sketch of
+each route it finds (`src/server/sketch.ts`): 60 points at most, and the distance. A sketch says which stations and via points it was made for. One that
+no longer matches its leg is not saved, and is left out when the journey is read or changed, also when the route arrived late or an older version
+of the app moved a via point.
 
 The server opens the file only once it has its port. If the port is used, by another copy of the app for example, it stops
 with a message and changes nothing.

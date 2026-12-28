@@ -18,9 +18,13 @@ export function App() {
   const lastOpenId = useRef(openId);
 
   useEffect(() => {
-    if (!openId && lastOpenId.current) focusJourney(lastOpenId.current);
+    if (!openId && lastOpenId.current) {
+      focusJourney(lastOpenId.current);
+      // Its route may have been found meanwhile, which gives its distance.
+      reload();
+    }
     lastOpenId.current = openId;
-  }, [openId]);
+  }, [openId, reload]);
 
   return (
     <main className="page">

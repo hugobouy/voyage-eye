@@ -17,12 +17,16 @@ export function addLeg(legs: SavedLeg[], leg: Leg): SavedLeg[] {
   return [...legs, newLeg(leg)];
 }
 
-/** The leg keeps its id, and its via points if it still goes through the same stations. */
+/**
+ * The leg keeps its id, and its via points if it still goes through the same stations. Its sketch too: the store removes
+ * the one of another route.
+ */
 export function replaceLeg(legs: SavedLeg[], legId: string, leg: Leg): SavedLeg[] | undefined {
   return changeLeg(legs, legId, (old) => ({
     ...leg,
     id: legId,
     via: isSameCourse(courseOf(old), courseOf(leg)) ? old.via : [],
+    ...(old.sketch && { sketch: old.sketch }),
   }));
 }
 

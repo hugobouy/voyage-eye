@@ -51,7 +51,7 @@ test('enter a journey, see its route, start the export', async ({ page }) => {
     await page.getByRole('button', { name: 'Show route of TER 1234' }).click();
     await expect(page.getByRole('heading', { name: 'Route of TER 1234' })).toBeVisible();
     // The Belgian Lens has no railway near it in the fixture, so this also proves that the French one was saved.
-    await expect(page.getByText('29 km by rail', { exact: true })).toBeVisible();
+    await expect(shownDistance(page, '29 km by rail')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Map of the route' })).toBeVisible();
   });
 
@@ -92,7 +92,7 @@ test('enter a ferry, see its indicative route', async ({ page }) => {
   await form.getByRole('button', { name: 'Save journey' }).click();
 
   await page.getByRole('button', { name: 'Show route of Ulysses' }).click();
-  await expect(page.getByText(/^About 1\d\d km$/)).toBeVisible();
+  await expect(shownDistance(page, /^About 1\d\d km$/)).toBeVisible();
   await expect(page.getByText('Indicative line, not the real route')).toBeVisible();
   checkPage();
 });
@@ -124,9 +124,9 @@ test('enter a train and its replacement bus, export them as one video', async ({
   const createVideo = page.getByRole('button', { name: 'Create video' });
   await test.step('see the route of each', async () => {
     await expect(page.getByRole('heading', { name: 'Route from Lille Flandres to Arras' })).toBeVisible();
-    await expect(page.getByText('About 16 km', { exact: true })).toBeVisible();
+    await expect(shownDistance(page, 'About 16 km')).toBeVisible();
     await page.getByRole('button', { name: 'Show on the map leg 1 (TER 5678)' }).click();
-    await expect(page.getByText('29 km by rail', { exact: true })).toBeVisible();
+    await expect(shownDistance(page, '29 km by rail')).toBeVisible();
     await expect(createVideo).toBeEnabled();
   });
 
@@ -209,6 +209,33 @@ test('via points stay with the leg they were placed on', async ({ page }) => {
       ['Bus 3', 0],
     ]);
   });
+  expect(blocked, 'requests to the internet').toEqual([]);
+});
+
+test('the list gives the distance once the route was found, and the new one after a via point', async ({ page }) => {
+  const blocked = await replaceInternet(page);
+  const journey = await createJourney(page, 'Bus 6', 'Bus 7');
+  await page.goto(app.url);
+  const item = page.getByRole('listitem').filter({ has: page.locator(`[id="route-${journey.id}"]`) });
+  await expect(item.getByText('Open it to find its route')).toBeVisible();
+  const paths: string[] = [];
+  page.on('request', (request) => request.url().endsWith('/path') && paths.push(request.url()));
+
+  await item.getByRole('button', { name: /^Show route/ }).click();
+  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  // Twice the 29 km from Lille to Lens.
+  await expect(item.getByText('About 58 km', { exact: true })).toBeVisible();
+  await expect(item.getByRole('button', { name: /^Show route/ })).toBeFocused();
+  expect(paths).toHaveLength(2);
+
+  await item.getByRole('button', { name: /^Show route/ }).click();
+  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await page.getByRole('region', { name: 'Map of the route' }).click({ position: { x: 100, y: 100 } });
+  await expect(page.getByRole('button', { name: 'Create video' })).toBeEnabled();
+  await expect.poll(async () => (await readJourney(page, journey.id)).legs[0]?.sketch?.line.length).toBeGreaterThan(2);
+  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  await expect(item.getByText(/^About (?!58 )\d+ km$/)).toBeVisible();
   expect(blocked, 'requests to the internet').toEqual([]);
 });
 
@@ -335,6 +362,10 @@ async function openApp(page: Page) {
     expect(problems, 'errors in the page').toEqual([]);
   };
 }
+
+/** Of the route on the page. The list of journeys, hidden behind it, has distances too. */
+const shownDistance = (page: Page, text: string | RegExp): Locator =>
+  page.getByText(text, { exact: true }).filter({ visible: true });
 
 async function openForm(page: Page): Promise<Locator> {
   await page.getByRole('tab', { name: 'Enter by hand' }).click();

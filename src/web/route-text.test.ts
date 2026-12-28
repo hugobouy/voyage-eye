@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { LegSketch, SavedJourney } from '../core/api.ts';
 import type { Call } from '../core/journey.ts';
 import type { PathFailure } from '../core/path.ts';
 import {
   describeDistance,
   describeMissingRoute,
+  describeTotalDistance,
   describeViaPoint,
   failureMessage,
   failureTitle,
@@ -25,6 +27,27 @@ it('does not present the length of an indicative line as exact', () => {
   const path = { line: [], distance: 105_200, passes: [] };
   expect(describeDistance(path)).toBe('105 km by rail');
   expect(describeDistance({ ...path, isIndicative: true })).toBe('About 105 km');
+});
+
+it('gives the distance of a journey only when it is known for each leg', () => {
+  const journey = (...sketches: (Partial<LegSketch> | undefined)[]): SavedJourney => ({
+    id: 'a',
+    legs: sketches.map((sketch, i) => ({
+      id: String(i),
+      mode: 'rail',
+      serviceName: 'TER 1',
+      serviceDate: '2026-05-01',
+      calls,
+      provenance: { kind: 'manual', sourceId: 'manual' },
+      via: [],
+      ...(sketch && { sketch: { madeFor: '', line: [], distance: 100_400, ...sketch } }),
+    })),
+  });
+  expect(describeTotalDistance(journey({}))).toBe('100 km by rail');
+  expect(describeTotalDistance(journey({}, {}))).toBe('201 km by rail');
+  expect(describeTotalDistance(journey({}, { isIndicative: true }))).toBe('About 201 km');
+  expect(describeTotalDistance(journey(undefined))).toBe('Open it to find its route');
+  expect(describeTotalDistance(journey({}, undefined))).toBe('Open it to find its route');
 });
 
 it('says between which stops a via point is', () => {

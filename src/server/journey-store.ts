@@ -7,6 +7,7 @@ import type { Journey, Leg } from '../core/journey.ts';
 import type { ViaPoint } from '../core/path.ts';
 import { type VideoOptions, withoutOldNames } from '../core/video.ts';
 import { newLeg } from './legs.ts';
+import { withoutOldSketch } from './sketch.ts';
 
 export interface JourneyStore {
   /** Gives an id to the journey and to each of its legs. */
@@ -17,7 +18,8 @@ export interface JourneyStore {
   /**
    * Replaces the legs by what `change` makes of them, without anything else being saved in between. Undefined when there
    * is no such journey. Nothing is saved when `change` gives undefined or throws. The options of the video stay, except
-   * the name of an end of the journey that is now at another station.
+   * the name of an end of the journey that is now at another station. So does the sketch of each leg, except when it now
+   * goes another way.
    */
   change(id: string, change: (legs: SavedLeg[]) => SavedLeg[] | undefined): SavedJourney | undefined;
   /** Replaces all options of the video, without a name written for another station than the journey has now. */
@@ -49,10 +51,11 @@ export function openJourneyStore(file: string): JourneyStore {
   const selectOne = db.prepare('SELECT id, journey FROM journeys WHERE id = ?');
   const update = db.prepare('UPDATE journeys SET service_date = ?, journey = ? WHERE id = ?');
   const deleteOne = db.prepare('DELETE FROM journeys WHERE id = ?');
-  const read = (row: Record<string, unknown>): SavedJourney => ({
-    id: String(row.id),
-    ...(JSON.parse(String(row.journey)) as Omit<SavedJourney, 'id'>),
-  });
+  const read = (row: Record<string, unknown>): SavedJourney => {
+    const { legs, ...others } = JSON.parse(String(row.journey)) as Omit<SavedJourney, 'id'>;
+    // Checked here too: an older version of the app does not know sketches, and keeps one when it changes via points.
+    return { id: String(row.id), ...others, legs: legs.map(withoutOldSketch) };
+  };
   const get = (id: string) => {
     const row = selectOne.get(id);
     return row && read(row);
@@ -70,7 +73,8 @@ export function openJourneyStore(file: string): JourneyStore {
       const changes = journey && changeContent(journey);
       if (!changes) return undefined;
       const { id: _, video, ...content } = { ...journey, ...changes };
-      const saved = { ...content, ...(video && { video: withoutOldNames(video, content.legs) }) };
+      const legs = content.legs.map(withoutOldSketch);
+      const saved = { ...content, legs, ...(video && { video: withoutOldNames(video, legs) }) };
       update.run(dateOf(saved.legs), JSON.stringify(saved), id);
       return { id, ...saved };
     });

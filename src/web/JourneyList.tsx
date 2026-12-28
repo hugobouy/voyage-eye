@@ -25,6 +25,7 @@ import {
   journeyName,
 } from './journey-text.ts';
 import { MODE_TEXTS } from './mode-text.ts';
+import { describeTotalDistance } from './route-text.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 import type { JourneysState } from './use-journeys.ts';
 import { openJourney } from './use-open-journey.ts';
@@ -154,6 +155,7 @@ function JourneySummary({ journey }: { journey: SavedJourney }) {
   return (
     <>
       {first && others.length === 0 ? <OneLeg leg={first} /> : <SeveralLegs journey={journey} />}
+      <p className="journey-line">{describeTotalDistance(journey)}</p>
       <Button
         id={routeButtonId(journey.id)}
         className="show-route"

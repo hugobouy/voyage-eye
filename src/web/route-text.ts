@@ -1,3 +1,4 @@
+import type { SavedJourney } from '../core/api.ts';
 import type { Call } from '../core/journey.ts';
 import type { Path, PathFailure, PathPointRef, ViaPoint } from '../core/path.ts';
 import type { FailureCode } from './api.ts';
@@ -26,8 +27,18 @@ export function formatDistance(metres: number): string {
 }
 
 /** The length of an indicative line says little about the real one. */
-export function describeDistance({ distance, isIndicative }: Path): string {
+export function describeDistance({ distance, isIndicative }: Pick<Path, 'distance' | 'isIndicative'>): string {
   return isIndicative ? `About ${formatDistance(distance)}` : `${formatDistance(distance)} by rail`;
+}
+
+/** Of the whole journey, from what is saved. A part of the distance must not pass for all of it. */
+export function describeTotalDistance({ legs }: SavedJourney): string {
+  const sketches = legs.flatMap(({ sketch }) => sketch ?? []);
+  if (sketches.length < legs.length) return 'Open it to find its route';
+  return describeDistance({
+    distance: sketches.reduce((sum, { distance }) => sum + distance, 0),
+    isIndicative: sketches.some(({ isIndicative }) => isIndicative),
+  });
 }
 
 /** "A, B and C" */
