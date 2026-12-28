@@ -23,12 +23,13 @@ interface Props {
 
 /**
  * A panel over the right side of the page. Carbon has none that is stable. This is the browser's own dialog: while it is
- * open nothing behind it can be reached, Escape closes it, and the focus then goes back to where it was.
+ * open nothing behind it can be reached, Escape or a click beside it closes it, and the focus then goes back to where it was.
  */
 export function SidePanel({ title, isOpen, closeLock, focusOn, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
+  const startedOutside = useRef(false);
 
   // Before the effects that move the focus: nothing on the page can receive it as long as the panel is open.
   useLayoutEffect(() => {
@@ -52,7 +53,20 @@ export function SidePanel({ title, isOpen, closeLock, focusOn, onClose, children
     if (closeLock?.current && event.target instanceof Element && event.target.closest('a')) event.preventDefault();
   }
 
+  /** What is around the panel belongs to the dialog too, and so does its own padding. */
+  function isOutside({ target, clientX, clientY }: MouseEvent): boolean {
+    if (!dialog.current || target !== dialog.current) return false;
+    const { left, right, top, bottom } = dialog.current.getBoundingClientRect();
+    return clientX < left || clientX >= right || clientY < top || clientY >= bottom;
+  }
+
+  /** Not when some text was selected from the inside to the outside, which ends with a click there too. */
+  function closeOutside(event: MouseEvent) {
+    if (startedOutside.current && isOutside(event) && !closeLock?.current) onClose();
+  }
+
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same, and the browser handles it
     <dialog
       ref={dialog}
       className="side-panel"
@@ -61,6 +75,10 @@ export function SidePanel({ title, isOpen, closeLock, focusOn, onClose, children
       onCancel={(event) => closeLock?.current && event.preventDefault()}
       // Also comes after the page itself closed the panel.
       onClose={() => isOpen && onClose()}
+      onPointerDown={(event) => {
+        startedOutside.current = isOutside(event);
+      }}
+      onClick={closeOutside}
       onClickCapture={handleClick}
       onKeyDownCapture={handleEscape}
     >

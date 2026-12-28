@@ -190,7 +190,7 @@ $light-ink: map.get($light, ink);
 :root {
   // Title of a page.
   @include text("heading-04", 34, 1.1, 600);
-  // Title of a journey, of a panel or of a dialog.
+  // Title of a journey or of a dialog.
   @include text("heading-03", 26, 1.2, 600);
   // Name of a journey in the list.
   @include text("heading-02", 18, 1.35, 600);
@@ -280,6 +280,11 @@ $light-ink: map.get($light, ink);
 .cds--text-input,
 .cds--text-area {
   padding-inline: $spacing-04;
+}
+
+// Room for the icon of an error, which would hide the end of the text or the button of a date.
+.cds--text-input--invalid {
+  padding-inline-end: $spacing-08;
 }
 
 .cds--select-input {
