@@ -132,7 +132,7 @@ That of the look, or one of four others. The distance and the moving dot have it
 
 - Date, train, distance and "Made with Voyage Eye" can each be hidden. The texts below move up. The title and the credit of the map
   always stay.
-- What is hidden is not in the credits to paste either: someone may hide the date because it is private. The sources stay, with the day each
+- What is hidden is not in the credits to paste or in the name of the file either: someone may hide the date because it is private. The sources stay, with the day each
   timetable was saved, which can be close to the date of travel.
 - "Made with Voyage Eye, free on GitHub" is a line of text just above the credit of the map, of the same size, and without the logo.
   Like the credit, it is too small to read on a phone held upright.

@@ -51,12 +51,17 @@ export function sizeText(size: VideoSize): string {
 export const exportChoiceText = ({ size, fps }: ExportChoice): string =>
   `${sizeText(size)} at ${fps} frames per second`;
 
-/** "2026-12-17-eurostar-paris-london-atlas.mp4", or ".png" for a still image. With several legs, without the operator. */
+/**
+ * "2026-12-17-eurostar-paris-london-atlas.mp4", or ".png" for a still image. With several legs, without the operator. Without
+ * what the user hid in the video either: some sites propose the name of the file as title.
+ */
 export function exportFileName(project: VideoProject, extension: 'mp4' | 'png'): string {
-  const { legs, from, to, look } = project;
+  const { legs, from, to, look, hiddenTexts } = project;
   const first = legs.at(0)?.leg;
-  const train = legs.length === 1 ? (first?.operator ?? first?.serviceName) : undefined;
-  const parts = [first?.serviceDate, train, from, to, look].map((part) => toFileNamePart(part ?? ''));
+  const date = hiddenTexts.includes('date') ? undefined : first?.serviceDate;
+  const hasTrain = legs.length === 1 && !hiddenTexts.includes('train');
+  const train = hasTrain ? (first?.operator ?? first?.serviceName) : undefined;
+  const parts = [date, train, from, to, look].map((part) => toFileNamePart(part ?? ''));
   return `${parts.filter(Boolean).join('-')}.${extension}`;
 }
 

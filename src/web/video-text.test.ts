@@ -61,6 +61,12 @@ describe('file name', () => {
     );
   });
 
+  it('leaves out what is hidden in the video', () => {
+    const project = { legs, from: 'Paris', to: 'London', ...choices };
+    expect(exportFileName({ ...project, hiddenTexts: ['date'] }, 'mp4')).toBe('eurostar-paris-london-night.mp4');
+    expect(exportFileName({ ...project, hiddenTexts: ['train'] }, 'mp4')).toBe('2026-12-17-paris-london-night.mp4');
+  });
+
   it('leaves out a name without any safe character', () => {
     expect(exportFileName({ legs, from: 'Москва', to: 'Paris', ...choices }, 'mp4')).toBe(
       '2026-12-17-eurostar-paris-night.mp4',
