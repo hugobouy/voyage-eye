@@ -2,8 +2,8 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is being built on the branch `phase-4`, from its [plan](phase-4.md). Tasks 1 to 7 are merged there. Task 10 (what is
-covered) is in review, and tasks 8 and 9 are being built. Task 11, the final check, comes last. The public release is phase 5.
+**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is being built on the branch `phase-4`, from its [plan](phase-4.md). Tasks 1 to 7 and 10 are merged
+there. Tasks 8 and 9 are built but not merged, and task 11 is the final check: see "Next". The public release is phase 5.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
 corrected, and one video in one of five looks.
@@ -33,7 +33,15 @@ corrected, and one video in one of five looks.
    [roadmap](roadmap.md).
 2. Decide on a backup of all of `data` (see "No backup" below). The saved journeys alone were copied on 28 December to
    `~/Documents/voyage-eye-before-phase-4.sqlite`, before phase 4 changes how they are saved.
-3. Finish phase 4 from its [plan](phase-4.md): each task is a pull request into the branch `phase-4`, on GitHub. The owner merges the last one into `main`.
+3. Finish phase 4 from its [plan](phase-4.md), by pull requests into the branch `phase-4`:
+   - **Task 8** is [pull request 42](https://github.com/hugobouy/voyage-eye/pull/42). Its independent review was stopped before any result: do it again, then merge.
+   - **Task 9** is on the branch `feat/map-looks`, reviewed, without a pull request. Rebase it on task 8 (conflicts in `RouteEditor`, `RouteMap`,
+     `RouteView`, `route-map.ts`), put `MapLook` on the map with the video options of `JourneyTabs`, and use `withLook` in `VideoEditor`. Findings to fix:
+     the button covers "Loading the map…"; its grid needs `repeat(auto-fit, minmax(5.5rem, 1fr))`; `scripts/map-looks.mjs` needs its own
+     `cacheDir`; `design.md` on built-up areas (closer to the land, not paler) and rivers (contrast not covered); a browser test that changes the look.
+   - **Task 11** has not started, except `npm run check:routes`: all 13 routes passed on 28 December. Export one short and one long video too.
+   - **The owner decides:** a thin outline for the distance over cities; how to test Safari (its remote automation is off).
+   The owner merges the last pull request into `main`.
 4. Ask the owner in which browser the video page is very tall. Suspect: the map kept
    out of sight (`src/scene/base-map.ts`), though Chrome and the engine of Safari ignore it. Firefox was not tested.
 5. Before the public release: written confirmation for the Italian data.
