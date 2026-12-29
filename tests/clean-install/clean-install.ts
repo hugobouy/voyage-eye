@@ -21,7 +21,11 @@ test('find a train, export its video, add a ferry, start again', async ({ page, 
     problems.push(message.text());
     console.log(`Error in the page: ${message.text()}`);
   });
-  page.on('requestfailed', (request) => console.log(`Not loaded: ${request.url()}, ${request.failure()?.errorText}`));
+  page.on('requestfailed', (request) => {
+    const reason = request.failure()?.errorText;
+    // The page gives up the pictures of a map that it no longer shows.
+    if (reason !== 'net::ERR_ABORTED') console.log(`Not loaded: ${request.url()}, ${reason}`);
+  });
 
   const app = await startApp(join(RESULTS, `start-${Date.now()}.log`));
   try {
