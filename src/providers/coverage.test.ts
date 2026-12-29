@@ -6,7 +6,7 @@ const timetables = [...createGtfsSources([]), ...createNetexSources([])];
 const inside = (country: string) =>
   timetables.filter(({ domesticIn }) => domesticIn.includes(country)).map(({ name }) => name);
 
-// As found in the copies: docs/data-sources.md.
+// As found in the copies: docs/in-depth/data-sources.md.
 test('knows the foreign companies with trains inside a country', () => {
   expect(inside('FR')).toEqual(['SNCF', 'Trenitalia France', 'Trenitalia']);
   expect(inside('ES')).toEqual(['Renfe', 'Renfe international']);

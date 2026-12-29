@@ -1,6 +1,6 @@
 import type { Timetable } from '../../core/timetable.ts';
 
-// The timetables we read, and what is particular to each. Licences: see docs/data-sources.md.
+// The timetables we read, and what is particular to each. Licences: see docs/in-depth/data-sources.md.
 
 export interface Trip {
   id: string;
@@ -23,7 +23,7 @@ export interface Feed {
   shortCredit?: string;
   /** For the copies of the Transitous archive, when it did not take them from the same place as we do. */
   archiveCredits?: Timetable['credits'];
-  /** See `TimetableSource`. Checked in copies of February to December 2026, see docs/data-sources.md. */
+  /** See `TimetableSource`. Checked in copies of February to December 2026, see docs/in-depth/data-sources.md. */
   domesticIn: string[];
   internationalIn: string[];
   /** How to call the train. Undefined when it is not a train. */

@@ -19,7 +19,7 @@ import { type Page, withPage } from './page.ts';
 import { createStationDirectory } from './station-directory.ts';
 import { createTrainSearch } from './train-search.ts';
 
-// Described in docs/architecture.md, with the ports.
+// Described in docs/in-depth/architecture.md, with the ports.
 const data = resolve(process.env.VOYAGE_EYE_DATA || fileURLToPath(new URL('../../data', import.meta.url)));
 
 interface Options {
@@ -52,7 +52,9 @@ export function startServer({ port, onReady, loadPage }: Options): void {
     if (error.code === 'EADDRINUSE') {
       console.error(`Port ${port} is used. Another copy of Voyage Eye is probably running: stop it first.`);
     } else if (error.code === 'EACCES') {
-      console.error(`This computer does not allow port ${port}. docs/architecture.md says how to choose another one.`);
+      console.error(
+        `This computer does not allow port ${port}. docs/in-depth/architecture.md says how to choose another one.`,
+      );
     } else throw error;
     process.exit(1);
   });

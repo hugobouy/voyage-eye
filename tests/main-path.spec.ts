@@ -6,7 +6,7 @@ import { startApp } from './app.ts';
 import { replaceInternet } from './internet.ts';
 
 // The main path, from an empty app to the start of an export. Things are found by their role and visible name, so that
-// a change of layout does not break the test. What it does not cover is listed in CONTRIBUTING.md.
+// a change of layout does not break the test. What it does not cover is listed in docs/in-depth/testing.md.
 
 const LAND = { atlas: LOOKS.atlas.land, night: LOOKS.night.land, paper: LOOKS.paper.land };
 
@@ -1097,7 +1097,7 @@ test('works in a browser that keeps nothing, and says so', async ({ page }) => {
   checkPage();
 });
 
-/** The dark background of docs/brand.md. */
+/** The dark background of docs/in-depth/brand.md. */
 const DARK = 'rgb(23, 21, 26)';
 
 const backgroundOf = (page: Page): Promise<string> =>

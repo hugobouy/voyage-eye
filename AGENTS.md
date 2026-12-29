@@ -8,17 +8,18 @@ other transport modes later.
 
 | Working on | Read |
 |---|---|
-| Anything | `docs/status.md` (where we are, what is next), `docs/roadmap.md` (phases), `docs/decisions.md` (Proposed is not Accepted) |
-| Feeds, licences, history | `docs/data-sources.md`, `docs/reference-journeys.md` (test cases, feed traps) |
-| Branches, commits, tests, pull requests | `CONTRIBUTING.md` |
-| Modules, domain model, export | `docs/architecture.md` |
-| What the page asks the server | `docs/api.md` |
-| UI or video look | `docs/design.md`, `docs/brand.md` (logo, colours, type) |
+| Anything | `docs/in-depth/status.md` (where we are, what is next), `docs/in-depth/roadmap.md` (phases), `docs/in-depth/decisions.md` (Proposed is not Accepted) |
+| Feeds, licences, history | `docs/in-depth/data-sources.md`, `docs/in-depth/reference-journeys.md` (test cases, feed traps) |
+| Branches, commits, pull requests | `CONTRIBUTING.md` |
+| Tests | `docs/in-depth/testing.md` (what is covered, which checks to run by hand) |
+| Modules, domain model, export | `docs/in-depth/architecture.md` |
+| What the page asks the server | `docs/in-depth/api.md` |
+| UI or video look | `docs/in-depth/design.md`, `docs/in-depth/brand.md` (logo, colours, type) |
 
 ## Rules
 
 1. **Licences.** Before adding a dependency, dataset, font, icon or map style, check its
-   licence and record it: data in `docs/data-sources.md`, other items in the PR
+   licence and record it: data in `docs/in-depth/data-sources.md`, other items in the PR
    description. Runtime dependencies must have an OSI-approved licence.
    Data sources must allow commercial use, because videos may be monetised (D1).
 2. **No data in git.** Feeds, OSM extracts and caches live in `/data`, which is ignored.
@@ -37,7 +38,11 @@ other transport modes later.
     a problem we have actually met.
 11. **Keep folders clear.** App code goes in its module in `src`, one-off tests in `experiments`, configuration next to
     the code it configures. Do not add files to the root unless a tool requires it. Update the folder table in
-    `docs/architecture.md` when a folder is added.
+    `docs/in-depth/architecture.md` when a folder is added.
+12. **Two levels of documents.** Short pages for people go in `docs`, details in `docs/in-depth`. A short page links to the details, and never
+    repeats numbers or dates that change. Never move `docs/credits.md`: published videos link to it.
+13. **A human answers for your work.** In a pull request, say that an agent was used. One that does not follow this page and
+    `CONTRIBUTING.md` strictly is rejected.
 
 ## Delegation
 
@@ -45,7 +50,7 @@ The owner asks for subagents to be used by default, so that the main conversatio
 and keeps the overview.
 
 - **The main agent** plans, talks to the owner, makes decisions, reviews results, and updates
-  `docs/status.md`.
+  `docs/in-depth/status.md`.
 - **Subagents** do work that produces a lot of output: web research, inspecting feeds, exploring
   code, implementing a self-contained task, running long checks.
 - **Do it directly** when it takes only a few short steps. Delegating has a cost too.
@@ -66,7 +71,7 @@ and keeps the overview.
 - `npm run check` runs every check: lint, types, tests, build. `npm run format` fixes formatting.
 - `npm run check:routes` checks the reference routes on the local rail network: run it whenever `src/modes/rail` changes.
 - `scripts/rail-network.sh` makes a newer rail network from OpenStreetMap, for maintainers. `node scripts/pack-rail-network.mjs <date>` then makes
-  the file that `npm run setup` downloads ([steps](docs/data-sources.md)).
+  the file that `npm run setup` downloads ([steps](docs/in-depth/data-sources.md)).
 - `node scripts/snapshot.mjs [source-id ...]` saves the current timetables to `data/snapshots`.
   Sources are listed in `scripts/sources.json`. `--missing` skips those already fetched today.
 - `node scripts/archive.mjs [--list] [source-id ...]` adds past timetables of 2026 to `data/archive`, from the Transitous archive.
@@ -74,8 +79,10 @@ and keeps the overview.
 
 ## Keeping docs useful
 
-- Update `docs/status.md` at the end of each task, so a new session can continue from it alone.
-- Tick items in `docs/roadmap.md` when they are done and checked, and update the current phase.
-- Record a decision in `docs/decisions.md` in the same change that relies on it.
+- Update `docs/in-depth/status.md` at the end of each task, so a new session can continue from it alone.
+- Tick items in `docs/in-depth/roadmap.md` when they are done and checked, and update the current phase.
+- When what the app does or plans changes, correct the short pages too: `README.md`, `docs/what-is-next.md` and the others in `docs`.
+- `npm test` checks the links between documents.
+- Record a decision in `docs/in-depth/decisions.md` in the same change that relies on it.
 - Mark facts about external services with the date checked. They change often.
 - Correct outdated text rather than adding a note beside it.

@@ -135,7 +135,7 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   display: block;
   aspect-ratio: 304 / 64;
   background: var(--logo) center / contain no-repeat;
-  // The smallest with the name, by docs/brand.md.
+  // The smallest with the name, by docs/in-depth/brand.md.
   block-size: 1.5rem;
 
   @include breakpoint.breakpoint("md") {

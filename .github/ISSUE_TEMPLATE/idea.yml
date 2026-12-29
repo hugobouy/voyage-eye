@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What would you like?
-      description: Say also what it would help you do. The roadmap in `docs/roadmap.md` lists what is already planned.
+      description: Say also what it would help you do. The page `docs/what-is-next.md` lists what may already come.
     validations:
       required: true
   - type: markdown

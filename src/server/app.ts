@@ -61,7 +61,7 @@ export function isLocal({ url, headers }: Request): boolean {
   return LOCAL_NAMES.has(new URL(url).hostname) && !PROXY_HEADERS.some((name) => headers.has(name));
 }
 
-/** The API described in docs/api.md. */
+/** The API described in docs/in-depth/api.md. */
 export function createApp({ stations, journeys, paths, trains, coverage }: Services): Hono {
   const app = new Hono();
 

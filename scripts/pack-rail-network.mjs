@@ -1,6 +1,6 @@
 // For maintainers: makes the ready-made rail network that `npm run setup` downloads (D8), from data/rail/ways.opl.
 // Writes the compressed file and its licence notice to data/rail/release, and their description to
-// scripts/rail-network.json. It uploads nothing: docs/data-sources.md has the next steps.
+// scripts/rail-network.json. It uploads nothing: docs/in-depth/data-sources.md has the next steps.
 // Usage: node scripts/pack-rail-network.mjs <date of the OpenStreetMap data, YYYY-MM-DD>
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';

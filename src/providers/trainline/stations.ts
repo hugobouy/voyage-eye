@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { ListedStation } from '../../core/station-list.ts';
 import { parseStations } from './parse.ts';
 
-// One fixed version, so that everyone searches the same list. ODbL: see docs/data-sources.md.
+// One fixed version, so that everyone searches the same list. ODbL: see docs/in-depth/data-sources.md.
 const STATIONS_CSV = {
   url: 'https://raw.githubusercontent.com/trainline-eu/stations/d379d23644779bb3f6a839f4827ef1205c43bfac/stations.csv',
   sha256: '88eebcc1f6ba10629baa188338916044a3cf7ff228b4615e06c28e926b37744e',

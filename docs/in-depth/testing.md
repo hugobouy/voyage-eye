@@ -1,0 +1,57 @@
+# Tests
+
+The aim is to notice when something that worked stops working, with few tests that are quick to run.
+
+1. **A bug fix starts with a test that fails.** It stays, so the bug cannot come back unnoticed.
+2. **New behaviour comes with a test** of what it does, not of how it is written. Skip trivial code and plain layout.
+   There is no coverage target.
+3. **`npm run check` stays fast and offline:** under a minute, with no network, downloaded data or graphics card.
+   Fixtures are tiny and hand-written.
+4. **Never weaken a test to make it pass.** If the expected result really changed, say why in the pull request.
+
+| Area | What must keep working | Where |
+|---|---|---|
+| Providers | A tiny feed gives the right journey. One case per known trap: past midnight, time zones, split trains | `check` |
+| Path finder | Junctions, sharp turns, reversals and via points on a tiny hand-made network | `check` |
+| Path finder | The [reference journeys](reference-journeys.md) keep their line and length | Local, needs `data/` |
+| Server | Each endpoint: one normal answer and one error | `check` |
+| Scene | Camera, line and texts for given frame numbers, as plain values | `check` |
+| Export | Same frame, same pixels in any order; right size, frame count and timing | Local, needs a graphics card |
+| Routes of the legs | Found once, then again only for the leg that changed. Late answers and unsaved via points | `check` |
+| Options of the video | Kept when legs change, except a name for another station. Saved one request at a time, and when leaving the page | `check` |
+| File of journeys | All that the app saves comes back exactly, in the same order. A damaged file adds nothing, and journeys already there never change | `check` |
+| Sketches of the routes | Keep the shape of the line. Never those of an older route, also when it arrives late | `check` |
+| Choices of the export | Which frames a file at 30 per second has, bit rate, and what is proposed when the browser cannot encode the choice | `check` |
+| Installation | A damaged download is refused, one failure does not stop the others, and a rail network already there is kept | `check` |
+| Finished page | Served with the API: other websites get nothing, and the browser accepts all that the page needs | `check` |
+| Interface | Browser tests of the main path, with one leg and with two: enter a journey, see its route, start the export | `check` |
+
+The browser test is in `tests`, and `npm run test:browser` runs it alone. It needs its own browser, installed once:
+`npx playwright install --only-shell chromium`. After an update of Playwright, run this command again.
+
+It uses the real page and server on free ports, with hand-written stations, one railway and an empty map. It never touches
+`data`, and fails if the page asks the internet for anything else. It covers what a user does up to the first
+percent of the export, then cancels: once for a train, once for a train and its replacement bus. A short case enters a ferry and
+looks at its route. Two others check that via points and a cancelled form never change a leg without a word. One selects
+legs with a click on their cards, and removes via points inside them. One checks
+that the look chosen on the map is that of the video, and leaves the via points, the line and the view as they were. Four are about the
+page of a journey: its tabs follow the keyboard and the address and keep what they show, the video follows a leg that changes, an export goes
+on in the other tab and leaving asks first, also when the export ends before the answer. One checks that the names, the look and the sorting
+come back after the page is loaded again, and two that the list gives the distance of a route that was found, also after leaving its page.
+One checks at three sizes that the page of a journey never scrolls, that only its column does, and that the map or the preview stays in sight.
+Four are about the first page: it comes back where it was scrolled to, the panel to add a journey keeps what was typed, its fields and lists stay in sight in a low window, and
+deleting journeys moves the focus to the next one, with a button that is seen when the pointer or the focus is on its tile.
+Three are about the settings: they come back too, a file being exported keeps its own, and the app works when the browser blocks
+storage. One uses the finished page, as `npm start` serves it, where the browser refuses what the page is not allowed to load; the others use
+the one of `npm run dev`. One saves all journeys to a file and adds them back, after a damaged file was refused. One chooses the size and speed of
+the file and saves a still image. One opens "What is covered" from the search and comes back to
+what was typed, and one finds a route behind that page. It does **not** cover:
+
+- a finished video file, and how the map and the video look: watch one exported video;
+- hardware encoding: the test lets Chromium encode in software, because the machine may have no graphics card, as on
+  GitHub. It draws and encodes in 4K there too, at 0.6 to 5 seconds per frame, depending on
+  the machine (2026-12-27);
+- the search for a train, via points of a train, and browsers other than Chromium.
+
+Each test arrives with the code it protects. Run the local ones when you change that area or update MapLibre or
+Mediabunny, and give the result in the pull request. Before a release, run all of them and watch one exported video.
