@@ -319,6 +319,12 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   grid-template-columns: minmax(0, 1fr);
 }
 
+.journeys-file__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03 $spacing-04;
+}
+
 .note {
   @include type.type-style("body-01");
 
@@ -1176,6 +1182,10 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 .notification {
   max-inline-size: 100%;
   min-inline-size: 0;
+}
+
+.journeys-file .notification {
+  margin-block-start: $spacing-05;
 }
 
 .station-row {
