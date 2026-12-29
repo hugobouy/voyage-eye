@@ -1407,7 +1407,7 @@ async function expectSelected(page: Page, name: string) {
   await expect(page.getByRole('heading', { name: `Not the right line? For ${name}` })).toBeVisible();
 }
 
-/** Opens the credits of the video, and closes them again. */
+/** Opens the credits of the video, checks the full ones below the short ones, and closes them again. */
 async function expectCredits(page: Page, text: RegExp) {
   // With the keyboard, because the page is slow to answer while it draws: see startAndCancelExport.
   const slowly = { timeout: 60_000 };
@@ -1415,7 +1415,8 @@ async function expectCredits(page: Page, text: RegExp) {
   await open.press('Enter', slowly);
   const credits = page.getByLabel('Credits to paste in the video description');
   await expect(credits).toBeFocused(slowly);
-  await expect(credits).toHaveValue(text);
+  await expect(credits).toHaveValue(/\/docs\/credits\.md/);
+  await expect(page.getByLabel('Full credits', { exact: true })).toHaveValue(text);
   await credits.press('Escape', slowly);
   await expect(open).toBeFocused(slowly);
 }

@@ -72,7 +72,7 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | The text to paste gets shorter: OpenStreetMap with its address, each timetable with its date, and a link to the full credits on GitHub | 2026-12-28 |
 | The logo: an eye whose lower lid is a route between two stations, in ink and poppy red. Buttons are ink, never red. Replaces the blue-green accent. See `brand.md` | 2026-12-28 |
 | Phase 4 adds to the saved journeys without converting the file: what is missing has a default value | 2026-12-28 |
-| Until the repository is public, the page offers the full credits first: the link of the short ones leads nowhere before | 2026-12-28 |
+| The page offers the short credits first, and the full ones below. It was the other way round until version 1.0.0, while the repository was private | 2026-12-29 |
 | The first public release is for local use only. Hosting on a server is a possible future release (D4 still holds) | 2026-12-29 |
 | The public release includes the Italian timetables. The Ministry's written reply to another project is enough for D1, and we do not ask it ourselves. What stays uncertain is in `data-sources.md` | 2026-12-29 |
 | French becomes multi-language support, in a future release | 2026-12-29 |

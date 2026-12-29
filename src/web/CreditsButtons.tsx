@@ -1,7 +1,7 @@
 import { Checkmark, Copy } from '@carbon/icons-react';
 import { Button, Modal, Stack, TextArea } from '@carbon/react';
 import { useState } from 'react';
-import { credits, IS_REPOSITORY_PUBLIC, shortCredits } from '../scene/credits.ts';
+import { credits, shortCredits } from '../scene/credits.ts';
 import type { VideoProject } from '../scene/project.ts';
 import { useFocusAfterRender } from './use-focus-after-render.ts';
 
@@ -12,8 +12,7 @@ const MAIN_ID = 'credits-main';
 export function CreditsButtons({ project }: { project: VideoProject }) {
   const [isOpen, setIsOpen] = useState(false);
   const focusAfterRender = useFocusAfterRender();
-  // The short ones link to a page that viewers cannot open yet.
-  const main = IS_REPOSITORY_PUBLIC ? shortCredits(project) : credits(project);
+  const main = shortCredits(project);
   const { result, copy } = useCopy(main);
   return (
     <>
@@ -53,26 +52,16 @@ function AllCredits({ main, project }: { main: string; project: VideoProject }) 
         id={MAIN_ID}
         label="Credits to paste in the video description"
         help="The sources of the map and the route require them wherever you publish the video."
-        button={IS_REPOSITORY_PUBLIC ? 'Copy credits' : 'Copy full credits'}
+        button="Copy credits"
         text={main}
       />
-      {IS_REPOSITORY_PUBLIC ? (
-        <CreditsText
-          id="credits-full"
-          label="Full credits"
-          help="Everything in one text, for a description without a link to the page of credits."
-          button="Copy full credits"
-          text={credits(project)}
-        />
-      ) : (
-        <CreditsText
-          id="credits-short"
-          label="Short credits, for later"
-          help="Do not use them yet. They link to a page with the full credits, which viewers cannot open until Voyage Eye is public."
-          button="Copy short credits"
-          text={shortCredits(project)}
-        />
-      )}
+      <CreditsText
+        id="credits-full"
+        label="Full credits"
+        help="Everything in one text, for a description without a link to the page of credits."
+        button="Copy full credits"
+        text={credits(project)}
+      />
     </Stack>
   );
 }
