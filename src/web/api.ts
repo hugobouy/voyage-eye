@@ -15,6 +15,7 @@ import type {
   TrainSearchResult,
 } from '../core/api.ts';
 import type { Mode } from '../core/journey.ts';
+import { type AddedJourneys, type JourneysFile, MAX_JOURNEYS_FILE_BYTES } from '../core/journeys-file.ts';
 import { courseOf } from '../core/legs.ts';
 import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
 import type { VideoOptions } from '../core/video.ts';
@@ -28,13 +29,29 @@ export class ApiFailure extends Error {
   readonly code: FailureCode;
   readonly field: string | undefined;
   readonly failure: PathFailure | undefined;
+  readonly journey: number | undefined;
 
-  constructor(code: FailureCode, message: string, details: { field?: string; failure?: PathFailure } = {}) {
+  constructor(
+    code: FailureCode,
+    message: string,
+    details: Pick<ApiError['error'], 'field' | 'failure' | 'journey'> = {},
+  ) {
     super(message);
     this.name = 'ApiFailure';
     this.code = code;
     this.field = details.field;
     this.failure = details.failure;
+    this.journey = details.journey;
+  }
+}
+
+/** The file of the user could not be sent at all. */
+export class FileProblem extends Error {
+  readonly problem: 'too-large' | 'unreadable';
+
+  constructor(problem: FileProblem['problem']) {
+    super(problem);
+    this.problem = problem;
   }
 }
 
@@ -161,6 +178,20 @@ export async function findPath(id: string, legId: string, signal: AbortSignal): 
 
 export async function deleteJourney(id: string): Promise<void> {
   await request(journeyUrl(id), { method: 'DELETE' });
+}
+
+export async function getJourneysFile(): Promise<JourneysFile> {
+  return (await (await request('/api/journeys-file')).json()) as JourneysFile;
+}
+
+/** Sent as it is: the server checks what is in it. */
+export async function addJourneysFromFile(file: File): Promise<AddedJourneys> {
+  if (file.size > MAX_JOURNEYS_FILE_BYTES) throw new FileProblem('too-large');
+  const body = await file.text().catch(() => {
+    throw new FileProblem('unreadable');
+  });
+  const headers = { 'Content-Type': 'application/json' };
+  return (await (await request('/api/journeys-file', { method: 'POST', headers, body })).json()) as AddedJourneys;
 }
 
 function journeyUrl(id: string): string {

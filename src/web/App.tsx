@@ -73,7 +73,7 @@ export function App() {
     <>
       {/* The page of a journey is as high as the window, the others as their content. */}
       <div className={page === 'journey' ? 'frame frame--window' : 'frame'}>
-        <TopBar />
+        <TopBar onJourneysAdded={reload} />
         <main className="page">
           {isCoverageOpen && (
             <CoverageView backLabel={open ? 'Back to the journey' : 'Back to journeys'} onBack={leaveCoverage} />

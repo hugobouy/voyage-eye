@@ -252,7 +252,12 @@ each route it finds (`src/server/sketch.ts`): 60 points at most, and the distanc
 no longer matches its leg is not saved, and is left out when the journey is read or changed, also when the route arrived late or an older version
 of the app moved a via point.
 
-The server opens the file only once it has its port. If the port is used, by another copy of the app for example, it stops
+**File of journeys.** The user can save all journeys to a file, as a backup or for another computer, and add them back (`src/server/journeys-file.ts`).
+The file is made of the journeys as they are saved, so its `version` goes up whenever a saved journey gets something new, and older files must still be
+read. The checks must accept everything the app saves: a new field needs its check there, and its case in the test that saves and adds back one journey of
+each kind. Journeys are added in one transaction, in the order of the file, so "recently added" is the same on a new computer.
+
+The server opens `voyage-eye.sqlite` only once it has its port. If the port is used, by another copy of the app for example, it stops
 with a message and changes nothing.
 
 A file of version 1 is converted when the server starts. It first saves a copy next to the file,

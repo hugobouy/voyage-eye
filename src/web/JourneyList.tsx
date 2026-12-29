@@ -96,7 +96,10 @@ export function JourneyList({ state, onAdd, onRetry, onDeleted }: Props) {
           </Stack>
         )}
         {state.status === 'ready' && !failureCode && journeys.length === 0 && (
-          <p>No journeys yet. Add a past journey by train, ferry or bus to see its route and make its video.</p>
+          <p>
+            No journeys yet. Add a past journey by train, ferry or bus to see its route and make its video. Those you
+            saved to a file can be added back in Settings.
+          </p>
         )}
         {journeys.length > 0 && (
           <ul className="journey-tiles">

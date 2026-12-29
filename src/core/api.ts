@@ -158,5 +158,7 @@ export interface ApiError {
     field?: string;
     /** Only with "path-not-found": which stop or via point is at fault. */
     failure?: PathFailure;
+    /** Only for a file of journeys: the position of the one at fault, from 1. */
+    journey?: number;
   };
 }

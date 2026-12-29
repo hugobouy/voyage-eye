@@ -9,7 +9,7 @@ import {
 } from '../core/video.ts';
 import { InvalidRequestError, parseObject } from './new-journey.ts';
 
-const MAX_STATION_ID = 200;
+export const MAX_STATION_ID = 200;
 /** What an id of a look or a colour is like. Which ones exist is only known by `scene`. */
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
