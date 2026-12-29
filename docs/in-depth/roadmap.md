@@ -32,7 +32,7 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 
 ## Phase 2: Four countries
 
-- [x] Browser test of the main path (`CONTRIBUTING.md`), before its screens change
+- [x] Browser test of the main path (`testing.md`), before its screens change
 - [x] Ferry and bus, entered by hand, one per journey. The line is a smooth curve through the stops and via points, starting
       with Holyhead – Dublin. Needs a short list of ports
 - [x] Dashed line wherever the real path is not known
@@ -95,7 +95,7 @@ The first release runs on the user's own computer only: see [decisions](decision
       what the page loads from outside; dependencies and GitHub workflows; secrets in the whole git history.
       `SECURITY.md` says that the app has no login and must not be put on a network, and how to report a problem
 - [x] 6. Clean-up before anyone can read it: `LICENSE` (MIT), personal details in the docs, issue forms, dependency updates, version 1.0.0 with its
-      [release notes](release-notes/1.0.0.md). Still to do on GitHub, with task 11: description, topics and settings, and a last look at the old pull requests
+      [release notes](../release-notes/1.0.0.md). Still to do on GitHub, with task 11: description, topics and settings, and a last look at the old pull requests
 - [ ] 7. Test on clean machines. The agent: a GitHub workflow, started by hand, that installs the app as the README says on macOS, Windows and Linux,
       then exports a short video in Chrome and checks the file. The owner: a whole export in Safari and Firefox on the Mac
 - [x] 8. README for users: a short clip, what the app does, installation, a first video in five steps, what is covered, common problems,

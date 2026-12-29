@@ -20,7 +20,7 @@ import { courseOf } from '../core/legs.ts';
 import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
 import type { VideoOptions } from '../core/video.ts';
 
-// The only file that talks to the local server. The contract is in docs/api.md.
+// The only file that talks to the local server. The contract is in docs/in-depth/api.md.
 
 /** "unreachable" also covers answers that are not from our server, such as a proxy error. */
 export type FailureCode = ApiErrorCode | 'unreachable';

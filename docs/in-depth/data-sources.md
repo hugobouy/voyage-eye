@@ -241,7 +241,7 @@ offline downloads (up to 3,000 tiles and 50 MB each, 4 requests at a time), not 
   but does not itself become ODbL. Publishing a *database* triggers share-alike:
   the ready-made rail network file (D8) must therefore be published under ODbL, contain only
   OpenStreetMap data, and credit it. Each user downloads the timetables themselves. A video made from a derived database must also
-  offer that database or how to make it (4.6): the [credits](credits.md) link to the file, the script and the corrected positions.
+  offer that database or how to make it (4.6): the [credits](../credits.md) link to the file, the script and the corrected positions.
 - **SNCF.** [Its own questions and answers](https://ressources.data.sncf.com/pages/licence/) on the ODbL (checked 2026-12-29) accept the credit on a page of
   sources with links, and ask nothing about its date. Sharing alike is asked only for a changed timetable, which nobody publishes here.
 - **Licence Ouverte 2.0 (Trenitalia France, Eurostar, Renfe international).** [Its text](https://github.com/etalab/licence-ouverte/blob/master/LO.md) asks for the name of the source and the date of
@@ -262,11 +262,11 @@ offline downloads (up to 3,000 tiles and 50 MB each, 4 requests at a time), not 
   data is raw or processed (checked 2026-12-28). Ours is processed.
 
 Every export therefore comes with a small credit in the picture and a text for the description of the video, built from the
-sources actually used. There are two texts, a full one and a short one that links to [the credits](credits.md), a page for viewers. Each timetable
+sources actually used. There are two texts, a full one and a short one that links to [the credits](../credits.md), a page for viewers. Each timetable
 provider writes its own words for both. It gives no short ones when all of the full ones must stay, as for the Italian files.
 A new source must be added to that page: a test compares them.
 
-Videos already published link to [the credits](credits.md) on the branch `main`. **Never move that page, and never remove a source from it.** Creative Commons
+Videos already published link to [the credits](../credits.md) on the branch `main`. **Never move that page, and never remove a source from it.** Creative Commons
 and SNCF accept such a page, as long as it stays there.
 
 Credits are saved with each journey, so a wording corrected later does not reach journeys saved before. Until 2026-12-29 all Renfe trains got the

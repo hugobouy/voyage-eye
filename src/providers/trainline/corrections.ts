@@ -1,6 +1,6 @@
 import type { LngLat } from '../../core/journey.ts';
 
-// Mistakes in Trainline's list, by its id. How they were found: docs/data-sources.md.
+// Mistakes in Trainline's list, by its id. How they were found: docs/in-depth/data-sources.md.
 //
 // The positions and names in this file are data, not code. They are not under the MIT licence of the project, but under the
 // Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/, like the two databases they come from:

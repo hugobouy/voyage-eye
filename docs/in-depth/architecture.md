@@ -24,7 +24,7 @@ snapshots)  source)       model)                     f(frame))
 | `tests` | The browser test of the main path. The other tests are next to the code they check |
 | `experiments` | Small tests that answer one question. Not part of the app |
 | `scripts` | Installing and starting the app, saving the timetables every day, adding past ones, preparing rail data, checking routes, making the small maps of the looks and the pictures of the README |
-| `docs` | Decisions, plans, sources and design. `brand` has the logo, `media` the pictures of the README |
+| `docs` | Short pages for people. `in-depth` has the detailed documents, `brand` the logo, `media` the pictures of the README |
 | `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
 
 A folder's own configuration sits inside it. The root keeps only what applies to the whole project.
@@ -253,7 +253,7 @@ A still image is a PNG of the frame in the preview, at the chosen size. It is dr
 video would slow the export and change its colours. The page makes one file at a time, to spare memory.
 
 Preview and export share the same scene code, so what is previewed is what is exported.
-The [4K export test](../experiments/export-4k/README.md) proved these steps and lists the traps.
+The [4K export test](../../experiments/export-4k/README.md) proved these steps and lists the traps.
 
 ## Saved journeys
 

@@ -5,7 +5,7 @@ import { type AppPicture, type Clicks, PANEL } from './journeys.ts';
 import type { Caption } from './storyboard.ts';
 
 // What the teaser adds to the videos of the app: the opening, the app itself, the captions and the end. Colours and type are
-// those of docs/brand.md. Everything is drawn from the time alone.
+// those of docs/in-depth/brand.md. Everything is drawn from the time alone.
 
 const COLOURS = { background: '#ffffff', soft: '#f5f3f2', ink: '#1c1a20', quiet: '#5f5a5c' };
 export const POPPY = '#e8302a';

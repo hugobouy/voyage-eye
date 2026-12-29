@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// These two settings are described in docs/architecture.md.
+// These two settings are described in docs/in-depth/architecture.md.
 const port = Number(process.env.VOYAGE_EYE_PORT || 5173);
 const apiPort = Number(process.env.VOYAGE_EYE_API_PORT || 8787);
 
