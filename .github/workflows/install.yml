@@ -1,0 +1,64 @@
+# Installs the app as the README says, on machines that never had it, and makes a video: see CONTRIBUTING.md.
+name: Install
+on:
+  workflow_dispatch:
+    inputs:
+      past:
+        description: Also download the past timetables, from Zenodo
+        type: boolean
+        default: false
+  # Only when the test itself changes: it downloads much, and minutes on macOS and Windows count more.
+  pull_request:
+    paths: [.github/workflows/install.yml, tests/clean-install/**]
+permissions:
+  contents: read
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  install:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, shell: bash }
+          - { os: macos-latest, shell: zsh }
+          # The one that comes with Windows.
+          - { os: windows-latest, shell: powershell }
+    env:
+      SETUP_OPTIONS: ${{ inputs.past && '--yes' || '--yes --without-past' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      # zsh is not known to GitHub by name.
+      - run: npm install
+        shell: ${{ matrix.shell == 'zsh' && 'zsh -e {0}' || matrix.shell }}
+      # An installation must leave the files of the project as they were.
+      - run: git diff --exit-code
+      # The next step says what is missing.
+      - run: npm run setup -- ${{ env.SETUP_OPTIONS }}
+        continue-on-error: true
+        shell: ${{ matrix.shell == 'zsh' && 'zsh -e {0}' || matrix.shell }}
+      - name: Run setup again, and check that nothing is missing
+        run: node tests/clean-install/check-setup.mjs ${{ env.SETUP_OPTIONS }}
+      # Runs npm start itself.
+      - name: Make a video in Chrome
+        run: npx playwright test --config tests/clean-install
+      # On Linux, the workflow "Check" does it.
+      - run: npm run check:code
+        if: runner.os != 'Linux' && !cancelled()
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled()"
+        with:
+          name: install-${{ matrix.os }}
+          path: |
+            node_modules/.cache/clean-install
+            node_modules/.cache/clean-install-results
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 5
