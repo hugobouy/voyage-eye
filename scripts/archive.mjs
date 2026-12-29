@@ -3,13 +3,12 @@
 // Usage: node scripts/archive.mjs [--list] [source-id ...]
 // --list shows what would be downloaded, and stops there.
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chooseCopies, findCopies, readCsv } from './archive-catalog.mjs';
+import { DATA } from './data-folder.mjs';
+import { chooseSources } from './sources.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const store = join(root, 'data', 'archive');
 const API = 'https://zenodo.org/api/records';
 /** The archive is two series of monthly records: the files as published, and those cleaned by Transitous. */
 const RAW = '24841930';
@@ -17,16 +16,8 @@ const CLEANED = '24837569';
 const TIMEOUT_MS = 300_000;
 const PAUSE_MS = 1_000;
 
-const all = JSON.parse(await readFile(join(root, 'scripts', 'sources.json'), 'utf8'));
-const args = process.argv.slice(2);
-const onlyList = args.includes('--list');
-const wanted = args.filter((a) => a !== '--list');
-const unknown = wanted.filter((id) => !all.some((s) => s.id === id));
-if (unknown.length) {
-  console.error(`Unknown source: ${unknown.join(', ')}`);
-  process.exit(2);
-}
-const sources = wanted.length ? all.filter((s) => wanted.includes(s.id)) : all;
+/** Zenodo wants no more requests for now. Nothing else should be asked. */
+export class RefusedError extends Error {}
 
 /** One request at a time, with a pause: Zenodo is a free public service. */
 async function get(url, headers = {}) {
@@ -36,8 +27,10 @@ async function get(url, headers = {}) {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (res.status === 429 || res.status === 403) {
-    console.error(`Zenodo refuses more requests (HTTP ${res.status}). Try again later: what is saved is kept.`);
-    process.exit(1);
+    await res.body?.cancel();
+    throw new RefusedError(
+      `Zenodo refuses more requests (HTTP ${res.status}). Try again later: what is saved is kept.`,
+    );
   }
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   return res;
@@ -59,7 +52,7 @@ async function listRecords(series) {
   });
 }
 
-async function isSaved({ id, date }) {
+async function isSaved(store, { id, date }) {
   try {
     return (await readdir(join(store, id, date))).some((name) => /\.(zip|gz)$/.test(name));
   } catch (error) {
@@ -68,7 +61,7 @@ async function isSaved({ id, date }) {
   }
 }
 
-async function save({ id, date, file, record, shard, offset, length, sha256 }) {
+async function save(store, { id, date, file, record, shard, offset, length, sha256 }) {
   const url = `${API}/${record}/files/${encodeURIComponent(shard)}/content`;
   const res = await get(url, { range: `bytes=${offset}-${offset + length - 1}` });
   if (res.status !== 206) {
@@ -85,42 +78,64 @@ async function save({ id, date, file, record, shard, offset, length, sha256 }) {
 
 const megabytes = (copies) => `${(copies.reduce((sum, { length }) => sum + length, 0) / 1e6).toFixed(1)} MB`;
 
-const records = [...(await listRecords(CLEANED)), ...(await listRecords(RAW))];
-records.sort((a, b) => (a.date < b.date ? -1 : 1));
-console.log(`Reading ${records.length} catalogues, from ${records[0]?.date} to ${records.at(-1)?.date}.`);
-const refusals = new Set();
-const found = new Map(sources.map(({ id }) => [id, []]));
-for (const record of records) {
-  const rows = readCsv(await (await get(`${API}/${record.record}/files/catalog.csv/content`)).text());
-  for (const source of sources) {
-    const { copies, refused } = findCopies(source, { ...record, rows });
-    found.get(source.id).push(...copies);
-    for (const { date, reason } of refused) refusals.add(`not used ${source.id}, archive of ${date}: ${reason}`);
+/**
+ * Adds the past copies that are missing, and returns those that could not be downloaded. `log` gets the progress,
+ * `detail` what only interests someone who checks the sources.
+ */
+export async function fillArchive(sources, { data = DATA, onlyList = false, log = console.log, detail = log } = {}) {
+  const store = join(data, 'archive');
+  const records = [...(await listRecords(CLEANED)), ...(await listRecords(RAW))];
+  records.sort((a, b) => (a.date < b.date ? -1 : 1));
+  log(`Reading ${records.length} catalogues, from ${records[0]?.date} to ${records.at(-1)?.date}.`);
+  const refusals = new Set();
+  const found = new Map(sources.map(({ id }) => [id, []]));
+  for (const record of records) {
+    const rows = readCsv(await (await get(`${API}/${record.record}/files/catalog.csv/content`)).text());
+    for (const source of sources) {
+      const { copies, refused } = findCopies(source, { ...record, rows });
+      found.get(source.id).push(...copies);
+      for (const { date, reason } of refused) refusals.add(`not used ${source.id}, archive of ${date}: ${reason}`);
+    }
   }
-}
-for (const refusal of refusals) console.log(refusal);
+  for (const refusal of refusals) detail(refusal);
 
-const missing = [];
-for (const [id, copies] of found) {
-  const chosen = chooseCopies(copies);
-  if (chosen.length === 0) console.log(`none     ${id}: no copy we may use`);
-  for (const copy of chosen) {
-    const saved = await isSaved(copy);
-    if (!saved) missing.push(copy);
-    const note = copy.isDateKnown ? '' : ', date of the archive: the file has none';
-    console.log(`${saved ? 'present ' : 'missing '} ${id} ${copy.date}, ${megabytes([copy])}${note}`);
+  const missing = [];
+  for (const [id, copies] of found) {
+    const chosen = chooseCopies(copies);
+    if (chosen.length === 0) detail(`none     ${id}: no copy we may use`);
+    for (const copy of chosen) {
+      const saved = await isSaved(store, copy);
+      if (!saved) missing.push(copy);
+      const note = copy.isDateKnown ? '' : ', date of the archive: the file has none';
+      detail(`${saved ? 'present ' : 'missing '} ${id} ${copy.date}, ${megabytes([copy])}${note}`);
+    }
   }
-}
-console.log(`${missing.length} copies to download, ${megabytes(missing)}.`);
+  log(`${missing.length} copies to download, ${megabytes(missing)}.`);
+  if (onlyList) return [];
 
-if (!onlyList) {
+  const failed = [];
   for (const copy of missing) {
     try {
-      await save(copy);
-      console.log(`ok   ${copy.id} ${copy.date}: ${megabytes([copy])}, saved`);
+      await save(store, copy);
+      log(`ok   ${copy.id} ${copy.date}: ${megabytes([copy])}, saved`);
     } catch (error) {
-      console.log(`FAIL ${copy.id} ${copy.date}: ${error.message}`);
-      process.exitCode = 1;
+      if (error instanceof RefusedError) throw error;
+      log(`FAIL ${copy.id} ${copy.date}: ${error.message}`);
+      failed.push(copy);
     }
+  }
+  return failed;
+}
+
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const sources = await chooseSources(args.filter((a) => a !== '--list'));
+  try {
+    const failed = await fillArchive(sources, { onlyList: args.includes('--list') });
+    process.exitCode = failed.length > 0 ? 1 : 0;
+  } catch (error) {
+    if (!(error instanceof RefusedError)) throw error;
+    console.error(error.message);
+    process.exitCode = 1;
   }
 }
