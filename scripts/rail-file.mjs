@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, rename, rm, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { mkdir, open as openFile, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
@@ -21,19 +21,28 @@ export async function installRailFile(data, network, { from, onProgress = () => 
   const download = join(folder, 'ways.opl.gz.part');
   await mkdir(folder, { recursive: true });
   try {
-    if (!from) await pipeline(await open(network.url), limit(network.bytes, onProgress), createWriteStream(download));
+    if (!from) await write(download, await open(network.url), limit(network.bytes, onProgress));
     const packed = from ?? download;
     // Checked before it is unpacked: a hostile file could unpack to fill the disk.
     if ((await sha256Of(packed)) !== network.sha256) {
       throw new Error('the file is damaged, or is not the expected one (wrong SHA-256)');
     }
-    await pipeline(createReadStream(packed), createGunzip(), createWriteStream(`${output}.part`));
+    await write(`${output}.part`, createReadStream(packed), createGunzip());
     // Renamed once complete, so that an interruption never leaves half a file under the final name.
     await rename(`${output}.part`, output);
   } finally {
     await rm(download, { force: true });
     await rm(`${output}.part`, { force: true });
   }
+}
+
+/**
+ * Opens the file before anything else, and closes it also after a failure. A write stream opens it by itself, but later: after a
+ * quick failure, it could make the file again once it was deleted.
+ */
+async function write(file, ...steps) {
+  await using handle = await openFile(file, 'w');
+  await pipeline(...steps, handle.createWriteStream());
 }
 
 async function open(url) {
