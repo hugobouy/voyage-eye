@@ -34,9 +34,9 @@ const STATUS = {
   internal: 500,
 } as const;
 
-const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
+export const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
 /** Values of the Sec-Fetch-Site header: from our page, or typed in the address bar. */
-const OWN_REQUESTS = new Set([undefined, 'same-origin', 'none']);
+export const OWN_REQUESTS: ReadonlySet<string | undefined> = new Set([undefined, 'same-origin', 'none']);
 
 interface Services {
   stations: StationDirectory;
