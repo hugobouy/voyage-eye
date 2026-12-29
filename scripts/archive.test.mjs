@@ -45,3 +45,19 @@ test('goes on after a damaged copy, and asks again only for that one', async () 
   expect(await fill()).toHaveLength(1);
   expect(ranges).toEqual(['bytes=5-9']);
 });
+
+test('asks again when Zenodo is overloaded, but not for ever', async () => {
+  const answer = fetch;
+  let left = 2;
+  let asked = 0;
+  vi.stubGlobal('fetch', async (url, options) => {
+    asked++;
+    return left-- > 0 ? new Response(null, { status: 504 }) : answer(url, options);
+  });
+  expect(await fillArchive([source], { data, log: () => {} })).toHaveLength(1);
+
+  left = Number.POSITIVE_INFINITY;
+  asked = 0;
+  await expect(fillArchive([source], { data, log: () => {} })).rejects.toThrow('HTTP 504');
+  expect(asked).toBe(3);
+});

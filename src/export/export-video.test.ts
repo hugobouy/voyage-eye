@@ -1,10 +1,14 @@
 import { expect, it, vi } from 'vitest';
-import { bitrateFor, exportVideo } from './export-video.ts';
+import { bitrateFor, canExportVideo, exportVideo } from './export-video.ts';
 
 /** What the encoder is given: the time and the length of each frame, in seconds. */
 const added = vi.hoisted((): [number, number][] => []);
+/** Which encoders the browser has, and which one was used. */
+const encoder = vi.hoisted((): { available: string[]; used?: string } => ({ available: ['prefer-hardware'] }));
 
 vi.mock('mediabunny', () => ({
+  canEncodeVideo: async (_: string, { hardwareAcceleration }: { hardwareAcceleration: string }) =>
+    encoder.available.includes(hardwareAcceleration),
   BufferTarget: class {
     buffer = new ArrayBuffer(1);
   },
@@ -15,6 +19,9 @@ vi.mock('mediabunny', () => ({
     async finalize() {}
   },
   CanvasSource: class {
+    constructor(_: unknown, { hardwareAcceleration }: { hardwareAcceleration: string }) {
+      encoder.used = hardwareAcceleration;
+    }
     async add(time: number, duration: number) {
       added.push([time, duration]);
     }
@@ -47,4 +54,27 @@ it.each([
   });
   expect(drawn).toEqual(frames);
   expect(added).toEqual([0, 1, 2, 3].map((index) => [index / fps, 1 / fps]));
+});
+
+it.each([
+  [['prefer-hardware', 'no-preference'], 'prefer-hardware'],
+  // As Chrome on Linux, and computers without a graphics card.
+  [['no-preference'], 'no-preference'],
+])('with the encoders %j, uses %s', async (available, used) => {
+  encoder.available = available;
+  expect(await canExportVideo({ width: 1920, height: 1080, fps: 30 })).toBe(true);
+  await exportVideo({
+    canvas: { width: 1920, height: 1080 } as HTMLCanvasElement,
+    draw: async () => {},
+    frames: [0],
+    fps: 30,
+    onProgress() {},
+    signal: new AbortController().signal,
+  });
+  expect(encoder.used).toBe(used);
+});
+
+it('says that a browser without any encoder cannot export', async () => {
+  encoder.available = [];
+  expect(await canExportVideo({ width: 1920, height: 1080, fps: 30 })).toBe(false);
 });

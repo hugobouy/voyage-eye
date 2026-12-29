@@ -4,10 +4,7 @@ import { BufferTarget, CanvasSource, canEncodeVideo, Mp4OutputFormat, Output } f
 // experiments/export-4k.
 
 const CODEC = 'avc';
-const ENCODING = {
-  latencyMode: 'quality',
-  hardwareAcceleration: 'prefer-hardware',
-} as const;
+const LATENCY = 'quality';
 const SECONDS_BETWEEN_KEYFRAMES = 2;
 
 interface VideoFormat {
@@ -38,20 +35,35 @@ interface ExportOptions {
   signal: AbortSignal;
 }
 
-export function canExportVideo(format: VideoFormat): Promise<boolean> {
+export async function canExportVideo(format: VideoFormat): Promise<boolean> {
+  return (await accelerationFor(format)) !== undefined;
+}
+
+/**
+ * The graphics card when it can encode this, because it is much faster. Otherwise the browser's own encoder: Chrome on Linux
+ * usually has no other. Undefined when neither can.
+ */
+async function accelerationFor(format: VideoFormat): Promise<HardwareAcceleration | undefined> {
   const { width, height, fps } = format;
-  return canEncodeVideo(CODEC, { ...ENCODING, bitrate: bitrateFor(format), width, height, frameRate: fps });
+  const options = { latencyMode: LATENCY, bitrate: bitrateFor(format), width, height, frameRate: fps } as const;
+  for (const hardwareAcceleration of ['prefer-hardware', 'no-preference'] as const) {
+    if (await canEncodeVideo(CODEC, { ...options, hardwareAcceleration })) return hardwareAcceleration;
+  }
 }
 
 /** Makes an MP4 file, held in memory. Rejects with the reason of the signal when it is aborted. */
 export async function exportVideo(options: ExportOptions): Promise<Blob> {
   const { canvas, draw, frames, fps, onProgress, signal } = options;
+  const format = { width: canvas.width, height: canvas.height, fps };
+  const hardwareAcceleration = await accelerationFor(format);
+  if (!hardwareAcceleration) throw new Error('The browser cannot encode such a video');
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   const video = new CanvasSource(canvas, {
-    ...ENCODING,
     codec: CODEC,
-    bitrate: bitrateFor({ width: canvas.width, height: canvas.height, fps }),
+    latencyMode: LATENCY,
+    hardwareAcceleration,
+    bitrate: bitrateFor(format),
     keyFrameInterval: SECONDS_BETWEEN_KEYFRAMES,
   });
   output.addVideoTrack(video, { frameRate: fps });

@@ -16,12 +16,15 @@ const RAW = '24841930';
 const CLEANED = '24837569';
 const TIMEOUT_MS = 300_000;
 const PAUSE_MS = 1_000;
+/** Zenodo is overloaded now and then, for a moment. One such answer must not lose the whole archive. */
+const OVERLOADED = [502, 503, 504];
+const LONGER_PAUSES_MS = [10_000, 30_000];
 
 /** Zenodo wants no more requests for now. Nothing else should be asked. */
 export class RefusedError extends Error {}
 
 /** One request at a time, with a pause: Zenodo is a free public service. */
-async function get(url, headers = {}) {
+async function get(url, headers = {}, longerPauses = LONGER_PAUSES_MS) {
   await new Promise((r) => setTimeout(r, PAUSE_MS));
   const res = await fetch(url, {
     headers: { 'user-agent': 'timetable-archive/0.1', ...headers },
@@ -32,6 +35,12 @@ async function get(url, headers = {}) {
     throw new RefusedError(
       `Zenodo refuses more requests (HTTP ${res.status}). Try again later: what is saved is kept.`,
     );
+  }
+  const [pause, ...others] = longerPauses;
+  if (pause && OVERLOADED.includes(res.status)) {
+    await res.body?.cancel();
+    await new Promise((r) => setTimeout(r, pause));
+    return get(url, headers, others);
   }
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   return res;

@@ -1,8 +1,9 @@
 // Downloads what the app needs into the data folder: railways, stations, and timetables of today and of the past.
 // It can be interrupted and run again: what is already there is not downloaded again.
-// Usage: npm run setup, or node scripts/setup.mjs [--yes] [--rail-file <path>] [--replace-rail]
+// Usage: npm run setup, or node scripts/setup.mjs [--yes] [--rail-file <path>] [--replace-rail] [--without-past]
 // --yes starts without asking. --rail-file takes the rail network from a file instead of downloading it.
 // --replace-rail also replaces a rail network that is already there and is not the ready-made one.
+// --without-past leaves out the timetables of the past, which take the longest.
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -25,11 +26,11 @@ const names = new Map([...createGtfsSources([]), ...createNetexSources([])].map(
 const nameOf = (id) => names.get(id) ?? id;
 
 /** What there is to do, as shown to the user before anything is downloaded. */
-export async function plan({ data, network, replaceRail, from }) {
+export async function plan({ data, network, replaceRail, from, withoutPast }) {
   const rail = await railFileState(data, network);
   const needsRail = rail === 'missing' || (rail === 'other' && Boolean(replaceRail));
   const lines = [];
-  let total = MEGABYTES.today + MEGABYTES.past;
+  let total = MEGABYTES.today;
   const add = (megabytes, what) => lines.push(`  ${`${megabytes} MB`.padStart(6)}  ${what}`);
   if (needsRail && from) lines.push(`    file  railways of ${network.date}, from ${from}`);
   else if (needsRail) {
@@ -42,7 +43,10 @@ export async function plan({ data, network, replaceRail, from }) {
     add(MEGABYTES.stations, 'list of stations, from Trainline');
   }
   add(MEGABYTES.today, "today's timetables, from the railway companies and national portals");
-  add(MEGABYTES.past, 'timetables since January 2026, from the Transitous archive');
+  if (!withoutPast) {
+    total += MEGABYTES.past;
+    add(MEGABYTES.past, 'timetables since January 2026, from the Transitous archive');
+  }
   if (rail === 'other' && !replaceRail) {
     lines.push(
       '',
@@ -54,7 +58,7 @@ export async function plan({ data, network, replaceRail, from }) {
 }
 
 /** Does everything it can, also after a failure. Returns what is missing at the end, in words for the user. */
-export async function setUp({ data, network, needsRail, from, sources, log, onProgress }) {
+export async function setUp({ data, network, needsRail, from, withoutPast, sources, log, onProgress }) {
   const missing = [];
   async function attempt(run, consequence) {
     try {
@@ -93,6 +97,7 @@ export async function setUp({ data, network, needsRail, from, sources, log, onPr
     }),
   );
 
+  if (withoutPast) return missing;
   log('Past timetables. This takes a few minutes: the archive is a free public service, so we ask slowly.');
   await attempt(async () => {
     const failed = await fillArchive(sources, { data, log: (line) => log(`  ${line}`), detail: () => {} });
@@ -132,11 +137,12 @@ function readOptions() {
         yes: { type: 'boolean', default: false },
         'rail-file': { type: 'string' },
         'replace-rail': { type: 'boolean', default: false },
+        'without-past': { type: 'boolean', default: false },
       },
     }).values;
   } catch (error) {
     console.error(error.message);
-    console.error('Usage: node scripts/setup.mjs [--yes] [--rail-file <path>] [--replace-rail]');
+    console.error('Usage: node scripts/setup.mjs [--yes] [--rail-file <path>] [--replace-rail] [--without-past]');
     process.exit(2);
   }
 }
@@ -144,6 +150,7 @@ function readOptions() {
 if (import.meta.main) {
   const options = readOptions();
   const from = options['rail-file'];
+  const withoutPast = options['without-past'];
   if (from && !existsSync(from)) {
     console.error(`No such file: ${from}`);
     process.exit(2);
@@ -154,6 +161,7 @@ if (import.meta.main) {
     network,
     replaceRail: options['replace-rail'],
     from,
+    withoutPast,
   });
 
   console.log(`Voyage Eye needs data on this computer, in ${DATA}:\n`);
@@ -183,7 +191,16 @@ if (import.meta.main) {
     console.log(`  ${shown} %`);
   };
   const sources = await chooseSources();
-  const missing = await setUp({ data: DATA, network, needsRail, from, sources, log: console.log, onProgress });
+  const missing = await setUp({
+    data: DATA,
+    network,
+    needsRail,
+    from,
+    withoutPast,
+    sources,
+    log: console.log,
+    onProgress,
+  });
 
   if (missing.length > 0) {
     console.log('\nNot everything could be downloaded. Missing:');
