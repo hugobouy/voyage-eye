@@ -31,7 +31,7 @@ interface ByHand {
 }
 
 /** All invented: trips that anyone could have made, on trains of the timetables or on real lines. */
-const PARIS_NICE = { date: '2026-06-19', from: 'Paris Gare de Lyon', to: 'Nice Ville', train: 'TGV INOUI 6165' };
+const PARIS_NICE = { date: '2026-12-26', from: 'Paris Gare de Lyon', to: 'Nice Ville', train: 'TGV INOUI 6165' };
 const JOURNEYS: Record<JourneyId, (Train | ByHand)[]> = {
   france: [PARIS_NICE],
   italy: [{ date: '2026-06-26', from: 'Milano Centrale', to: 'Lecce', train: 'Frecciarossa 8811' }],
@@ -63,11 +63,10 @@ const JOURNEYS: Record<JourneyId, (Train | ByHand)[]> = {
       stations: ['Civitavecchia Port', 'Olbia Port'],
     },
     {
-      mode: 'rail',
+      mode: 'bus',
       date: '2026-07-04',
-      name: 'Regionale',
-      operator: 'Trenitalia',
-      stations: ['Olbia', 'Ozieri-Chilivani', 'Macomer', 'Oristano', 'Cagliari'],
+      name: 'Bus to Alghero',
+      stations: ['Olbia', 'Alghero'],
     },
   ],
 };
@@ -123,7 +122,8 @@ async function saveJourney(legs: (Train | ByHand)[]): Promise<VideoLeg[]> {
 
 /** The panel where a train is found: once filled in, with the trains, and about to save one of them. */
 async function takePictures() {
-  const browser = await chromium.launch();
+  // The Chrome of this computer writes dates in the order its user knows. Playwright's always writes the month first.
+  const browser = await chromium.launch({ channel: 'chrome' });
   // Tall enough for the whole panel, so that the teaser can scroll in it.
   const page = await browser.newPage({ viewport: { width: 1280, height: PANEL.height }, deviceScaleFactor: 4 });
   await page.goto(app as string);

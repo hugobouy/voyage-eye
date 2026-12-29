@@ -36,12 +36,12 @@ try {
     await run(page, 'video', 'teaser-4k.mp4', 3840, 60);
     await run(page, 'inspect', 'teaser-4k.mp4');
     // GitHub takes videos of at most 10 MB in a README.
-    await run(page, 'video', 'teaser-1080p.mp4', 1920, 60, 2_500_000);
+    await run(page, 'video', 'teaser-1080p.mp4', 1920, 60, 1_950_000);
     await run(page, 'inspect', 'teaser-1080p.mp4');
     await run(page, 'sheet', 'contact-sheet.png', 'teaser-4k.mp4', TEASER.start, TEASER.end, 0.5, 6);
     await run(page, 'credits', 'credits.txt');
   } else if (what === 'clip') {
-    await run(page, 'clip', 'clip.webp', 1200, 20, 0.6);
+    await run(page, 'clip', 'clip.webp', 1280, 25, 0.65);
   } else if (what === 'sheet') {
     const [video, ...numbers] = details;
     const [from, to, step, columns] = numbers.map(Number) as [number, number, number, number];

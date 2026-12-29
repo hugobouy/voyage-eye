@@ -60,8 +60,7 @@ export async function createFilm(canvas: HTMLCanvasElement, film: Film, { journe
     return stage;
   }
 
-  const frameOf = ({ project }: Stage, from: number, time: number) =>
-    Math.min(Math.round((from + time) * FPS), frameCountOf(project) - 1);
+  const frameOf = ({ project }: Stage, time: number) => Math.min(Math.round(time * FPS), frameCountOf(project) - 1);
 
   /** What the eye follows at this moment: the next shot grows from there. */
   function focusOf(shot: Shot, time: number): Point {
@@ -69,14 +68,14 @@ export async function createFilm(canvas: HTMLCanvasElement, film: Film, { journe
     if (shot.kind === 'app') return appFocus(time, app);
     if (shot.kind !== 'journey') return { x: SCENE_WIDTH / 2, y: SCENE_HEIGHT / 2 };
     const stage = stageOf(shot.journey);
-    const frame = frameOf(stage, shot.from, time);
+    const frame = frameOf(stage, time);
     return toScreen(viewAt(stage.trip, frame), momentAt(stage.trip, frame).position);
   }
 
   async function paintShot(shot: Shot, time: number) {
     if (shot.kind === 'journey') {
       const stage = stageOf(shot.journey);
-      await (await stage.scene).draw(frameOf(stage, shot.from, time));
+      await (await stage.scene).draw(frameOf(stage, time));
       context.drawImage(stage.canvas, 0, 0, SCENE_WIDTH, SCENE_HEIGHT);
     } else if (shot.kind === 'opening') paintOpening(context, time);
     else if (shot.kind === 'app') paintApp(context, time, app);
