@@ -101,7 +101,7 @@ The first release runs on the user's own computer only: see [decisions](decision
 - [x] 8. README for users: a short clip, what the app does, installation, a first video in five steps, what is covered, common problems,
       the memory and disk space needed, and what was tested: Windows and Linux by automatic tests only.
       The technical part moves to `CONTRIBUTING.md` and `docs`. Screenshots use invented journeys
-- [ ] 9. Teaser of 20 to 30 seconds, made with the app: several looks, a journey of several legs, short titles, invented journeys, the credits its
+- [x] 9. Teaser of 20 to 30 seconds, made with the app: several looks, a journey of several legs, short titles, invented journeys, the credits its
       sources require. Silent, unless the owner chooses music whose licence allows it
 - [ ] 10. Final licence review: dependencies, fonts, map, rail network file, short credits (Renfe), teaser, and any news on the
       Italian timetables ([open point](data-sources.md))
