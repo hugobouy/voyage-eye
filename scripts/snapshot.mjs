@@ -5,23 +5,11 @@
 import { createHash } from 'node:crypto';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { DATA } from './data-folder.mjs';
+import { chooseSources } from './sources.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const store = join(root, 'data', 'snapshots');
 const TIMEOUT_MS = 120_000;
 const ATTEMPTS = 3;
-
-const all = JSON.parse(await readFile(join(root, 'scripts', 'sources.json'), 'utf8'));
-const args = process.argv.slice(2);
-const onlyMissing = args.includes('--missing');
-const wanted = args.filter((a) => a !== '--missing');
-const unknown = wanted.filter((id) => !all.some((s) => s.id === id));
-if (unknown.length) {
-  console.error(`Unknown source: ${unknown.join(', ')}`);
-  process.exit(2);
-}
-const sources = wanted.length ? all.filter((s) => wanted.includes(s.id)) : all;
 
 async function download(url) {
   for (let attempt = 1; ; attempt++) {
@@ -55,8 +43,9 @@ async function lastEntry(dir) {
   }
 }
 
-async function snapshot({ id, url, file }) {
-  const dir = join(store, id);
+/** Saves today's copy of one timetable, and says in a few words what was done. */
+export async function saveSnapshot({ id, url, file }, { data = DATA, onlyMissing = false } = {}) {
+  const dir = join(data, 'snapshots', id);
   const last = await lastEntry(dir);
   const today = new Date().toISOString().slice(0, 10);
   if (onlyMissing && last?.fetchedAt.startsWith(today)) return 'already fetched today';
@@ -80,10 +69,16 @@ async function snapshot({ id, url, file }) {
   return `${(body.length / 1e6).toFixed(1)} MB${unchanged ? ', unchanged' : ', saved'}`;
 }
 
-const results = await Promise.allSettled(sources.map(snapshot));
-if (onlyMissing) console.log(`--- ${new Date().toISOString()}`);
-results.forEach((r, i) => {
-  const ok = r.status === 'fulfilled';
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${sources[i].id}: ${ok ? r.value : r.reason.message}`);
-});
-process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const onlyMissing = args.includes('--missing');
+  const sources = await chooseSources(args.filter((a) => a !== '--missing'));
+
+  const results = await Promise.allSettled(sources.map((source) => saveSnapshot(source, { onlyMissing })));
+  if (onlyMissing) console.log(`--- ${new Date().toISOString()}`);
+  results.forEach((r, i) => {
+    const ok = r.status === 'fulfilled';
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${sources[i].id}: ${ok ? r.value : r.reason.message}`);
+  });
+  process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;
+}

@@ -91,7 +91,7 @@ export function failureMessage({ step, code, failure }: RouteFailure, calls: Cal
 function causeOf(code: FailureCode): string {
   switch (code) {
     case 'rail-network-unavailable':
-      return 'The rail network (rail/ways.opl) is not in the data folder. Run scripts/rail-network.sh in the Voyage Eye folder, then try again.';
+      return 'The rail network (rail/ways.opl) is not in the data folder. Run npm run setup in the Voyage Eye folder, then try again.';
     case 'unreachable':
       return 'Cannot reach the local server. Check that Voyage Eye is still running.';
     case 'not-found':

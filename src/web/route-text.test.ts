@@ -83,7 +83,7 @@ describe('no route', () => {
 it('says how to get the rail network', () => {
   const failure = { step: 'find', code: 'rail-network-unavailable' } as const;
   expect(failureTitle(failure)).toBe('Rail network not available');
-  expect(failureMessage(failure, calls, DEFAULT_FORMAT)).toContain('scripts/rail-network.sh');
+  expect(failureMessage(failure, calls, DEFAULT_FORMAT)).toContain('npm run setup');
 });
 
 it('never lets unsaved via points pass for saved', () => {
