@@ -5,7 +5,7 @@ import { type AppPicture, type Clicks, PANEL } from './journeys.ts';
 import type { Caption } from './storyboard.ts';
 
 // What the teaser adds to the videos of the app: the opening, the app itself, the captions and the end. Colours and type are
-// those of docs/brand.md. Everything is drawn from the time alone.
+// those of docs/in-depth/brand.md. Everything is drawn from the time alone.
 
 const COLOURS = { background: '#ffffff', soft: '#f5f3f2', ink: '#1c1a20', quiet: '#5f5a5c' };
 export const POPPY = '#e8302a';
@@ -99,7 +99,7 @@ export interface AppPictures {
 }
 
 const CARD = { x: 950, y: 90, scale: 1.88 };
-const SCROLL = { from: 130, to: 716 };
+const SCROLL = { from: 130, to: 566 };
 const APP = {
   toFind: { start: 0.35, end: 1.05 },
   find: 1.2,

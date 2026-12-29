@@ -9,23 +9,24 @@ Voyage Eye turns a train journey you made into an animated map video, on your ow
 
 ![A clip made with Voyage Eye: a map, on which a line follows the railway from one station to the next, with the names of the stations, the date and the distance](docs/media/clip.webp)
 
-- [What it does](#what-it-does)
-- [Install](#install)
-- [Your first video](#your-first-video)
-- [What is covered](#what-is-covered)
-- [Good to know](#good-to-know)
-- [Tested on](#tested-on)
-- [Common problems](#common-problems)
-- [Help and contribute](#help-and-contribute)
+**Made for your YouTube videos, monetised ones included,** as long as you paste the credits in the description. The app writes them for you. We only choose
+maps and timetables whose terms allow commercial use, with one open point: the [Italian timetables](#good-to-know).
+
+**It runs on your own computer.** You use it in your browser, but it is not a website: a small program on your computer does the work. There is no account, and your
+journeys and videos stay with you. Only the pictures of the map come from the internet, from OpenFreeMap. It sees your IP address and the area you look at, but not
+your trains, dates or names. [More about this](SECURITY.md#what-leaves-your-computer).
+
+[Install](#install) · [Your first video](#your-first-video) · [What is covered](#what-is-covered) · [Good to know](#good-to-know) ·
+[Common problems](#common-problems) · [Help and contribute](#help-and-contribute)
 
 ## What it does
 
-- **Finds the train you took,** by stations and date, in France, Spain, Italy and on Eurostar. Other trains, ferries and buses are entered by hand.
+- **Finds the train you took,** by stations and date. Other trains, ferries and buses are entered by hand.
 - **Draws its route on the real railways.** You can correct it with a click on the map.
-- **Makes a video** of 6, 8 or 12 seconds, longer when the journey has several legs. There are five looks, and you choose the colour of the route and the texts.
+- **Makes a video** of 6, 8 or 12 seconds, longer when the journey has several legs. You choose one of five looks, the colour of the route and the texts.
 - **Exports it** as an MP4 file, up to 4K at 60 frames per second, ready for your video editor. It can also save a still image.
 
-It is free and needs no account. The app and the texts in the videos are in English.
+It is free. The app and the texts in the videos are in English.
 
 ![The first page, with three journeys shown as tiles: Holyhead to Dublin, Madrid to Barcelona, and Paris to Marseille](docs/media/journeys.webp)
 
@@ -33,12 +34,11 @@ The journeys in these pictures are only examples.
 
 ## Install
 
-You need a computer with macOS, Windows or Linux, an internet connection, and about 1 GB of free space. You type a few commands, once.
+You need a computer with macOS, Windows or Linux, an internet connection, and about 1 GB of free space, videos not included. You type a few commands, once.
 
 ### 1. Install Node.js
 
-Voyage Eye runs on Node.js, a free program. Download **version 26 or newer** from [nodejs.org](https://nodejs.org/en/download) and install it like any other
-program. On Linux, the version that comes with the system is often too old.
+Download this free program, **version 26 or newer**, from [nodejs.org](https://nodejs.org/en/download), and install it. On Linux, the version that comes with the system is often too old.
 
 ### 2. Get Voyage Eye
 
@@ -63,13 +63,13 @@ Type these commands one after the other. Press Enter after each, and wait until 
 npm install
 ```
 
-This downloads the libraries the app is made with, about 600 MB on the disk.
+This downloads the parts the app is made with.
 
 ```
 npm run setup
 ```
 
-This downloads the railways, the list of stations, and the timetables since January 2026: about 140 MB, then 250 MB on the disk. It first says what it will
+This downloads the railways, the list of stations, and the timetables since January 2026, about 140 MB. It first says what it will
 download, and waits for you to type `y`. It takes a few minutes. You can interrupt it and run it again: it continues where it stopped.
 
 ```
@@ -132,8 +132,7 @@ Trains are found in the timetables saved on your computer:
 | Trenitalia | Italy, and its trains to other countries | 23 May to 12 December 2026, then from about your first setup |
 | Italo | Italy | From about your first setup |
 
-"Your first setup" is the day you first ran `npm run setup`: no archive has the dates before it. Between two saved timetables, times can be some weeks
-old. Only direct trains are found, up to today.
+"Your first setup" is the day you first ran `npm run setup`: no archive has the dates before it. Times can be some weeks old. Only direct trains are found, up to today.
 
 **By hand:** all other trains, such as those inside Great Britain, Ouigo in Spain, Iryo and Trenord, and every ferry and bus.
 
@@ -147,12 +146,11 @@ The page **What is covered**, in the app, says which timetables your computer ha
 
 - **A timetable is not proof that a train ran.** It says what was planned. The route is the most likely one, not a record.
 - **The credits must go with the video.** The map, the railways and the timetables are free to use, but most of their licences ask you to
-  name them. The credit of the map is always in the picture. The rest is in the text of **Copy credits**. [All sources](docs/credits.md).
-- **Italian timetables** may be used free of charge if they are named. Nobody has said clearly whether this includes videos that earn money. [What we know](docs/data-sources.md#italy-open-points).
-- **Only on your own computer.** The app has no login: do not put it on a server or a network. [Security](SECURITY.md) also says what leaves your computer.
-- **Internet:** the map is loaded from the internet while you use the app.
+  name them. The credit of the map is always in the picture. The rest is in the text of **Copy credits**.
+  [Data and licences in short](docs/data-and-licences.md). This is our reading of the terms, not legal advice.
+- **Italian timetables** may be used free of charge if they are named. Nobody has said clearly whether this includes videos that earn money. [What we know](docs/in-depth/data-sources.md#italy-open-points).
+- **Only on your own computer.** The app has no login: do not put it on a server or a network. [Security](SECURITY.md) says why.
 - **Memory:** the app uses about 1.4 GB once it has found a route, and your browser needs its own. It was tested on a computer with 16 GB.
-- **Disk:** about 900 MB, videos not included.
 - **Browser:** use a recent version of Chrome, where exports were tested.
 
 ## Tested on
@@ -160,8 +158,7 @@ The page **What is covered**, in the app, says which timetables your computer ha
 | Computer | What was tested |
 |---|---|
 | Mac with an M1 Pro chip | Used during the whole development. 4K exports in Chrome |
-| Windows | Automatic tests only: installation, and the export of a short video in Chrome, on a machine without a graphics card |
-| Linux | The same as Windows |
+| Windows and Linux | Automatic tests only: installation, and the export of a short video in Chrome, on machines without a graphics card |
 
 Nobody has tried a real Windows or Linux computer yet, so the speed of an export there is not known. If you try one, please
 [tell us how it went](https://github.com/hugobouy/voyage-eye/issues).
@@ -173,9 +170,8 @@ Screen readers and touch screens were not tested.
 
 ## Common problems
 
-**"Voyage Eye needs Node.js 26 or newer."** Install the newer version from [nodejs.org](https://nodejs.org/en/download), then open a new terminal.
-
-**`npm` is not found, or not recognised.** Node.js is not installed, or the terminal was open before. Close it and open a new one.
+**"Voyage Eye needs Node.js 26 or newer", or `npm` is not found.** Install Node.js from [nodejs.org](https://nodejs.org/en/download), then open a new
+terminal.
 
 **On Windows, "running scripts is disabled on this system".** You are in PowerShell. Type `cmd`, press Enter, and try again.
 
@@ -187,34 +183,37 @@ choose another one, then open the address that the app gives:
 - Mac and Linux: `VOYAGE_EYE_PORT=5180 npm start`
 - Windows, in the window opened with `cmd`: `set VOYAGE_EYE_PORT=5180`, then `npm start`
 
-**"Not everything could be downloaded."** The list below that message says what is missing. Run `npm run setup` again, now or later. What was saved is kept.
+**"Not everything could be downloaded", or "Rail network not available".** Stop the app, run `npm run setup` again, and start the app. What was saved is kept.
 
 **A station is not in the list.** Type less, or only the city: the main station comes first.
 
 **"No train found".** Only direct trains are searched: look for each train of a journey with a change. The date may also not be covered.
 You can always enter the train by hand.
 
-**"Rail network not available".** Stop the app, run `npm run setup`, and start it again.
-
 **"Route not found".** A stop is in a country without railways in the app, or has no railway nearby. If the message names a via point, move it or
-remove it. You can also enter by hand only the part of the journey that is covered.
+remove it. Or enter by hand only the part that is covered.
 
 **"This browser cannot export the video".** Your browser cannot make a file of that size. When the message proposes another size, choose it. Otherwise, use a
 recent version of Chrome.
 
-**"Map not loaded".** Check your internet connection, then try again. If other websites work, try a recent version of Chrome: the map also needs WebGL, which draws with
-the graphics card.
+**"Map not loaded".** Check your internet connection, then try again. If other websites work, try a recent version of Chrome.
 
 **"Cannot reach the local server".** The terminal was closed, or the app was stopped. Start it again with `npm start`.
 
 ## Help and contribute
 
 - **A question, a problem or an idea:** [open an issue](https://github.com/hugobouy/voyage-eye/issues). For a security problem, follow [SECURITY.md](SECURITY.md) instead.
-- **To help with the code or the documents:** [CONTRIBUTING.md](CONTRIBUTING.md) says how to start, and lists the documents.
-- **What is next:** the [roadmap](docs/roadmap.md).
+- **To help with the code or the documents:** [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
+- **To know more:** [how it works](docs/how-it-works.md), [what is next](docs/what-is-next.md), and [all documents](docs/README.md).
 
-**Licence.** The code is under the [MIT licence](LICENSE). Timetables, maps and stations keep [their own licences](docs/data-sources.md). The ready-made file of railways is
-OpenStreetMap data, under the ODbL. The pictures on this page contain data of the sources in the [credits](docs/credits.md).
+## How it was made
 
-**Thanks** to the people and organisations who publish the data: the OpenStreetMap contributors, OpenFreeMap, OpenMapTiles, Geofabrik, Trainline, Wikidata, the Transitous
-archive, the railway companies, and the national access points of France, Spain and Italy. None of them made, checked or endorsed this app.
+Voyage Eye was developed with Claude agents (Claude Code, the coding agents of Anthropic), directed and checked by a human. The rules they follow are in
+[AGENTS.md](AGENTS.md). The project is independent of Anthropic.
+
+## Licence and thanks
+
+**Licence.** The code is under the [MIT licence](LICENSE). Timetables, maps and stations keep [their own licences](docs/data-and-licences.md). The ready-made file of railways is
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The pictures on this page contain data of the sources in the [credits](docs/credits.md).
+
+**Thanks** to the people and organisations who publish the data. They are named in the [credits](docs/credits.md). None of them made, checked or endorsed this app.

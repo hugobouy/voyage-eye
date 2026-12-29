@@ -1,4 +1,4 @@
-# Installs the app as the README says, on machines that never had it, and makes a video: see CONTRIBUTING.md.
+# Installs the app as the README says, on machines that never had it, and makes a video: see docs/in-depth/testing.md.
 name: Install
 on:
   workflow_dispatch:

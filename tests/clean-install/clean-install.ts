@@ -5,7 +5,7 @@ import { ALL_FORMATS, EncodedPacketSink, FilePathSource, Input } from 'mediabunn
 import { startApp } from './app.ts';
 
 // What a new user does after `npm run setup`, in Google Chrome and with the real timetables and map. Run by the workflow
-// "Install": see CONTRIBUTING.md. Everything it leaves for people to look at is in RESULTS.
+// "Install": see docs/in-depth/testing.md. Everything it leaves for people to look at is in RESULTS.
 
 const RESULTS = join(import.meta.dirname, '../../node_modules/.cache/clean-install-results');
 /** The short length for one leg. */

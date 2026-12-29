@@ -6,7 +6,7 @@ import { startApp } from './app.ts';
 import { replaceInternet } from './internet.ts';
 
 // The main path, from an empty app to the start of an export. Things are found by their role and visible name, so that
-// a change of layout does not break the test. What it does not cover is listed in CONTRIBUTING.md.
+// a change of layout does not break the test. What it does not cover is listed in docs/in-depth/testing.md.
 
 const LAND = { atlas: LOOKS.atlas.land, night: LOOKS.night.land, paper: LOOKS.paper.land };
 
@@ -1097,7 +1097,7 @@ test('works in a browser that keeps nothing, and says so', async ({ page }) => {
   checkPage();
 });
 
-/** The dark background of docs/brand.md. */
+/** The dark background of docs/in-depth/brand.md. */
 const DARK = 'rgb(23, 21, 26)';
 
 const backgroundOf = (page: Page): Promise<string> =>
@@ -1407,7 +1407,7 @@ async function expectSelected(page: Page, name: string) {
   await expect(page.getByRole('heading', { name: `Not the right line? For ${name}` })).toBeVisible();
 }
 
-/** Opens the credits of the video, and closes them again. */
+/** Opens the credits of the video, checks the full ones below the short ones, and closes them again. */
 async function expectCredits(page: Page, text: RegExp) {
   // With the keyboard, because the page is slow to answer while it draws: see startAndCancelExport.
   const slowly = { timeout: 60_000 };
@@ -1415,7 +1415,8 @@ async function expectCredits(page: Page, text: RegExp) {
   await open.press('Enter', slowly);
   const credits = page.getByLabel('Credits to paste in the video description');
   await expect(credits).toBeFocused(slowly);
-  await expect(credits).toHaveValue(text);
+  await expect(credits).toHaveValue(/\/docs\/credits\.md/);
+  await expect(page.getByLabel('Full credits', { exact: true })).toHaveValue(text);
   await credits.press('Escape', slowly);
   await expect(open).toBeFocused(slowly);
 }

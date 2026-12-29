@@ -13,10 +13,10 @@ export type Clicks = Record<'find' | 'save', { x: number; y: number }>;
 /** What a user would choose on the tab Video. "Made with Voyage Eye" is left out: the end of the teaser says it. */
 const CHOICES: Record<JourneyId, Pick<VideoProject, 'from' | 'to' | 'look' | 'length'>> = {
   france: { from: 'Paris', to: 'Nice', look: 'atlas', length: 'normal' },
-  spain: { from: 'Barcelona', to: 'Seville', look: 'blueprint', length: 'normal' },
-  italy: { from: 'Milan', to: 'Lecce', look: 'countryside', length: 'normal' },
-  britain: { from: 'London', to: 'Penzance', look: 'night', length: 'normal' },
-  sardinia: { from: 'Rome', to: 'Cagliari', look: 'paper', length: 'short' },
+  spain: { from: 'Barcelona', to: 'Seville', look: 'blueprint', length: 'short' },
+  italy: { from: 'Milan', to: 'Lecce', look: 'countryside', length: 'short' },
+  britain: { from: 'London', to: 'Penzance', look: 'night', length: 'short' },
+  sardinia: { from: 'Rome', to: 'Alghero', look: 'paper', length: 'short' },
 };
 
 export const projectOf = (id: JourneyId, journeys: Journeys): VideoProject => ({

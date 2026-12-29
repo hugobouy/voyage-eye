@@ -1,2 +1,2 @@
 @AGENTS.md
-@docs/status.md
+@docs/in-depth/status.md

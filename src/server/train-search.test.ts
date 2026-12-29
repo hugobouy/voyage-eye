@@ -115,6 +115,21 @@ test('gives the part of a train between two stations, with local times and its s
   });
 });
 
+test('takes the credits of the copy, when it has its own', async () => {
+  const credits = { credit: 'Feed, from the archive', shortCredit: 'Archive' };
+  const trains = [train('1', call(paris, '2026-12-17T08:00Z'), call(lille, '2026-12-17T09:00Z'))];
+  const source: TimetableSource = {
+    id: 'feed',
+    name: 'Feed',
+    credit: 'Feed, open licence',
+    ...coverage,
+    load: async () => ({ snapshotDate: '2026-12-10', credits, trains }),
+  };
+  const found = await createTrainSearch([source], stations).search({ date: '2026-12-17', from: 'paris', to: 'lille' });
+  expect(found.trains[0]?.leg.provenance).toMatchObject(credits);
+  expect(found.timetables[0]?.credit).toBe(credits.credit);
+});
+
 test('only finds trains in the right direction, where passengers can get on and off', async () => {
   const search = searchIn(
     train('late', call(paris, '2026-12-17T12:00Z'), call(lille, '2026-12-17T13:00Z')),

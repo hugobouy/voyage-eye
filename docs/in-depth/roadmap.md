@@ -32,7 +32,7 @@ is done. Daily snapshots are the exception and keep running from phase 0 onwards
 
 ## Phase 2: Four countries
 
-- [x] Browser test of the main path (`CONTRIBUTING.md`), before its screens change
+- [x] Browser test of the main path (`testing.md`), before its screens change
 - [x] Ferry and bus, entered by hand, one per journey. The line is a smooth curve through the stops and via points, starting
       with Holyhead – Dublin. Needs a short list of ports
 - [x] Dashed line wherever the real path is not known
@@ -95,18 +95,18 @@ The first release runs on the user's own computer only: see [decisions](decision
       what the page loads from outside; dependencies and GitHub workflows; secrets in the whole git history.
       `SECURITY.md` says that the app has no login and must not be put on a network, and how to report a problem
 - [x] 6. Clean-up before anyone can read it: `LICENSE` (MIT), personal details in the docs, issue forms, dependency updates, version 1.0.0 with its
-      [release notes](release-notes/1.0.0.md). Still to do on GitHub, with task 11: description, topics and settings, and a last look at the old pull requests
+      [release notes](../release-notes/1.0.0.md). Still to do on GitHub, with task 11: description, topics and settings, and a last look at the old pull requests
 - [ ] 7. Test on clean machines. The agent: a GitHub workflow, started by hand, that installs the app as the README says on macOS, Windows and Linux,
       then exports a short video in Chrome and checks the file. The owner: a whole export in Safari and Firefox on the Mac
 - [x] 8. README for users: a short clip, what the app does, installation, a first video in five steps, what is covered, common problems,
       the memory and disk space needed, and what was tested: Windows and Linux by automatic tests only.
       The technical part moves to `CONTRIBUTING.md` and `docs`. Screenshots use invented journeys
-- [x] 9. Teaser of 20 to 30 seconds, made with the app: several looks, a journey of several legs, short titles, invented journeys, the credits its
+- [x] 9. Teaser of 41 seconds, made with the app: several looks, a journey of several legs, short titles, invented journeys, the credits its
       sources require. Silent, unless the owner chooses music whose licence allows it
-- [ ] 10. Final licence review: dependencies, fonts, map, rail network file, short credits (Renfe), teaser, and any news on the
-      Italian timetables ([open point](data-sources.md))
+- [x] 10. Final licence review: dependencies, fonts, map, rail network file, short credits (Renfe), teaser, and any news on the
+      Italian timetables. Nothing stops the release: [result and risks that stay](data-sources.md#final-licence-review)
 - [ ] 11. Publish, in this order: the owner makes the repository public, then the release with the rail network file. Check the
-      links to GitHub in the video and the credits, offer the short credits first, turn on private reports of security problems, protect `main`, and
+      links to GitHub in the video and the credits, turn on private reports of security problems, protect `main`, and
       install once more from the public address. Open an issue that asks contributors to try real Windows and Linux computers. Announce it only after that
 
 **Done when** the app installs from its public address on clean machines, following only the README, and exports a video.

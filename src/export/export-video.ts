@@ -13,7 +13,7 @@ interface VideoFormat {
   fps: number;
 }
 
-/** Bits per second for 3840×2160 at 60 frames per second, within what YouTube recommends (docs/assessment.md). */
+/** Bits per second for 3840×2160 at 60 frames per second, within what YouTube recommends (docs/in-depth/assessment.md). */
 const MOST_BITS = 60_000_000;
 
 /**

@@ -1,6 +1,6 @@
 import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { Timetable, TimetableSource, TimetableTrain } from '../core/timetable.ts';
 
 // The saved copies of a timetable, whatever its format, and which one to use for a date. Shared by the providers.
@@ -10,7 +10,15 @@ export interface Copy {
   file: string;
   /** YYYY-MM-DD, the day it was saved. */
   date: string;
+  /** Saved by `scripts/archive.mjs`, from the Transitous archive. Otherwise it comes from the operator. */
+  isFromArchive: boolean;
 }
+
+/** What a feed says about itself. */
+type About = Omit<TimetableSource, 'load' | 'savedDays'> & {
+  /** For the copies of the archive, when they were not published at the same place as ours. */
+  archiveCredits?: Timetable['credits'];
+};
 
 /** An older copy is only useful when the newest one stops too early or is damaged, so do not go far back. */
 const MAX_EARLIER = 5;
@@ -26,7 +34,7 @@ const MIN_SHARE = 0.1;
  * of a date, or undefined when the copy does not cover it.
  */
 export function createCopiesSource(
-  { id, name, credit, shortCredit, domesticIn, internationalIn }: Omit<TimetableSource, 'load' | 'savedDays'>,
+  { id, name, credit, shortCredit, archiveCredits, domesticIn, internationalIn }: About,
   folders: string[],
   read: (copy: Copy, date: string) => Promise<TimetableTrain[] | undefined>,
 ): TimetableSource {
@@ -37,7 +45,8 @@ export function createCopiesSource(
     for (const copy of copies) {
       try {
         const trains = await read(copy, date);
-        if (trains) return { snapshotDate: copy.date, trains };
+        const credits = copy.isFromArchive ? archiveCredits : undefined;
+        if (trains) return { snapshotDate: copy.date, ...(credits && { credits }), trains };
       } catch (error) {
         console.error(`The timetable ${copy.file} could not be read:`, error);
         // The cause may be passing, so the next search tries again.
@@ -75,7 +84,10 @@ export function isCovered(count: number, busiest: number): boolean {
   return count > 0 && count >= busiest * MIN_SHARE;
 }
 
-/** Reads <folder>/<date>/<name>.zip or .gz in each folder, oldest first. A folder may be missing. */
+/**
+ * Reads <folder>/<date>/<name>.zip or .gz in each folder, oldest first. A folder may be missing. The folder of a feed is in
+ * `snapshots` or in `archive`.
+ */
 async function listCopies(folders: string[]): Promise<Copy[]> {
   const lists = await Promise.all(folders.map(listFolder));
   return lists.flat().sort((a, b) => compare(a.date, b.date) || compare(a.file, b.file));
@@ -92,12 +104,19 @@ function copiesFor(date: string, copies: Copy[]): Copy[] {
 }
 
 async function listFolder(folder: string): Promise<Copy[]> {
+  const isFromArchive = basename(dirname(folder)) === 'archive';
   const entries = await readdirIfPresent(folder);
   const days = entries.filter((entry) => entry.isDirectory() && isDate(entry.name));
   const lists = await Promise.all(
     days.map(async ({ name: date }) => {
       const names = await readdir(join(folder, date));
-      return names.filter((name) => /\.(zip|gz)$/.test(name)).map((name) => ({ file: join(folder, date, name), date }));
+      return names
+        .filter((name) => /\.(zip|gz)$/.test(name))
+        .map((name) => ({
+          file: join(folder, date, name),
+          date,
+          isFromArchive,
+        }));
     }),
   );
   return lists.flat();
