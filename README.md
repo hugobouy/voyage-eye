@@ -34,7 +34,20 @@ The journeys in these pictures are only examples.
 
 ## Install
 
-You need a computer with macOS, Windows or Linux, an internet connection, and about 1 GB of free space, videos not included. You type a few commands, once.
+You need an internet connection, and to type a few commands, once.
+
+### What your computer needs
+
+| | Needed | Good to have |
+|---|---|---|
+| **System** | macOS, Windows or Linux | |
+| **Memory** | 8 GB (our estimate) | 16 GB, as on the computer we use |
+| **Disk** | 1 GB of free space, and more for your videos | |
+| **Graphics** | Any that draws maps in the browser (WebGL) | A graphics card or chip that encodes H.264 video. Most computers have one |
+| **Browser** | A recent Chrome, Safari or Firefox | |
+
+The railways alone take about 1.4 GB of memory, and the browser needs its own. We have not tried a computer with less than 16 GB. Without help from the graphics card,
+an export still works, but can take many minutes in 4K. If it is slow, choose 1080p and 30 frames per second.
 
 ### 1. Install Node.js
 
@@ -150,15 +163,13 @@ The page **What is covered**, in the app, says which timetables your computer ha
   [Data and licences in short](docs/data-and-licences.md). This is our reading of the terms, not legal advice.
 - **Italian timetables** may be used free of charge if they are named. Nobody has said clearly whether this includes videos that earn money. [What we know](docs/in-depth/data-sources.md#italy-open-points).
 - **Only on your own computer.** The app has no login: do not put it on a server or a network. [Security](SECURITY.md) says why.
-- **Memory:** the app uses about 1.4 GB once it has found a route, and your browser needs its own. It was tested on a computer with 16 GB.
-- **Browser:** use a recent version of Chrome, Safari or Firefox.
 
 ## Tested on
 
 | Computer | What was tested |
 |---|---|
 | Mac with an M1 Pro chip | Used during the whole development. 4K exports in Chrome, and whole exports in Safari 27 and Firefox 149 |
-| Windows and Linux | Automatic tests only: installation, and the export of a short video in Chrome, on machines without a graphics card |
+| Windows and Linux | Automatic tests only, on machines without a graphics card: installation, a train search, and the export of a short 1080p video in Chrome |
 
 Nobody has tried a real Windows or Linux computer yet, so the speed of an export there is not known. If you try one, please
 [tell us how it went](https://github.com/hugobouy/voyage-eye/issues).

@@ -2,7 +2,7 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-29. **Phase:** 5 (public release), on the branch `phase-5`. Tasks 2 to 6 and 8 to 10 are done, and task 1 except its publication, see the [roadmap](roadmap.md).
+**Updated:** 2026-12-29. **Phase:** 5 (public release), on the branch `phase-5`. Tasks 1 to 10 are done, except the publication of the file of task 1, see the [roadmap](roadmap.md).
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
 corrected, and one video in one of five looks. Journeys are shown as tiles, and each one has a page with the tabs Route and Video.
@@ -15,15 +15,17 @@ corrected, and one video in one of five looks. Journeys are shown as tiles, and 
 - **Journeys to a file and back,** from the settings.
 - **Two independent reviews** of phase 5, security and licences. Nothing serious was found. What was left is in [SECURITY.md](../../SECURITY.md) and below.
 - **README** with screenshots, and a teaser made with the app (`experiments/teaser`).
+- **Clean machines:** a workflow installs the app on macOS, Windows and Linux and exports a video, see [tests](testing.md). It uses a short invented railway
+  until the ready-made file is published.
 - **Documents in two levels:** short pages for people in `docs`, details here. `npm test` checks the links between them.
 
 ## Next, in order
 
-1. Task 7: the workflow that installs the app on macOS, Windows and Linux must pass on all three, or the README says
-   what was tested. The part of the owner is done.
-2. The owner merges `phase-5` into `main`.
-3. Task 11, publication. The rail network file must be published before anyone can install the app. Look at the answer to the Italian
+1. The owner reviews the final pull request and merges `phase-5` into `main`.
+2. Task 11, publication. The rail network file must be published before anyone can install the app. Look at the answer to the Italian
    association, due by 17 January 2027 ([open point](data-sources.md)).
+3. Once the rail network file is published: run the workflow "Install" from `main` with the past timetables. Its page must say that the published
+   file was used. Then remove the replacement in `tests/clean-install` (`ways.opl`, and its part of `check-setup.mjs`).
 4. The owner decides on a backup of all of `data`: the file of journeys does not contain the timetables.
 
 The daily job of the owner saves new timetables by itself. Its weak points, none seen in practice: nothing tells the user when it fails (look at

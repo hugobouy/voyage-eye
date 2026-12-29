@@ -96,7 +96,7 @@ The first release runs on the user's own computer only: see [decisions](decision
       `SECURITY.md` says that the app has no login and must not be put on a network, and how to report a problem
 - [x] 6. Clean-up before anyone can read it: `LICENSE` (MIT), personal details in the docs, issue forms, dependency updates, version 1.0.0 with its
       [release notes](../release-notes/1.0.0.md). Still to do on GitHub, with task 11: description, topics and settings, and a last look at the old pull requests
-- [ ] 7. Test on clean machines. The agent: a GitHub workflow, started by hand, that installs the app as the README says on macOS, Windows and Linux,
+- [x] 7. Test on clean machines. The agent: a GitHub workflow, started by hand, that installs the app as the README says on macOS, Windows and Linux,
       then exports a short video in Chrome and checks the file. The owner: a whole export in Safari and Firefox on the Mac
       (done on 2026-12-29)
 - [x] 8. README for users: a short clip, what the app does, installation, a first video in five steps, what is covered, common problems,
