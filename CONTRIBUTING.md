@@ -77,12 +77,9 @@ One checks at three sizes that the page of a journey never scrolls, that only it
 Four are about the first page: it comes back where it was scrolled to, the panel to add a journey keeps what was typed, its fields and lists stay in sight in a low window, and
 deleting journeys moves the focus to the next one, with a button that is seen when the pointer or the focus is on its tile.
 Three are about the settings: they come back too, a file being exported keeps its own, and the app works when the browser blocks
-<<<<<<< HEAD
 storage. One uses the finished page, as `npm start` serves it, where the browser refuses what the page is not allowed to load; the others use
-the one of `npm run dev`. One chooses the size and speed of the file and saves a still image. One opens "What is covered" from the search and comes back to
-=======
-storage. One saves all journeys to a file and adds them back, after a damaged file was refused. One chooses the size and speed of the file and saves a still image. One opens "What is covered" from the search and comes back to
->>>>>>> origin/phase-5
+the one of `npm run dev`. One saves all journeys to a file and adds them back, after a damaged file was refused. One chooses the size and speed of
+the file and saves a still image. One opens "What is covered" from the search and comes back to
 what was typed, and one finds a route behind that page. It does **not** cover:
 
 - a finished video file, and how the map and the video look: watch one exported video;
