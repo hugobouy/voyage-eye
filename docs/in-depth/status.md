@@ -19,8 +19,8 @@ corrected, and one video in one of five looks. Journeys are shown as tiles, and 
 
 ## Next, in order
 
-1. Task 7: the workflow that installs the app on macOS, Windows and Linux must pass on all three, and the owner exports a video in Safari and in
-   Firefox. Then complete "Tested on" and "Browser" in the README, and the release notes.
+1. Task 7: the workflow that installs the app on macOS, Windows and Linux must pass on all three, or the README says
+   what was tested. The part of the owner is done.
 2. The owner merges `phase-5` into `main`.
 3. Task 11, publication. The rail network file must be published before anyone can install the app. Look at the answer to the Italian
    association, due by 17 January 2027 ([open point](data-sources.md)).
@@ -100,5 +100,6 @@ The daily job of the owner saves new timetables by itself. Its weak points, none
 - Journeys saved before 1.0.0 with a Renfe train name the archive in their credits, even when it was not used.
 - Between two legs, the icon can pass over the name of the station for a moment. The names of the two ends avoid it.
 
-**Checked by the owner** on 2026-12-28: the journey page in Safari, Zen (made from Firefox) and Chrome. **Not checked anywhere:** screen readers and touch.
+**Checked by the owner** on 2026-12-28: the journey page in Safari, Zen (made from Firefox) and Chrome, and on 2026-12-29 a whole
+export in Safari 27 and Firefox 149. **Not checked anywhere:** screen readers and touch.
 The agent cannot test Safari (its remote automation is off) or Firefox (it does not start in the agent's restricted shell).

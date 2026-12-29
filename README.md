@@ -151,20 +151,17 @@ The page **What is covered**, in the app, says which timetables your computer ha
 - **Italian timetables** may be used free of charge if they are named. Nobody has said clearly whether this includes videos that earn money. [What we know](docs/in-depth/data-sources.md#italy-open-points).
 - **Only on your own computer.** The app has no login: do not put it on a server or a network. [Security](SECURITY.md) says why.
 - **Memory:** the app uses about 1.4 GB once it has found a route, and your browser needs its own. It was tested on a computer with 16 GB.
-- **Browser:** use a recent version of Chrome, where exports were tested.
+- **Browser:** use a recent version of Chrome, Safari or Firefox.
 
 ## Tested on
 
 | Computer | What was tested |
 |---|---|
-| Mac with an M1 Pro chip | Used during the whole development. 4K exports in Chrome |
+| Mac with an M1 Pro chip | Used during the whole development. 4K exports in Chrome, and whole exports in Safari 27 and Firefox 149 |
 | Windows and Linux | Automatic tests only: installation, and the export of a short video in Chrome, on machines without a graphics card |
 
 Nobody has tried a real Windows or Linux computer yet, so the speed of an export there is not known. If you try one, please
 [tell us how it went](https://github.com/hugobouy/voyage-eye/issues).
-
-<!-- TO COMPLETE after the owner's test, before the release: exports in Safari and in Firefox on the Mac.
-     Then correct the line "Browser" in "Good to know" too. Until then, nothing is said about them here. -->
 
 Screen readers and touch screens were not tested.
 
