@@ -106,7 +106,7 @@ The first release runs on the user's own computer only: see [decisions](decision
 - [x] 10. Final licence review: dependencies, fonts, map, rail network file, short credits (Renfe), teaser, and any news on the
       Italian timetables. Nothing stops the release: [result and risks that stay](data-sources.md#final-licence-review)
 - [ ] 11. Publish, in this order: the owner makes the repository public, then the release with the rail network file. Check the
-      links to GitHub in the video and the credits, offer the short credits first, turn on private reports of security problems, protect `main`, and
+      links to GitHub in the video and the credits, turn on private reports of security problems, protect `main`, and
       install once more from the public address. Open an issue that asks contributors to try real Windows and Linux computers. Announce it only after that
 
 **Done when** the app installs from its public address on clean machines, following only the README, and exports a video.

@@ -2,41 +2,31 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-29. **Phase:** 5 (public release) has started. Phases 0 to 4 are done and merged into `main`.
+**Updated:** 2026-12-29. **Phase:** 5 (public release), on the branch `phase-5`. Tasks 2 to 6 and 8 to 10 are done, and task 1 except its publication, see the [roadmap](roadmap.md).
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
 corrected, and one video in one of five looks. Journeys are shown as tiles, and each one has a page with the tabs Route and Video.
 
 ## Done
 
-- **Phase 0 and 1:** sources, daily copies, path finder, manual entry, route with via points, train search, video.
-- **Train search:** SNCF, Trenitalia France, Eurostar, Renfe (two feeds), Trenitalia and Italo. A train in two timetables is
-  shown once. A warning names the stops without rail data before the journey is saved.
-- **Older dates:** `node scripts/archive.mjs` was run on this Mac: most of 2026 is covered, with holes
-  ([table](data-sources.md)).
-- **Rail data:** France, Great Britain, Italy, Spain (both gauges), Belgium, the Netherlands and North Rhine-Westphalia.
-  `scripts/rail-network.sh` does everything from the download on. 13 reference routes pass.
-- **Ferry and bus** by hand, with 129 ports, a dashed indicative line and an icon on the moving dot.
-- **Browser test** of the main path, in `npm run check` and on GitHub.
-- **Journeys of several legs:** legs can be added, changed, moved and removed. The map and the video show all of them: 8 seconds, and
-  2 more for each other leg.
-- **Phase 4:** options saved with the journey, length, colour and texts of the video, size and speed of the file, still image, short credits, new
-  style, settings, sketches, tiles, one page for each journey, "Map look", "What is covered".
-- **The check of phase 4:** on 2026-12-28 a train, a ferry and a journey of four legs were exported in 4K, in the short, normal and long
-  length, and a train in 1080p at 30 frames per second. The files were read back and looked at every half second. Two independent reviews were made, one of
-  the data and the pages, one of the video, and their findings were fixed. `npm run check:routes` passes. After the owner's first look, the pages were made to
-  fit the window and compared with the mockup side by side, texts in the video got outlines in the colour of the map below, and this was reviewed too.
+- **Phases 0 to 4:** search in the timetables of seven sources, entry by hand, routes on the real railways of seven regions, journeys of several legs, five looks,
+  export in up to 4K. What each phase brought is in the [roadmap](roadmap.md).
+- **Installation:** `npm install`, `npm run setup`, `npm start`. The ready-made rail network is made and checked, but not published yet.
+- **Journeys to a file and back,** from the settings.
+- **Two independent reviews** of phase 5, security and licences. Nothing serious was found. What was left is in [SECURITY.md](../SECURITY.md) and below.
+- **README** with screenshots, and a teaser made with the app (`experiments/teaser`).
 
 ## Next, in order
 
-1. Phase 5, task by task, from the [roadmap](roadmap.md), on the branch `phase-5`. The plan was accepted on 2026-12-29.
-2. After task 3, the owner exports a video in Safari and in Firefox.
-3. Decide on a backup of all of `data` (see "No backup" below): the file of task 4 covers the journeys only. The saved journeys alone were copied on 28 December to
-   the owner's documents, before phase 4 changed what is saved with them.
+1. Task 7: the workflow that installs the app on macOS, Windows and Linux must pass on all three, and the owner exports a video in Safari and in
+   Firefox. Then complete "Tested on" and "Browser" in the README, and the release notes.
+2. The owner merges `phase-5` into `main`.
+3. Task 11, publication. The rail network file must be published before anyone can install the app. Look at the answer to the Italian
+   association, due by 17 January 2027 ([open point](data-sources.md)).
+4. The owner decides on a backup of all of `data`: the file of journeys does not contain the timetables.
 
-The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Its weak points, none seen
-in practice: nothing tells the user when it fails (look at `data/snapshots/job.log`), a day is lost if the Mac is off or offline
-at all its runs, and only the first bytes of a download are checked.
+The daily job of the owner saves new timetables by itself. Its weak points, none seen in practice: nothing tells the user when it fails (look at
+`data/snapshots/job.log`), a day is lost if the computer is off or offline at all its runs, and only the first bytes of a download are checked.
 
 ## Known limitations
 
@@ -44,8 +34,10 @@ at all its runs, and only the first bytes of a download are checked.
 - **Trains without a route:** no rail data for Switzerland, Luxembourg, southern Germany and Portugal. On 27 December, no
   Eurostar train had such a stop, and 690 of 4,975 SNCF trains did. A station near a track can still have no connecting line.
   One leg without a route blocks the video of the whole journey.
-- **No backup:** `data/snapshots`, `data/archive` and `data/voyage-eye.sqlite` are not copied to another disk. Snapshots and saved
-  journeys cannot be made again.
+- **No backup:** nothing in `data` is copied to another disk. The journeys can be saved to a file. Timetables saved by the daily job cannot be downloaded again.
+- **A backup over 20 MB,** thousands of journeys, can be saved but not added back.
+- **Security, left as they are:** a proxy that leaves no mark is not detected, Italian timetables unpack without a limit, and a redirect to `http` is followed
+  for daily timetables.
 - **Great Britain:** manual entry only, because the schedule needs an account (D3).
 - **Spain:** Ouigo seems to need an API key, no source was found for Iryo. Renfe's file may list a few coaches as trains.
 - **Italy, licence:** the timetables may be used free of charge if the source is named, but nobody has confirmed it for monetised videos in
@@ -66,9 +58,8 @@ at all its runs, and only the first bytes of a download are checked.
 
 ## Manual entry
 
-- Saved journeys are in `data/voyage-eye.sqlite`. **Do not delete it:** it holds the owner's journeys. It was converted to legs on 28
-  December, so versions before phase 3 cannot open it. `voyage-eye-before-legs.sqlite` is the copy made just before.
-- **Search order:** "edinburgh" lists Waverley third and "milano c" lists Centrale third. "firenze smn" finds nothing.
+- Saved journeys are in `data/voyage-eye.sqlite`. **Do not delete it.** A file from before phase 3 is converted at the first
+  start, and older versions cannot open it any more. `voyage-eye-before-legs.sqlite` is the copy made just before.
 - A train from a timetable cannot be corrected by hand: it is searched again, or entered by hand and marked so.
 - A new leg always opens on the train search, also where it has no trains (Great Britain).
 - After a ferry, the departure of the next train is not filled in, because trains do not stop at ports.
@@ -102,28 +93,11 @@ at all its runs, and only the first bytes of a download are checked.
 - The camera can cross fast between two legs that start far apart, faster still in the long length ([design](design.md)).
 - A hidden date is left out of the video, the credits and the name of the file. The credits still say when the timetable was saved.
 - A single word of about 58 letters as departure gets no name on the map.
-- Two copies of a Renfe timetable, ours and the archive's, have the same credit, which names the archive for both. To correct in the licence review.
 - Between 1.5 and 3 s the map can show no town name, because towns are chosen for the final view.
 - Names fade before the credit of the map, but the route and the dots of stops can still pass over it.
 - Where several stops are very close, one can have a dot without a name.
+- Journeys saved before 1.0.0 with a Renfe train name the archive in their credits, even when it was not used.
 - Between two legs, the icon can pass over the name of the station for a moment. The names of the two ends avoid it.
 
 **Checked by the owner** on 2026-12-28: the journey page in Safari, Zen (made from Firefox) and Chrome. **Not checked anywhere:** screen readers and touch.
 The agent cannot test Safari (its remote automation is off) or Firefox (it does not start in the agent's restricted shell).
-
-## Local environment
-
-- Apple M1 Pro, 16 GB memory. The owner's app may be running on ports 5173 and 8787: use the `VOYAGE_EYE_*` variables of
-  [the architecture](architecture.md) for another copy, with its own data folder.
-- Node.js 26.15.1 (LTS), the official build, is in `~/.local/opt/node-v26.15.1`. The snapshot job uses it: if that
-  folder is moved or replaced, run `scripts/daily-snapshot.sh install` again.
-- `~/.zshrc` puts that folder first, so new terminals use it. Homebrew's 22.4.1 is still installed and too old. It was not
-  updated through Homebrew because that also upgrades 11 libraries, some shared with other programs.
-- Installed: Homebrew, Java 22, Maven, `osmium`, `gh` (signed in), Playwright's Chromium. Missing: Docker, `ffmpeg`, PDF tools.
-- Maven and osmium were installed with `--ignore-dependencies`, because Homebrew wanted to upgrade
-  Java and a library Node.js needs. A later `brew install` or `brew upgrade` may do so.
-- `data/` is local and ignored by git. **Do not delete `data/snapshots`:** its copies cannot be downloaded again. A new clone or
-  git worktree does not contain `data/`.
-- `data/rail/ways-fr-gb-it.opl` is the rail network of phase 1, kept as a fallback. `data/routing` also holds OpenRailRouting
-  with France, Great Britain and Italy, for checking only: `results/scripts/router.sh serve`, then
-  `node results/scripts/route.mjs`, from that folder.

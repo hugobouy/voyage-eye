@@ -10,12 +10,6 @@ const PROVENANCE: Record<Provenance['kind'], string> = {
   manual: 'entered by hand',
 };
 
-/**
- * Whether viewers can open the repository, and so the page the short credits link to. Until then the full credits come
- * first. To change when the repository becomes public.
- */
-export const IS_REPOSITORY_PUBLIC = false;
-
 /** Videos already published link to it: never move this page, and never remove a source from it. */
 const FULL_CREDITS = 'https://github.com/hugobouy/voyage-eye/blob/main/docs/credits.md';
 
