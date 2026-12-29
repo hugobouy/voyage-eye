@@ -219,6 +219,7 @@ its SHA-256, so a change on their side cannot reach users unseen. To update it, 
   looked up the station in OpenStreetMap. The list was wrong for 68 stations, among them Almería (5.7 km), Villena AVE
   (5.3 km), Villarrubia de Córdoba (19 km), Huelva and Susa. `src/providers/trainline/corrections.ts` gives their positions in
   OpenStreetMap. In the other cases the timetable was wrong, and we use the list anyway.
+- **Main stations.** The list marks about 700, and the search puts them first in their city. We added Edinburgh Waverley. For Paris it is the Gare du Nord, for London St Pancras.
 - One entry has the code of Heras, in Cantabria, but the name and position of a village 296 km away, "Las Heras". It is
   corrected too. We do not refuse a code because the position is far: elsewhere it was the position that was wrong, by
   4,000 km for Napoli Afragola.

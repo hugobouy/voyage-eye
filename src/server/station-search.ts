@@ -33,11 +33,11 @@ const isAWord = (text: string, typed: string) =>
 
 /** Prepares the list once, and returns the function that searches it. */
 export function createStationSearch(list: ListedStation[]): (query: string) => Station[] {
-  const entries = list.map(({ station, aliases }) => {
+  const entries = list.map(({ station, aliases, isMain = false }) => {
     const name = toSearchText(toWords(station.name));
     const others = new Set(aliases.map((alias) => toSearchText(toWords(alias))));
     others.delete(name);
-    return { station, name, aliases: [...others] };
+    return { station, name, aliases: [...others], isMain };
   });
 
   return (query) => {
@@ -46,7 +46,7 @@ export function createStationSearch(list: ListedStation[]): (query: string) => S
     const wholeQuery = toSearchText(typed);
 
     const found = [];
-    for (const { station, name, aliases } of entries) {
+    for (const { station, name, aliases, isMain } of entries) {
       const missing = typed.filter((word) => !startsAWord(name, word));
       const inName = missing.length === 0;
       // The name and one alias may share the work: "brussels midi" finds "Bruxelles-Midi".
@@ -59,7 +59,9 @@ export function createStationSearch(list: ListedStation[]): (query: string) => S
         name,
         // Smaller is better, the first difference decides.
         rank: [
-          name === wholeQuery ? 0 : beginsName ? 1 : 2,
+          name === wholeQuery ? 0 : beginsName || (isMain && aliases.includes(wholeQuery)) ? 1 : 2,
+          // "marseille" means "Marseille St-Charles", also when other names are shorter.
+          isMain ? 0 : 1,
           inName ? 0 : 1,
           // Complete words first: "angers" means "Angers St-Laud" more than "Angersbach".
           typed.every((word) => isAWord(name, word)) ? 0 : 1,

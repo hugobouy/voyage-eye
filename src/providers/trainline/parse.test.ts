@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { parseStations } from './parse.ts';
 
 const COLUMNS =
-  'id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;is_suggestable;trenitalia_id;renfe_id;trenord_id;atoc_id;same_as;info:de;info:en'.split(
+  'id;name;uic;latitude;longitude;parent_station_id;country;time_zone;is_city;is_main_station;is_suggestable;trenitalia_id;renfe_id;trenord_id;atoc_id;same_as;info:de;info:en'.split(
     ';',
   );
 
@@ -137,4 +137,17 @@ test('corrects the stations that the list puts in the wrong place', () => {
   );
   expect(almeria?.station).toMatchObject({ name: 'Almería', position: [-2.4547, 36.835] });
   expect(heras).toMatchObject({ station: { name: 'Heras', position: [-3.7666, 43.401] }, uic: '7105661' });
+});
+
+test('knows the main stations, and names that the list does not have', () => {
+  const [charles, blancarde, waverley, atocha] = parseStations(
+    csv(
+      { id: '1', name: 'Marseille St-Charles', is_main_station: 't' },
+      { id: '2', name: 'Marseille Blancarde', is_main_station: 'f' },
+      { id: '8225', name: 'Edinburgh Waverley' },
+      { id: '6667', name: 'Madrid Atocha' },
+    ),
+  );
+  expect([charles, blancarde, waverley].map((each) => each?.isMain)).toEqual([true, undefined, true]);
+  expect(atocha?.aliases).toEqual(['Madrid Puerta de Atocha']);
 });
