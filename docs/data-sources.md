@@ -47,9 +47,19 @@ and Luxembourg – Rodange, Trenitalia Lugano – Zürich and Brig – Basel, Tr
 
 - **Coverage: settled.** The official file of 18 December has 774 Frecciarossa, 32 Frecciabianca
   and 15 Frecciargento entries, plus Intercity and regional trains.
-- **Licence.** [One project](https://github.com/StructuralWizard/TrainRadar/pull/94) reports a Ministry reply that NAP data may be downloaded
-  freely without an agreement. Second-hand: ask for our own confirmation before release. Until then the credit names the
-  operator, the access point and its address, and says nothing about a licence.
+- **Licence, checked 2026-12-29.** The access point marks both files "No licence – No contract" and shows no other terms. All we
+  found says that they may be reused:
+  - The [European catalogue](https://www.its-platform.eu/wp-content/uploads/ITS-Platform/AchievementsDocuments/NAP/EU%20EIP_Coord.%20Metadata%20Catalogue_v2.0_191115.pdf)
+    that defines this label (2.2.7.1) uses it for data without a contract or a licence to agree on. It is also the value
+    selected by default, so an operator may not have chosen it.
+  - The office of the Ministry that runs the access point (DGSSA, Div. 4) answered [zugx](https://github.com/simon04/zugx/blob/main/docs/licence-requests/it-trenitalia-cciss.md)
+    on 7 December 2026: the data can be downloaded and used free of charge, without a licence agreement, and the source must be named. The
+    project publishes the whole reply. [TrainRadar](https://github.com/StructuralWizard/TrainRadar/pull/94) reports the same answer, of 24 November.
+  - [Regulation (EU) 2017/1926](https://eur-lex.europa.eu/eli/reg_del/2017/1926/oj), article 8, requires that such data can be reused.
+  - **Open point, to know** (accepted by the owner on 2026-12-29, who chose not to ask the Ministry): the reply does not mention commercial use, though it sets no limit, and Trenitalia itself has not answered zugx. An association
+    has asked the Ministry [which licence applies](https://github.com/dataciviclab/data-advocacy/issues/57), with an answer due by 17 January 2027: look at
+    it in the final licence review. If the answer is no, Italian trains go back to manual entry.
+  - The credit names the operator, the access point and its address, and says nothing about a licence.
 - **Trenitalia file, read 2026-12-27.** Published 18 December, valid from 19 December to 12 June 2027. About 6,200 trains
   on a weekday and 3,600 on a Sunday: high-speed, Intercity, night, regional and suburban trains, and the whole route of the
   trains to France, Switzerland, Germany and Austria. It names one operator only, Trenitalia. Trenord's trains are not in it:

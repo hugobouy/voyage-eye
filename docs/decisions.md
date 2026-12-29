@@ -73,6 +73,12 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | The logo: an eye whose lower lid is a route between two stations, in ink and poppy red. Buttons are ink, never red. Replaces the blue-green accent. See `brand.md` | 2026-12-28 |
 | Phase 4 adds to the saved journeys without converting the file: what is missing has a default value | 2026-12-28 |
 | Until the repository is public, the page offers the full credits first: the link of the short ones leads nowhere before | 2026-12-28 |
+| The first public release is for local use only. Hosting on a server is a possible future release (D4 still holds) | 2026-12-29 |
+| The public release includes the Italian timetables. The Ministry's written reply to another project is enough for D1, and we do not ask it ourselves. What stays uncertain is in `data-sources.md` | 2026-12-29 |
+| French becomes multi-language support, in a future release | 2026-12-29 |
+| The first release does not wait for a test on a real Windows or Linux computer: automatic tests on GitHub's machines are enough, and the README says so | 2026-12-29 |
+| Installation is Node.js, `npm install`, `npm run setup` and `npm start`. No installer and no Docker. The least to build and maintain (D6). It asks users to open a terminal (was P12) | 2026-12-29 |
+| Journeys can be saved to a file and added back. The app does not copy the timetables: the user copies the folder `data`. Journeys cannot be made again, and the file is also a way to move to another computer (was P13) | 2026-12-29 |
 
 ## Open
 

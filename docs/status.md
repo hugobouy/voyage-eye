@@ -2,7 +2,7 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-29. **Phase:** 5 (public release) is next and not planned yet. Phases 0 to 4 are done and merged into `main`.
+**Updated:** 2026-12-29. **Phase:** 5 (public release) has started. Phases 0 to 4 are done and merged into `main`.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
 corrected, and one video in one of five looks. Journeys are shown as tiles, and each one has a page with the tabs Route and Video.
@@ -29,9 +29,9 @@ corrected, and one video in one of five looks. Journeys are shown as tiles, and 
 
 ## Next, in order
 
-1. Plan phase 5 with the owner, from the list in the [roadmap](roadmap.md). Before the public release: written confirmation
-   for the Italian data.
-2. Decide on a backup of all of `data` (see "No backup" below). The saved journeys alone were copied on 28 December to
+1. Phase 5, task by task, from the [roadmap](roadmap.md), on the branch `phase-5`. The plan was accepted on 2026-12-29.
+2. After task 3, the owner exports a video in Safari and in Firefox.
+3. Decide on a backup of all of `data` (see "No backup" below): the file of task 4 covers the journeys only. The saved journeys alone were copied on 28 December to
    the owner's documents, before phase 4 changed what is saved with them.
 
 The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Its weak points, none seen
@@ -48,6 +48,8 @@ at all its runs, and only the first bytes of a download are checked.
   journeys cannot be made again.
 - **Great Britain:** manual entry only, because the schedule needs an account (D3).
 - **Spain:** Ouigo seems to need an API key, no source was found for Iryo. Renfe's file may list a few coaches as trains.
+- **Italy, licence:** the timetables may be used free of charge if the source is named, but nobody has confirmed it for monetised videos in
+  so many words. Accepted by the owner, see [data sources](data-sources.md).
 - **Italy:** Trenord is not in the file. Italo has nothing before 26 December 2026, and cannot be searched from Treviso.
 - **Unexplained:** one test render of Paris – Lyon came out empty, once, during development. It never happened in the app.
 

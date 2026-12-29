@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 5, not planned in detail yet. Phases 0 to 4 are done.
+**Status:** accepted. **Current phase:** 5, plan accepted on 2026-12-29. Phases 0 to 4 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -82,19 +82,43 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md).
 
 ## Phase 5: Public release
 
-- [ ] Ready-made rail network file, published under ODbL (D8)
-- [ ] Simple installation, tested on a clean machine
-- [ ] Final licence review, including written confirmation for Italy and the short credits (Renfe, Italy)
-- [ ] Licence file, contribution guide, screenshots
-- [ ] Once the repository is public: check the links to GitHub in the video and the credits, and offer the short credits first
+The first release runs on the user's own computer only: see [decisions](decisions.md). Tasks are in order, because the README and the teaser show the final screens and commands.
 
-**Done when** someone else can install it and export a video without help.
+- [ ] 1. Ready-made rail network file (D8): about 41 MB compressed, with its date, its checksum and the ODbL notice. Attached to a GitHub release, not in git
+- [ ] 2. `npm run setup`: checks Node.js, then downloads the rail network and the timetables, today's and past ones. Says the size first, can be
+      interrupted and run again, and needs neither `osmium` nor a shell script
+- [ ] 3. `npm start`: the finished page and the API from one server, at one address. `npm run dev` stays for contributors
+- [ ] 4. Save all journeys to a file, and add them back from one
+- [ ] 5. Light security review of the local app, by an independent agent, and its fixes:
+      requests from other websites and other computers, also through a proxy; downloaded files that are damaged, hostile or huge; files read by task 4;
+      what the page loads from outside; dependencies and GitHub workflows; secrets in the whole git history.
+      `SECURITY.md` says that the app has no login and must not be put on a network, and how to report a problem
+- [ ] 6. Clean-up before anyone can read it: `LICENSE` (MIT), personal details in the docs, old pull requests and their pictures, description
+      and topics on GitHub, issue forms, dependency alerts, version 1.0.0 with its release notes
+- [ ] 7. Test on clean machines. The agent: a GitHub workflow, started by hand, that installs the app as the README says on macOS, Windows and Linux,
+      then exports a short video in Chrome and checks the file. The owner: a whole export in Safari and Firefox on the Mac
+- [ ] 8. README for users: a short clip, what the app does, installation, a first video in five steps, what is covered, common problems,
+      the memory and disk space needed, and what was tested: Windows and Linux by automatic tests only.
+      The technical part moves to `CONTRIBUTING.md` and `docs`. Screenshots use invented journeys
+- [ ] 9. Teaser of 20 to 30 seconds, made with the app: several looks, a journey of several legs, short titles, invented journeys, the credits its
+      sources require. Silent, unless the owner chooses music whose licence allows it
+- [ ] 10. Final licence review: dependencies, fonts, map, rail network file, short credits (Renfe), teaser, and any news on the
+      Italian timetables ([open point](data-sources.md))
+- [ ] 11. Publish, in this order: the owner makes the repository public, then the release with the rail network file. Check the
+      links to GitHub in the video and the credits, offer the short credits first, turn on private reports of security problems, protect `main`, and
+      install once more from the public address. Open an issue that asks contributors to try real Windows and Linux computers. Announce it only after that
 
-## Later
+**Done when** the app installs from its public address on clean machines, following only the README, and exports a video.
 
-After the public release:
+**Open item, does not hold the release:** nobody has tried a real Windows or Linux computer. GitHub's machines have no graphics card, so the speed of a 4K
+export and the look of the video there are not known. A contributor can check it later.
 
-- **French,** in the interface and in the videos. Texts are written in about 40 files.
+## Future releases
+
+Not planned in detail, in no order:
+
+- **Multi-language support,** in the interface and in the videos. Texts are written in about 40 files.
+- **Hosting on a server,** for several users. Needs accounts, journeys kept apart, and limits on searches.
 - **Camera "Follow, then zoom":** stays close until the destination, then shows the whole route. To test on short, long and mixed
   journeys: it needs a longer video, and town names chosen for the close view.
 
