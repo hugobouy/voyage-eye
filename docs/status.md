@@ -2,8 +2,7 @@
 
 Handover between sessions. Keep it to one page: replace old text, do not append a log.
 
-**Updated:** 2026-12-28. **Phase:** 4 (look and user experience) is built, checked and reviewed. The owner tried it in Safari,
-Zen and Chrome. It waits for the owner to merge the pull request from `phase-4` into `main`. Phase 5 is the public release.
+**Updated:** 2026-12-29. **Phase:** 5 (public release) is next and not planned yet. Phases 0 to 4 are done and merged into `main`.
 Trains can be found by stations and date in France, Spain, Italy and on Eurostar. British trains, ferries and buses are
 entered by hand. A journey has one or several legs, each with its own type of transport. It gets a route on a map, which can be
 corrected, and one video in one of five looks. Journeys are shown as tiles, and each one has a page with the tabs Route and Video.
@@ -30,12 +29,10 @@ corrected, and one video in one of five looks. Journeys are shown as tiles, and 
 
 ## Next, in order
 
-1. **The owner** merges phase 4.
-2. **On 29 December 2026:** check that Anglesey is back on the background map, as described at the top of the
-   [roadmap](roadmap.md).
-3. Decide on a backup of all of `data` (see "No backup" below). The saved journeys alone were copied on 28 December to
+1. Plan phase 5 with the owner, from the list in the [roadmap](roadmap.md). Before the public release: written confirmation
+   for the Italian data.
+2. Decide on a backup of all of `data` (see "No backup" below). The saved journeys alone were copied on 28 December to
    the owner's documents, before phase 4 changed what is saved with them.
-4. Plan phase 5 with the owner. Before the public release: written confirmation for the Italian data.
 
 The daily job saves new days by itself: on 28 December it fetched all 7 sources at 09:09, without errors. Its weak points, none seen
 in practice: nothing tells the user when it fails (look at `data/snapshots/job.log`), a day is lost if the Mac is off or offline
@@ -43,9 +40,6 @@ at all its runs, and only the first bytes of a download are checked.
 
 ## Known limitations
 
-- **Anglesey:** until OpenFreeMap serves its version of 27 December, the background map draws this island as sea
-  ([details](data-sources.md)). The branch `test/anglesey-map` already uses that version, for the
-  video only: do not merge it. The owner's checkout was on it on 28 December.
 - **Holyhead – Dublin:** the straight line crosses the tip of Holy Island: a via point at sea avoids it.
 - **Trains without a route:** no rail data for Switzerland, Luxembourg, southern Germany and Portugal. On 27 December, no
   Eurostar train had such a stop, and 690 of 4,975 SNCF trains did. A station near a track can still have no connecting line.
