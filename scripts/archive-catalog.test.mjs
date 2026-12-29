@@ -43,6 +43,15 @@ test('takes the copies from the official address only, whatever their name', () 
   ]);
 });
 
+test('refuses a format that would lead to another folder', () => {
+  const { copies, refused } = find(
+    { date: '2026-10-05' },
+    'it_train.gtfs.zip,feeds_i.zip,1,2,aa,../../../evil,,https://official.example/a.zip,',
+  );
+  expect(copies).toEqual([]);
+  expect(refused).toEqual([{ date: '2026-10-05', reason: 'its format is not a simple word' }]);
+});
+
 test('uses the date of the archive when the file has none', () => {
   const { copies } = find(
     { date: '2026-10-05' },
