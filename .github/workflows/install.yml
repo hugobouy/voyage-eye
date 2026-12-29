@@ -27,8 +27,8 @@ jobs:
           - { os: ubuntu-latest, shell: bash }
           # The one of Terminal, which GitHub does not know by name.
           - { os: macos-latest, shell: "zsh -e {0}" }
-          # The one that comes with Windows.
-          - { os: windows-latest, shell: powershell }
+          # The one the README asks for: a new Windows refuses npm in PowerShell.
+          - { os: windows-latest, shell: cmd }
     defaults:
       run:
         shell: ${{ matrix.shell }}
