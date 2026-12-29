@@ -7,6 +7,7 @@ import { mkdir, readdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { chooseCopies, findCopies, readCsv } from './archive-catalog.mjs';
 import { DATA } from './data-folder.mjs';
+import { readBody } from './read-body.mjs';
 import { chooseSources } from './sources.mjs';
 
 const API = 'https://zenodo.org/api/records';
@@ -40,7 +41,7 @@ async function listRecords(series) {
   const records = [];
   let url = `${API}?q=conceptrecid:${series}&all_versions=true&size=25`;
   while (url) {
-    const page = await (await get(url)).json();
+    const page = JSON.parse(await readBody(await get(url)));
     records.push(...page.hits.hits);
     url = page.links.next;
   }
@@ -68,7 +69,7 @@ async function save(store, { id, date, file, record, shard, offset, length, sha2
     await res.body.cancel();
     throw new Error('the server did not give the requested part of the file');
   }
-  const body = Buffer.from(await res.arrayBuffer());
+  const body = await readBody(res);
   if (createHash('sha256').update(body).digest('hex') !== sha256) throw new Error('the file is damaged');
   const target = join(store, id, date, file);
   await mkdir(dirname(target), { recursive: true });
@@ -90,7 +91,7 @@ export async function fillArchive(sources, { data = DATA, onlyList = false, log 
   const refusals = new Set();
   const found = new Map(sources.map(({ id }) => [id, []]));
   for (const record of records) {
-    const rows = readCsv(await (await get(`${API}/${record.record}/files/catalog.csv/content`)).text());
+    const rows = readCsv(String(await readBody(await get(`${API}/${record.record}/files/catalog.csv/content`))));
     for (const source of sources) {
       const { copies, refused } = findCopies(source, { ...record, rows });
       found.get(source.id).push(...copies);

@@ -16,6 +16,10 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => app?.close());
 
+test('another website cannot show the page of the development server in a frame', async ({ request }) => {
+  expect((await request.get(app.url)).headers()['content-security-policy']).toBe("frame-ancestors 'none'");
+});
+
 test('enter a journey, see its route, start the export', async ({ page }) => {
   await allowSoftwareEncoding(page);
   const checkPage = await openApp(page);

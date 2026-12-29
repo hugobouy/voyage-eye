@@ -422,6 +422,14 @@ test('refuses to answer under another name than this computer', async () => {
   expect((await app.request('http://127.0.0.1:5173/api/journeys')).status).toBe(200);
 });
 
+test('refuses to answer through a proxy, which can call it by the name of this computer', async () => {
+  const { app } = setUp();
+  const through = (header: string) => app.request('/api/journeys', { headers: { [header]: '192.0.2.1' } });
+  for (const header of ['Forwarded', 'Via', 'X-Forwarded-For', 'X-Forwarded-Host', 'X-Forwarded-Proto', 'X-Real-IP']) {
+    expect((await through(header)).status, header).toBe(403);
+  }
+});
+
 test('refuses requests made by other websites', async () => {
   const { app } = setUp();
   const from = (site: string) => app.request('/api/journeys', { headers: { 'sec-fetch-site': site } });
