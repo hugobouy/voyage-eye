@@ -53,7 +53,7 @@ Only the rail network needs to be kept after filtering.
 
 ## 3. Video export
 
-Measured on this Mac (M1 Pro, Chromium 156), in the browser:
+Measured on an Apple M1 Pro (Chromium 156), in the browser:
 
 | Test at 3840×2160 | Result |
 |---|---|

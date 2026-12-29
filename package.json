@@ -1,7 +1,27 @@
 {
   "name": "voyage-eye",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "Turn a past train journey into an animated 4K map video, on your own computer",
+  "keywords": [
+    "train",
+    "railway",
+    "travel",
+    "map",
+    "animation",
+    "video",
+    "4k",
+    "gtfs",
+    "netex",
+    "openstreetmap",
+    "maplibre"
+  ],
+  "homepage": "https://github.com/hugobouy/voyage-eye#readme",
+  "bugs": "https://github.com/hugobouy/voyage-eye/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hugobouy/voyage-eye.git"
+  },
   "license": "MIT",
   "type": "module",
   "engines": {
