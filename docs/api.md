@@ -76,7 +76,7 @@ Errors are `ApiError` with a `code`:
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `invalid-request` | `field` names what to correct |
-| 403 | `forbidden` | Called by another name than `127.0.0.1` or `localhost`, or by another website |
+| 403 | `forbidden` | Called by another name than `127.0.0.1` or `localhost`, through a proxy, or by another website |
 | 404 | `not-found` | No such journey, leg, train or address. `field` is `trainId` when the search no longer finds the train |
 | 409 | `conflict` | Not possible for the journey as it is now: it has 20 legs, only one is left, `legIds` does not match its legs, or via points were placed for other stations. It may have changed in another tab |
 | 422 | `path-not-found` | Trains only: no railway near a point, or no way between two points. `failure` says which |

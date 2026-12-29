@@ -36,7 +36,9 @@ const STATUS = {
   internal: 500,
 } as const;
 
-export const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
+const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
+/** Most proxies add at least one of these. The browser and the development server of Vite add none. */
+const PROXY_HEADERS = ['forwarded', 'via', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip'];
 /** Values of the Sec-Fetch-Site header: from our page, or typed in the address bar. */
 export const OWN_REQUESTS: ReadonlySet<string | undefined> = new Set([undefined, 'same-origin', 'none']);
 
@@ -51,13 +53,20 @@ interface Services {
 
 class NoSuchTrainError extends Error {}
 
+/**
+ * A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding). A proxy or a tunnel can
+ * open the app to other computers, often by mistake, and call it by its local name.
+ */
+export function isLocal({ url, headers }: Request): boolean {
+  return LOCAL_NAMES.has(new URL(url).hostname) && !PROXY_HEADERS.some((name) => headers.has(name));
+}
+
 /** The API described in docs/api.md. */
 export function createApp({ stations, journeys, paths, trains, coverage }: Services): Hono {
   const app = new Hono();
 
-  // A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding).
   app.use(async (c, next) => {
-    if (!LOCAL_NAMES.has(new URL(c.req.url).hostname)) return fail(c, 'forbidden', 'Only for this computer');
+    if (!isLocal(c.req.raw)) return fail(c, 'forbidden', 'Only for this computer');
     // Any website can make the browser call this address, for example as a picture. It cannot read the answer, but a
     // search loads large files. Browsers say where a request comes from; other programs send nothing.
     if (!OWN_REQUESTS.has(c.req.header('sec-fetch-site'))) return fail(c, 'forbidden', 'Only for the page of this app');

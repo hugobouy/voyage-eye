@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
-import { LOCAL_NAMES, OWN_REQUESTS } from './app.ts';
+import { isLocal, OWN_REQUESTS } from './app.ts';
 
 type Fetch = (request: Request) => Response | Promise<Response>;
 
@@ -45,10 +45,10 @@ export function readPage(folder: string): Page {
 /** Answers with the files of the page, and leaves the addresses of the API to `api`. */
 export function withPage(page: Page, api: Fetch): Fetch {
   return (request) => {
-    const { hostname, pathname } = new URL(request.url);
+    const { pathname } = new URL(request.url);
     if (pathname === '/api' || pathname.startsWith('/api/')) return api(request);
     // The same protections as in app.ts, but a link on another website may open the page, in a tab and not in a frame.
-    if (!LOCAL_NAMES.has(hostname)) return refuse(403, 'Only for this computer');
+    if (!isLocal(request)) return refuse(403, 'Only for this computer');
     const isOpened =
       request.headers.get('sec-fetch-mode') === 'navigate' && request.headers.get('sec-fetch-dest') === 'document';
     if (!isOpened && !OWN_REQUESTS.has(request.headers.get('sec-fetch-site') ?? undefined)) {
