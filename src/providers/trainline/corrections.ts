@@ -76,3 +76,12 @@ export const POSITIONS: Record<string, LngLat> = {
 
 /** Heras is in Cantabria. The list has its code with the name and position of a village 296 km away. */
 export const NAMES: Record<string, string> = { 24025: 'Heras' };
+
+/** Names that people type, and that are missing in the list. */
+export const ALIASES: Record<string, string[]> = {
+  6667: ['Madrid Puerta de Atocha'],
+  8434: ['Firenze SMN'],
+};
+
+/** Main stations that are not marked in the list. */
+export const MAIN = new Set(['8225']); // Edinburgh Waverley
