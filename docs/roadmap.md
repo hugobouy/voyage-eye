@@ -103,8 +103,8 @@ The first release runs on the user's own computer only: see [decisions](decision
       The technical part moves to `CONTRIBUTING.md` and `docs`. Screenshots use invented journeys
 - [x] 9. Teaser of 20 to 30 seconds, made with the app: several looks, a journey of several legs, short titles, invented journeys, the credits its
       sources require. Silent, unless the owner chooses music whose licence allows it
-- [ ] 10. Final licence review: dependencies, fonts, map, rail network file, short credits (Renfe), teaser, and any news on the
-      Italian timetables ([open point](data-sources.md))
+- [x] 10. Final licence review: dependencies, fonts, map, rail network file, short credits (Renfe), teaser, and any news on the
+      Italian timetables. Nothing stops the release: [result and risks that stay](data-sources.md#final-licence-review)
 - [ ] 11. Publish, in this order: the owner makes the repository public, then the release with the rail network file. Check the
       links to GitHub in the video and the credits, offer the short credits first, turn on private reports of security problems, protect `main`, and
       install once more from the public address. Open an issue that asks contributors to try real Windows and Linux computers. Announce it only after that

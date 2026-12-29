@@ -1,3 +1,5 @@
+import type { Timetable } from '../../core/timetable.ts';
+
 // The timetables we read, and what is particular to each. Licences: see docs/data-sources.md.
 
 export interface Trip {
@@ -19,6 +21,8 @@ export interface Feed {
   credit: string;
   /** See `TimetableSource`. */
   shortCredit?: string;
+  /** For the copies of the Transitous archive, when it did not take them from the same place as we do. */
+  archiveCredits?: Timetable['credits'];
   /** See `TimetableSource`. Checked in copies of February to December 2026, see docs/data-sources.md. */
   domesticIn: string[];
   internationalIn: string[];
@@ -124,13 +128,18 @@ export const FEEDS: Feed[] = [
   {
     id: 'es-renfe',
     name: 'Renfe',
-    // The older copies come from the Spanish national access point. Its licence asks for the last part: these words, the
-    // address of the ministry, and whether the data is raw or processed.
+    // Renfe asks for the first words.
     credit:
-      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
-    // Renfe and the access point ask for these words.
-    shortCredit:
-      'Origen de los datos: Renfe Operadora (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
+      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia',
+    shortCredit: 'Origen de los datos: Renfe Operadora',
+    // The archive took its copies from the Spanish national access point. Its licence asks for the last part: these words,
+    // the address of the ministry, and whether the data is raw or processed.
+    archiveCredits: {
+      credit:
+        'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
+      shortCredit:
+        'Origen de los datos: Renfe Operadora (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
+    },
     domesticIn: ['ES'],
     internationalIn: ['FR', 'PT'],
     ...RENFE,

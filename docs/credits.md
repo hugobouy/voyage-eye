@@ -1,9 +1,12 @@
+<!-- Videos already published link to this page. Do not move or rename it. Add sources, but never remove one: old videos still use it. -->
+
 # Credits of the videos
 
 Voyage Eye is a free tool that turns a journey into an animated map. This page names everything such a video is made from,
 with its licence. The description of each video names the timetables it uses, and the day each was saved.
 
-None of the organisations below made, checked or endorsed the videos.
+None of the organisations and companies below made, checked or endorsed the videos. Names of companies and trains belong to their owners.
+They only say which train it was.
 
 ## What the lines mean
 
@@ -16,6 +19,9 @@ were entered by hand by the author of the video, without a timetable. Distances 
 ## Map and railways
 
 - **Data of the map and of the railways:** © OpenStreetMap contributors, ODbL, <https://www.openstreetmap.org/copyright>
+- **Railways, the data itself:** the route is calculated on a selection of OpenStreetMap's railways. Anyone may have it free of charge, under the
+  ODbL: the [ready-made file](https://github.com/hugobouy/voyage-eye/releases?q=rail-network) lists what was changed, and
+  [this script](https://github.com/hugobouy/voyage-eye/blob/main/scripts/rail-network.sh) makes it.
 - **Map:** OpenFreeMap, <https://openfreemap.org>
 - **Design of the map:** © OpenMapTiles, <https://openmaptiles.org>, CC BY 4.0,
   <https://creativecommons.org/licenses/by/4.0/>, colours changed.
@@ -23,7 +29,8 @@ were entered by hand by the author of the video, without a timetable. Distances 
 ## Stations and ports
 
 - **Names and positions of stations:** Trainline, ODbL, <https://github.com/trainline-eu/stations>. We corrected some positions with
-  OpenStreetMap.
+  OpenStreetMap: [the list of corrections](https://github.com/hugobouy/voyage-eye/blob/main/src/providers/trainline/corrections.ts), also
+  under the ODbL.
 - **Ports:** our own list, with positions from [Wikidata](https://www.wikidata.org), CC0.
 
 ## Timetables
