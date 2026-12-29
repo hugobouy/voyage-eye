@@ -57,8 +57,9 @@ and Luxembourg – Rodange, Trenitalia Lugano – Zürich and Brig – Basel, Tr
     project publishes the whole reply. [TrainRadar](https://github.com/StructuralWizard/TrainRadar/pull/94) reports the same answer, of 24 November.
   - [Regulation (EU) 2017/1926](https://eur-lex.europa.eu/eli/reg_del/2017/1926/oj), article 8, requires that such data can be reused.
   - **Open point, to know** (accepted by the owner on 2026-12-29, without asking the Ministry ourselves): the reply does not mention commercial use, though it sets no limit, and Trenitalia itself has not answered zugx. An association
-    has asked the Ministry [which licence applies](https://github.com/dataciviclab/data-advocacy/issues/57), with an answer due by 17 January 2027: look at
-    it in the final licence review. If the answer is no, Italian trains go back to manual entry.
+    has asked the Ministry [which licence applies](https://github.com/dataciviclab/data-advocacy/issues/57). On 29 December 2026 the Ministry sent the
+    request back for its form only (no signature, no identity document), without an answer on the licence. It will be sent again, so an answer
+    can come later than 17 January 2027: look at it then. If the answer is no, Italian trains go back to manual entry.
   - The credit names the operator, the access point and its address, and says nothing about a licence.
 - **Trenitalia file, read 2026-12-27.** Published 18 December, valid from 19 December to 12 June 2027. About 6,200 trains
   on a weekday and 3,600 on a Sunday: high-speed, Intercity, night, regional and suburban trains, and the whole route of the
@@ -230,17 +231,27 @@ its SHA-256, so a change on their side cannot reach users unseen. To update it, 
   Poitiers, or have the same code at Trenitalia, such as Brescia. A few are still missing: Naucelle, Müllheim (Baden),
   Luzern.
 
-OpenFreeMap allows small offline downloads (up to 3,000 tiles and 50 MB each), not bulk copying.
+OpenFreeMap ([terms](https://openfreemap.org/tos/) of 19 December 2026, read 2026-12-29) is free, also for commercial use, without any guarantee. It allows small
+offline downloads (up to 3,000 tiles and 50 MB each, 4 requests at a time), not automatic collection. The app only loads the map that the user looks at or exports.
 
 ## What the licences ask of us
 
 - **ODbL (SNCF, OpenStreetMap, Trainline).** A video is a "produced work": it needs credit
   but does not itself become ODbL. Publishing a *database* triggers share-alike:
   the ready-made rail network file (D8) must therefore be published under ODbL, contain only
-  OpenStreetMap data, and credit it. Each user downloads the timetables themselves.
+  OpenStreetMap data, and credit it. Each user downloads the timetables themselves. A video made from a derived database must also
+  offer that database or how to make it (4.6): the [credits](credits.md) link to the file, the script and the corrected positions.
+- **SNCF.** [Its own questions and answers](https://ressources.data.sncf.com/pages/licence/) on the ODbL (checked 2026-12-29) accept the credit on a page of
+  sources with links, and ask nothing about its date. Sharing alike is asked only for a changed timetable, which nobody publishes here.
+- **Licence Ouverte 2.0 (Trenitalia France, Eurostar, Renfe international).** [Its text](https://github.com/etalab/licence-ouverte/blob/master/LO.md) asks for the name of the source and the date of
+  the last update, and accepts the address of the data (checked 2026-12-29). We write the name, the address and the day we saved the file.
+- **Corrected station positions.** 68 positions from OpenStreetMap, taken once, are below the 100 that
+  [its guideline](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Substantial_-_Guideline) calls not substantial (checked 2026-12-29). But they correct Trainline's list, whose licence
+  asks to publish changes. So `corrections.ts` says that its data is under the ODbL, and not under our MIT licence.
 - **OpenStreetMap in video.** [The guideline](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines)
-  lets credit go in the description if the map is not the focus. Our clip *is* a map, so put
-  a small credit in the picture by default.
+  asks for a credit in a corner of the map, and also in the description or the end credits, when the map is a major part of the video. The
+  description must have the address of openstreetmap.org/copyright (checked 2026-12-29). So the credit in the picture cannot be hidden, and the user must
+  also paste the text. The words in the picture are those that [OpenFreeMap](https://openfreemap.org/) asks for in videos.
 - **Renfe.** Cite the source ("Origen de los datos: Renfe Operadora") and the update date.
   Do not suggest endorsement.
 
@@ -254,5 +265,29 @@ sources actually used. There are two texts, a full one and a short one that link
 provider writes its own words for both. It gives no short ones when all of the full ones must stay, as for the Italian files.
 A new source must be added to that page: a test compares them.
 
-Credits are saved with each journey, so a wording corrected later does not reach journeys saved before: to consider in the
-licence review of phase 5.
+Videos already published link to [the credits](credits.md) on the branch `main`. **Never move that page, and never remove a source from it.** Creative Commons
+and SNCF accept such a page, as long as it stays there.
+
+Credits are saved with each journey, so a wording corrected later does not reach journeys saved before. Until 2026-12-29 all Renfe trains got the
+credit of the Spanish access point, also those from our own copies. The saved text names one source too many and leaves none out, so it can stay. To
+correct it, search the train again.
+
+## Final licence review
+
+Made on 2026-12-29, before version 1.0.0, from the published terms. It is a careful reading, not legal advice. Nothing found stops the release.
+
+- **Libraries.** All those needed to run the app, with what they need themselves, have a licence approved by the OSI: MIT, ISC, BSD, 0BSD, Apache 2.0, MPL 2.0
+  (Mediabunny) or OFL 1.1 (IBM Plex). The tools for development add nothing unusual. npm brings each licence with its library. We do not
+  publish the built page (`dist`). Whoever does must add these licences and notices, and say where the source of Mediabunny is.
+- **Letters and icons.** IBM Plex Sans is used as published, and the OFL allows it in videos and drawings. The interface has Carbon icons (Apache 2.0). The logo and
+  the icons in the videos are our own drawings.
+- **Names of companies and trains** are written as words, to say which train it was. No logo of a company is used.
+
+Risks that stay, the largest first:
+
+1. **Italy:** no licence is stated, see above.
+2. **Size of the credit in the picture:** 24 pixels in a video of 1080 lines, too small on a phone held upright. OpenStreetMap asks for text that is easy to read. The
+   text in the description has it too, but only if the user pastes it.
+3. **Spanish access point:** its licence also asks to keep the information shown up to date, which is written for live services. We show old timetables with the day
+   they were saved, and do not present them as current.
+4. **Date of the timetables:** we give the day a file was saved, not the day the company updated it. They are nearly the same for daily files.

@@ -214,7 +214,7 @@ the graphics card.
 - **What is next:** the [roadmap](docs/roadmap.md).
 
 **Licence.** The code is under the [MIT licence](LICENSE). Timetables, maps and stations keep [their own licences](docs/data-sources.md). The ready-made file of railways is
-OpenStreetMap data, under the ODbL. The pictures on this page contain data of the sources in the [credits](docs/credits.md).
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The pictures on this page contain data of the sources in the [credits](docs/credits.md).
 
 **Thanks** to the people and organisations who publish the data: the OpenStreetMap contributors, OpenFreeMap, OpenMapTiles, Geofabrik, Trainline, Wikidata, the Transitous
 archive, the railway companies, and the national access points of France, Spain and Italy. None of them made, checked or endorsed this app.
