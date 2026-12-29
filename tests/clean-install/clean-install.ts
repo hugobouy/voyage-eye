@@ -18,11 +18,16 @@ test('find a train, export its video, add a ferry, start again', async ({ page, 
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('console', (message) => {
     if (message.type() === 'error') problems.push(message.text());
+    console.log(`Page, ${message.type()}: ${message.text()}`);
   });
+  page.on('requestfailed', (request) => console.log(`Not loaded: ${request.url()}, ${request.failure()?.errorText}`));
 
   const app = await startApp(join(RESULTS, `start-${Date.now()}.log`));
   try {
     await page.goto(app.url);
+    console.log(`Graphics: ${await graphicsOf(page)}`);
+    for (const format of ['3840x2160 60', '1920x1080 30']) console.log(await encodersOf(page, format));
+
     await test.step('find a train and add it', async () => {
       await page.getByRole('button', { name: 'Add a journey' }).click();
       const form = page.getByRole('form', { name: 'Find a train' });
@@ -46,8 +51,6 @@ test('find a train, export its video, add a ferry, start again', async ({ page, 
     await test.step('export its video', async () => {
       await page.getByRole('button', { name: 'Make the video' }).click();
       await expect(page.getByText('Preview ready.')).toBeAttached();
-      console.log(`Graphics: ${await graphicsOf(page)}`);
-      console.log(`H.264 encoders for 1080p at 30: ${await encodersOf(page)}`);
       await page.getByText(`${SECONDS} s`, { exact: true }).click();
       await page.getByRole('combobox', { name: 'Size' }).selectOption('1080p (1920 × 1080)');
       await page.getByRole('combobox', { name: 'Frames per second' }).selectOption(String(FPS));
@@ -133,14 +136,16 @@ const graphicsOf = (page: Page) =>
     return gl && names ? String(gl.getParameter(names.UNMASKED_RENDERER_WEBGL)) : 'unknown';
   });
 
-const encodersOf = (page: Page) =>
-  page.evaluate(async () => {
+/** Which H.264 encoders the browser has for such a video. */
+const encodersOf = (page: Page, format: string) =>
+  page.evaluate(async (format) => {
+    const [width = 0, height = 0, framerate = 0] = format.split(/[x ]/).map(Number);
     const answers = (['prefer-hardware', 'prefer-software'] as const).map(async (hardwareAcceleration) => {
-      const config = { codec: 'avc1.640028', width: 1920, height: 1080, framerate: 30, hardwareAcceleration };
+      const config = { codec: 'avc1.640034', width, height, framerate, hardwareAcceleration };
       return `${hardwareAcceleration} ${(await VideoEncoder.isConfigSupported(config)).supported}`;
     });
-    return (await Promise.all(answers)).join(', ');
-  });
+    return `Encoders for ${format}: ${(await Promise.all(answers)).join(', ')}`;
+  }, format);
 
 async function describeVideo(file: string) {
   using input = new Input({ formats: ALL_FORMATS, source: new FilePathSource(file) });

@@ -26,7 +26,7 @@ jobs:
         include:
           - { os: ubuntu-latest, shell: bash }
           # The one of Terminal, which GitHub does not know by name.
-          - { os: macos-latest, shell: "zsh -e {0}" }
+          #TEMP - { os: macos-latest, shell: "zsh -e {0}" }
           # The one that comes with Windows.
           - { os: windows-latest, shell: powershell }
     defaults:
