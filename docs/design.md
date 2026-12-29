@@ -30,7 +30,7 @@ guidelines, and its default look is exactly the one associated with generated ap
 
 ### Layout
 
-Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private).
+Accepted by the owner on 2026-12-28, from a mockup, which is not published. This page describes the result.
 
 - **Nothing scrolls that does not have to.** The page of a journey is exactly as high as the window. The map or the preview is always in
   sight, and only the column beside it scrolls, when it is too long. The other pages scroll below the top bar. There is no footer.

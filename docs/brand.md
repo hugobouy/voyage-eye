@@ -1,7 +1,7 @@
 # Brand
 
-How Voyage Eye looks: its logo, colours and type. Accepted by the owner on 2026-12-28, from the
-[mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private). Layout and components are in [design.md](design.md).
+How Voyage Eye looks: its logo, colours and type. Accepted by the owner on 2026-12-28, from a mockup.
+Layout and components are in [design.md](design.md).
 The app takes its colours, corners and sizes from one file, `src/web/theme.scss`: change both together.
 
 ## Logo
@@ -10,9 +10,6 @@ The app takes its colours, corners and sizes from one file, `src/web/theme.scss`
 
 An eye seen from the side. Its lower lid is a route: it leaves a hollow station, crosses a hill and arrives at a full one, where the
 eye is looking. The eye never looks at the viewer. Ink for the eye, poppy red for the route, which is thinner.
-
-The studies that led to it, with the ideas and colours not kept, are in the
-[archive](https://claude.ai/artifact/Jycy2waNFwBMrEkeQyCmbX) (private).
 
 | File | Use |
 |---|---|

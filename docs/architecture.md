@@ -1,6 +1,6 @@
 # Architecture
 
-Accepted, being built. Decisions: `docs/decisions.md`.
+Accepted. Decisions: [decisions.md](decisions.md).
 
 ## Flow
 
