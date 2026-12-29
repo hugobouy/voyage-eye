@@ -84,10 +84,11 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md).
 
 The first release runs on the user's own computer only: see [decisions](decisions.md). Tasks are in order, because the README and the teaser show the final screens and commands.
 
-- [ ] 1. Ready-made rail network file (D8): about 41 MB compressed, with its date, its checksum and the ODbL notice. Attached to a GitHub release, not in git
-- [ ] 2. `npm run setup`: checks Node.js, then downloads the rail network and the timetables, today's and past ones. Says the size first, can be
+- [ ] 1. Ready-made rail network file (D8): about 41 MB compressed, with its date, its checksum and the ODbL notice. Attached to a GitHub release, not in git.
+      Made and checked, with its description in `scripts/rail-network.json`. Still to do: attach it to its release ([how](data-sources.md))
+- [x] 2. `npm run setup`: checks Node.js, then downloads the rail network and the timetables, today's and past ones. Says the size first, can be
       interrupted and run again, and needs neither `osmium` nor a shell script
-- [ ] 3. `npm start`: the finished page and the API from one server, at one address. `npm run dev` stays for contributors
+- [x] 3. `npm start`: the finished page and the API from one server, at one address. `npm run dev` stays for contributors
 - [ ] 4. Save all journeys to a file, and add them back from one
 - [ ] 5. Light security review of the local app, by an independent agent, and its fixes:
       requests from other websites and other computers, also through a proxy; downloaded files that are damaged, hostile or huge; files read by task 4;

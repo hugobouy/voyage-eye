@@ -99,7 +99,7 @@ read it in full. Network Rail's feed is openly licensed, so it is the better bas
 
 ### What we take from the archive
 
-Checked 2026-12-27. `node scripts/archive.mjs` puts the usable copies in `data/archive`: 60 files, 58 MB. It reads the
+Checked 2026-12-27. `node scripts/archive.mjs` puts the usable copies in `data/archive`: 59 files, 56 MB (2026-12-29). It reads the
 `catalog.csv` of each record, downloads only the part of the large files that holds our feed, and checks its SHA-256.
 Running it again adds what is new and never changes what is there.
 
@@ -190,6 +190,18 @@ checks its MD5. The four added last are 4.6 GB to download and 13 MB once reduce
 - Neighbouring regions both contain the tracks that cross their border, with the same ids. The script keeps the newest
   version of each.
 - Spain: nearly every track has its gauge (116 km do not, yards aside, out of about 23,000 km).
+
+**Ready-made rail network.** `npm run setup` downloads one fixed file from a GitHub release of its own, and checks its SHA-256.
+`scripts/rail-network.json` describes it: address, date, size, checksum. It is a derived database under the ODbL, so its notice is always next to it.
+To publish a newer one:
+
+1. `scripts/rail-network.sh`, after deleting the old regions in `data/routing/osm`, then `npm run check:routes`.
+2. `node scripts/pack-rail-network.mjs <date of the data>`. It writes the file and its notice to `data/rail/release`, and updates the description.
+3. `gh release create rail-network-<date> data/rail/release/rail-network-<date>* --latest=false --title "Rail network, <date>"`, with the text of the notice as description.
+4. Try it: `VOYAGE_EYE_DATA=<empty folder> npm run setup`. Then commit `scripts/rail-network.json`.
+
+Never replace the file of a release, because copies of the app expect its checksum. Before the release exists, or without internet:
+`node scripts/setup.mjs --rail-file <path of the file>`.
 
 **Trainline stations** (checked 2026-12-27). The server downloads one fixed version (commit `d379d236`, 16 MB) and checks
 its SHA-256, so a change on their side cannot reach users unseen. To update it, change both in `src/providers/trainline`.

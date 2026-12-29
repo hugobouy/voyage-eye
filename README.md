@@ -18,7 +18,8 @@ tracks, and export a clip of up to 3840×2160 at 60 fps for your travel video.
 - [Decisions](docs/decisions.md): what is decided and what is still open
 - [Contributing](CONTRIBUTING.md): branches, commits, pull requests
 
-To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open http://127.0.0.1:5173.
+To run it, with Node.js 26 or newer: `npm install`, then `npm run setup`, which downloads the railways and timetables (about 140 MB), then
+`npm start`, and open http://127.0.0.1:5173. The next times, only `npm start`.
 
 ## Folders
 
@@ -33,7 +34,7 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 | `src/web` | The interface, in the browser |
 | `tests` | The browser test of the main path. The other tests are next to the code they check |
 | `experiments` | Small tests that answer one question. Not part of the app |
-| `scripts` | Saving the timetables every day, adding past ones, preparing rail data, checking routes and making the small maps of the looks |
+| `scripts` | Installing and starting the app, saving the timetables every day, adding past ones, preparing rail data, checking routes and making the small maps of the looks |
 | `docs` | Decisions, plans, sources and design |
 | `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
 

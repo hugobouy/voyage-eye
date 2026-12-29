@@ -200,7 +200,7 @@ them apart. A track with three rails exists once in each network, so sharing it 
 networks only join at the gauge changers that trains such as the Alvia drive through, which OpenStreetMap marks with
 `railway=gauge_conversion` (30 in Spain). A track without a gauge in the map belongs to both. Metre gauge lines are left out.
 
-**Data.** `scripts/rail-network.sh` downloads the regions listed at its top, one at a time, and writes `data/rail/ways.opl`:
+**Data.** Users download a ready-made file with `npm run setup` ([D8](decisions.md)). It is made by `scripts/rail-network.sh`, which downloads the regions listed at its top, one at a time, and writes `data/rail/ways.opl`:
 only the tracks trains can use, only the tags the path finder reads, and the gauge changers. Seven regions make 137 MB,
 loaded in about 4 s with 1.4 GB of memory (2026-12-27).
 
@@ -266,15 +266,33 @@ converted at the next start.
 ## Development environment
 
 Node.js 26 (LTS) or newer, with npm. Node.js runs the server's TypeScript directly, so only `web` has a build step.
-In development, Vite serves the page on port 5173 and forwards `/api` to the server on port 8787. Both listen on
+In development (`npm run dev`), Vite serves the page on port 5173 and forwards `/api` to the server on port 8787. Both listen on
 127.0.0.1 only.
+
+## Installation and start
+
+`npm run setup` (`scripts/setup.mjs`) says what it will download, asks once, then does each part even if another one failed: the rail
+network, the list of stations, today's timetables, those of the archive. A file gets its final name only once it is complete and checked, so it can
+be stopped at any time. A rail network that is already there is never replaced without `--replace-rail`.
+
+`npm start` (`scripts/start.ts`) builds the page, in about 3 seconds, and serves it with the API from one server, on port 5173: the address must stay the same,
+because browsers keep the settings for each address. `server/page.ts` serves the files:
+
+- They are read into memory at the start. No address can lead to another file, and a new build does not disturb an app that is running.
+- Only the names of this computer are answered, and other websites cannot use the files, as for the API. A link may open the page, but not in a frame.
+- A `Content-Security-Policy` lets the page load and run only its own files, and talk only to this server and to OpenFreeMap. Something new that the page
+  needs from elsewhere must be added there: a browser test fails otherwise. `npm run dev` has no such policy.
+
+## Two copies side by side
 
 These environment variables change where the app runs, for example to have two copies of it side by side:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `VOYAGE_EYE_PORT` | 5173 | Port of the page: the one to open |
-| `VOYAGE_EYE_API_PORT` | 8787 | Port of the server |
-| `VOYAGE_EYE_DATA` | `data` | Folder of the server's data: journeys, stations, timetables, rail network. The scripts always use `data` |
+| `VOYAGE_EYE_API_PORT` | 8787 | Port of the server in development. `npm start` has only the port of the page |
+| `VOYAGE_EYE_DATA` | `data` | Folder of the server's data: journeys, stations, timetables, rail network. `setup`, `snapshot.mjs` and `archive.mjs` use it too. The shell scripts and `check:routes` always use `data` |
 
 `VOYAGE_EYE_PORT=5183 VOYAGE_EYE_API_PORT=8797 VOYAGE_EYE_DATA=/tmp/voyage-eye npm run dev`
+
+In PowerShell on Windows: `$env:VOYAGE_EYE_PORT=5183; npm start`

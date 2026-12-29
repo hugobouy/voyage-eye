@@ -59,11 +59,14 @@ and keeps the overview.
 
 ## Commands
 
-- `npm run dev` starts the API and the page, on http://127.0.0.1:5173.
+- `npm run setup` downloads what the app needs to `data`: railways, stations, timetables. It keeps what is there. Options are in `scripts/setup.mjs`.
+- `npm start` builds the page and serves it with the API, on http://127.0.0.1:5173, as users do.
+- `npm run dev` starts the API and the page for development, at the same address: the page changes when a file is saved.
 - `npx vite experiments/export-4k` starts the 4K export test, on http://127.0.0.1:5174.
 - `npm run check` runs every check: lint, types, tests, build. `npm run format` fixes formatting.
-- `scripts/rail-network.sh` prepares the local rail network, once. `npm run check:routes` then checks the reference
-  routes on it: run it whenever `src/modes/rail` changes.
+- `npm run check:routes` checks the reference routes on the local rail network: run it whenever `src/modes/rail` changes.
+- `scripts/rail-network.sh` makes a newer rail network from OpenStreetMap, for maintainers. `node scripts/pack-rail-network.mjs <date>` then makes
+  the file that `npm run setup` downloads ([steps](docs/data-sources.md)).
 - `node scripts/snapshot.mjs [source-id ...]` saves the current timetables to `data/snapshots`.
   Sources are listed in `scripts/sources.json`. `--missing` skips those already fetched today.
 - `node scripts/archive.mjs [--list] [source-id ...]` adds past timetables of 2026 to `data/archive`, from the Transitous archive.
