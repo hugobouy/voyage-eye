@@ -99,7 +99,7 @@ export interface AppPictures {
 }
 
 const CARD = { x: 950, y: 90, scale: 1.88 };
-const SCROLL = { from: 130, to: 716 };
+const SCROLL = { from: 130, to: 566 };
 const APP = {
   toFind: { start: 0.35, end: 1.05 },
   find: 1.2,
