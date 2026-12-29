@@ -42,3 +42,6 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run setup`, which 
 root keeps only what applies to the whole project.
 
 First scope: trains in France, Italy, Spain and Great Britain. Runs locally.
+
+**Licence:** the code is under the [MIT licence](LICENSE). Timetables, maps and stations keep [their own licences](docs/data-sources.md), and
+videos need [credits](docs/credits.md). The ready-made rail network file is OpenStreetMap data, under the ODbL.
