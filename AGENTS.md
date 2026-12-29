@@ -1,7 +1,7 @@
 # Agent guide
 
 Voyage Eye is a local web app that turns a past train journey into an animated map
-video (3840×2160, 60 fps). It will be open source. Trains first (FR, IT, ES, GB);
+video (3840×2160, 60 fps). It is open source. Trains first (FR, IT, ES, GB);
 other transport modes later.
 
 ## Read first

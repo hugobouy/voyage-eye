@@ -14,6 +14,9 @@ updates:
       # Follows the version of Node.js in .node-version, changed by hand.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Carbon and Vite only accept Sass 1 (checked 2026-12-29).
+      - dependency-name: sass
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
