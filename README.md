@@ -189,7 +189,7 @@ choose another one, then open the address that the app gives:
 
 **"Not everything could be downloaded."** The list below that message says what is missing. Run `npm run setup` again, now or later. What was saved is kept.
 
-**A station is not in the list.** Type less, or only the city: `madrid` finds Madrid Atocha, `madrid puerta de atocha` finds nothing.
+**A station is not in the list.** Type less, or only the city: the main station comes first.
 
 **"No train found".** Only direct trains are searched: look for each train of a journey with a change. The date may also not be covered.
 You can always enter the train by hand.
