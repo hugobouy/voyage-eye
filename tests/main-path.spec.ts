@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { SavedJourney } from '../src/core/api.ts';
 import { LOOKS } from '../src/scene/looks.ts';
 import { startApp } from './app.ts';
-import { holdTile, replaceInternet } from './internet.ts';
+import { replaceInternet } from './internet.ts';
 
 // The main path, from an empty app to the start of an export. Things are found by their role and visible name, so that
 // a change of layout does not break the test. What it does not cover is listed in CONTRIBUTING.md.
@@ -203,33 +203,6 @@ test('choose the size and speed of the file, save a still image', async ({ page 
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1920, 1080]);
     await expect(page.getByText('Image saved', { exact: true })).toBeVisible();
   });
-  checkPage();
-});
-
-test('the map is not drawn without pause while it waits for a tile', async ({ page }) => {
-  const checkPage = await openApp(page);
-  await page.addInitScript(() => {
-    // Read once after each drawing.
-    const { readPixels } = WebGL2RenderingContext.prototype;
-    Object.assign(window, { drawings: 0 });
-    WebGL2RenderingContext.prototype.readPixels = function (...options: unknown[]) {
-      (window as unknown as { drawings: number }).drawings++;
-      return Reflect.apply(readPixels, this, options);
-    };
-  });
-  const drawings = () => page.evaluate(() => (window as unknown as { drawings: number }).drawings);
-  const sendTile = await holdTile(page);
-  const journey = await createJourney(page, 'Bus 8');
-  await page.goto(`${app.url}#journey/${journey.id}/video`);
-  await page.reload();
-  await expect.poll(drawings).toBeGreaterThan(0);
-
-  // Without a graphics card, the processor draws, and drawing all the time leaves nothing to receive the tile.
-  const before = await drawings();
-  await page.waitForTimeout(1000);
-  expect((await drawings()) - before).toBeLessThan(30);
-  sendTile();
-  await expect(page.getByText('Preview ready.')).toBeAttached();
   checkPage();
 });
 

@@ -28,7 +28,8 @@ jobs:
           # The one of Terminal, which GitHub does not know by name.
           - { os: macos-latest, shell: "zsh -e {0}" }
           # The one the README asks for: a new Windows refuses npm in PowerShell.
-          - { os: windows-latest, shell: cmd }
+          # Chrome draws with the software of Windows: with its own, on two cores, the map does not load within 30 seconds.
+          - { os: windows-latest, shell: cmd, chrome: --use-angle=d3d11-warp }
     defaults:
       run:
         shell: ${{ matrix.shell }}
@@ -50,6 +51,8 @@ jobs:
       # Runs npm start itself.
       - name: Make a video in Chrome
         if: "!cancelled()"
+        env:
+          CHROME_OPTIONS: ${{ matrix.chrome }}
         run: npx playwright test --config tests/clean-install
       # On Linux, the workflow "Check" does it.
       - run: npm run check:code

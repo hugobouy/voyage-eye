@@ -11,6 +11,8 @@ const RESULTS = join(import.meta.dirname, '../../node_modules/.cache/clean-insta
 /** The short length for one leg. */
 const SECONDS = 6;
 const FPS = 30;
+/** Without a graphics card, a frame can take seconds. */
+const EXPORT_LIMIT = 12 * 60_000;
 
 test('find a train, export its video, add a ferry, start again', async ({ page, browser }) => {
   await mkdir(RESULTS, { recursive: true });
@@ -60,10 +62,11 @@ test('find a train, export its video, add a ferry, start again', async ({ page, 
       await page.getByRole('combobox', { name: 'Size' }).selectOption('1080p (1920 × 1080)');
       await page.getByRole('combobox', { name: 'Frames per second' }).selectOption(String(FPS));
       const started = Date.now();
-      const [download] = await Promise.all([
-        page.waitForEvent('download', { timeout: 20 * 60_000 }),
-        page.getByRole('button', { name: 'Export video' }).click(),
-      ]);
+      const downloading = page.waitForEvent('download', { timeout: EXPORT_LIMIT });
+      const failing = page.getByText('Video not exported', { exact: true }).waitFor({ timeout: EXPORT_LIMIT });
+      await page.getByRole('button', { name: 'Export video' }).click();
+      const download = await Promise.race([downloading, failing]);
+      if (!download) throw new Error('The page says that the video was not exported');
       console.log(`Exported in ${Math.round((Date.now() - started) / 1000)} s`);
       await download.saveAs(file);
       await expect(page.getByText('Video exported', { exact: true })).toBeVisible();
