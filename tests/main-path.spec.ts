@@ -17,7 +17,7 @@ test.beforeAll(async () => {
 test.afterAll(() => app?.close());
 
 test('enter a journey, see its route, start the export', async ({ page }) => {
-  await allowSoftwareEncoding(page);
+  // No help for the encoder here: without a graphics card, as on GitHub, the app must take the browser's own.
   const checkPage = await openApp(page);
 
   await test.step('enter a journey by hand', async () => {
@@ -1492,8 +1492,7 @@ function watchProblems(page: Page): string[] {
 }
 
 /**
- * The app asks for a hardware encoder, which a test machine may not have. Chromium's own encoder does the same work,
- * only more slowly, so the test lets it. With `largestWidth` it also plays a browser that cannot encode
+ * Makes the encoder the same on every machine: Chromium's own, never that of a graphics card. With `largestWidth` it also plays a browser that cannot encode
  * larger videos, and with `isSlow` one that only answers at the event "encoder-answers".
  */
 async function allowSoftwareEncoding(page: Page, { largestWidth = 3840, isSlow = false } = {}) {
