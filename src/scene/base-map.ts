@@ -14,6 +14,8 @@ const TIME_LIMIT = 30_000;
 /** Tiles that failed are asked for again, this many times for one frame. */
 const MAX_RETRIES = 4;
 const RETRY_DELAY = 500;
+/** Milliseconds between two drawings while tiles are on their way, unless one arrives. */
+const PAUSE = 50;
 
 type TileId = { x: number; y: number; z: number };
 
@@ -87,9 +89,26 @@ export async function createBaseMap(
       // Reading a pixel waits until the graphics card has drawn. Without it, hundreds of drawings pile up while a tile
       // arrives, and without a graphics card they take minutes.
       gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-      await yieldToBrowser();
+      if (failedTiles.length === 0 && !map.areTilesLoaded()) await tileOrPause();
+      else await yieldToBrowser();
     }
   }
+
+  /**
+   * Without a graphics card, the processor draws. Drawing without pause then leaves it no time to receive the tiles: on a machine
+   * with two cores, they had not arrived after 30 seconds, instead of 3. A hidden tab makes the timer slow, but not the tiles.
+   */
+  const tileOrPause = () =>
+    new Promise<void>((resolve) => {
+      const events = ['data', 'error'] as const;
+      const timer = setTimeout(done, PAUSE);
+      function done() {
+        clearTimeout(timer);
+        for (const event of events) map.off(event, done);
+        resolve();
+      }
+      for (const event of events) map.on(event, done);
+    });
 
   try {
     await complete();

@@ -34,3 +34,18 @@ export async function replaceInternet(page: Page): Promise<string[]> {
   );
   return blocked;
 }
+
+/** The map then has a tile that only arrives when the function it returns is called. Call it after `replaceInternet`. */
+export async function holdTile(page: Page): Promise<() => void> {
+  let send = () => {};
+  const isSent = new Promise<void>((resolve) => {
+    send = resolve;
+  });
+  const sources = { openmaptiles: { ...STYLE.sources.openmaptiles, tiles: [`${TILES}/held/{z}/{x}/{y}.pbf`] } };
+  await page.route(`${TILES}/styles/positron`, (route) => route.fulfill({ json: { ...STYLE, sources } }));
+  await page.route(`${TILES}/held/**`, async (route) => {
+    await isSent;
+    await route.fulfill({ contentType: 'application/x-protobuf', body: '' });
+  });
+  return send;
+}
