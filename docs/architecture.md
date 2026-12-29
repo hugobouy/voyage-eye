@@ -10,6 +10,25 @@ Feeds ──> Providers ──> Journey ──> Path finder ──> Scene ──
 snapshots)  source)       model)                     f(frame))
 ```
 
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `src/core` | The common model: journeys, legs, stops, paths. No trains, feeds or interface |
+| `src/modes` | What is specific to a kind of transport. `rail` finds the line a train follows, `indicative` joins the stops of a ferry or a bus |
+| `src/providers` | One folder per data source. `trainline` reads the list of stations, `gtfs` and `netex` the saved timetables, `ports` is our list of ferry ports |
+| `src/server` | The local API, and where journeys are saved |
+| `src/scene` | What the video shows: draws any frame of it |
+| `src/export` | Turns the frames into an MP4 file |
+| `src/web` | The interface, in the browser |
+| `tests` | The browser test of the main path. The other tests are next to the code they check |
+| `experiments` | Small tests that answer one question. Not part of the app |
+| `scripts` | Installing and starting the app, saving the timetables every day, adding past ones, preparing rail data, checking routes, making the small maps of the looks and the pictures of the README |
+| `docs` | Decisions, plans, sources and design. `brand` has the logo, `media` the pictures of the README |
+| `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
+
+A folder's own configuration sits inside it. The root keeps only what applies to the whole project.
+
 ## Modules
 
 Each module is a folder in `src`, created when it is first needed. `biome.json` rejects imports that cross the
