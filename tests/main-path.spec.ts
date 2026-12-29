@@ -16,6 +16,10 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => app?.close());
 
+test('another website cannot show the page of the development server in a frame', async ({ request }) => {
+  expect((await request.get(app.url)).headers()['content-security-policy']).toBe("frame-ancestors 'none'");
+});
+
 test('enter a journey, see its route, start the export', async ({ page }) => {
   // No help for the encoder here: without a graphics card, as on GitHub, the app must take the browser's own.
   const checkPage = await openApp(page);

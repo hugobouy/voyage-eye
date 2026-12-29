@@ -1,8 +1,50 @@
 # Contributing
 
+Problems and ideas are welcome as [issues](https://github.com/hugobouy/voyage-eye/issues), and so are pull requests. For a security problem,
+follow [SECURITY.md](SECURITY.md) instead. For a large change, open an issue first, so that nobody works for nothing.
+The documents call the maintainer of the project "the owner".
+
+## Start
+
+You need Git and Node.js 26 or newer.
+
+1. Fork the repository on GitHub, clone your fork, and make a branch from `main`.
+2. `npm install`, then `npm run setup`, which downloads the railways and timetables (about 140 MB). The tests do not need them.
+3. `npm run dev` starts the page and the API, on http://127.0.0.1:5173, and follows your changes.
+4. `npx playwright install --only-shell chromium` once, then `npm run check` runs every check. `npm run format` corrects the formatting.
+5. Push the branch to your fork, and open a pull request to `main`.
+
+[AGENTS.md](AGENTS.md) has the rules of the project, for people and coding agents.
+
+## Documents
+
+- [Architecture](docs/architecture.md): folders, modules and stack
+- [Local API](docs/api.md): how the page talks to the server
+- [Data sources](docs/data-sources.md): feeds, coverage, licences
+- [Reference journeys](docs/reference-journeys.md): the routes we check, and the traps of each feed
+- [Design](docs/design.md): layout, design system and rules
+- [Brand](docs/brand.md): logo, colours and type
+- [Roadmap](docs/roadmap.md): phases, and what is next. [Status](docs/status.md): where we are, and the known limits
+- [Decisions](docs/decisions.md): what is decided and what is still open
+- [Assessment](docs/assessment.md): what was feasible at the start, and the main risks
+- [Credits](docs/credits.md): the sources of the videos, for their viewers
+
+After a change of the interface, make the pictures of the README again: `scripts/screenshots.mjs` says how.
+
+## Licences
+
+- **The code is MIT** ([LICENSE](LICENSE)). By opening a pull request you agree that your contribution is under this licence.
+- **Data keep their own licences:** see [data sources](docs/data-sources.md) and [credits](docs/credits.md). The ready-made rail network
+  file is OpenStreetMap data, under the ODbL.
+- **Something new,** such as a dependency, a timetable, a font or an icon, needs a licence that allows commercial use, because videos may be
+  monetised. Runtime dependencies need an open-source licence approved by the OSI.
+- **The finished page** (`dist`) is built on each user's computer, and we do not distribute it. Someone who does must add the licences of what
+  is inside: Vite can list them (`build.license`). The font files carry theirs (IBM Plex Sans, SIL OFL 1.1).
+
 ## Branches
 
 - `main` always works. After the initial commit, nothing is committed to it directly.
+- Outside contributors work in a fork, and always open their pull request to `main`. The rest of this list is mostly for the maintainer.
 - One short-lived branch per task, from an up-to-date `main`: `<type>/<short-description>`,
   for example `feat/station-search` or `docs/phase-0-findings`.
 - A phase of the roadmap has its own branch, for example `phase-4`. Its tasks are merged there, after their checks and a review.
@@ -107,6 +149,6 @@ Mediabunny, and give the result in the pull request. Before a release, run all o
 ## Before a pull request
 
 - Checks and tests pass, or the description says what does not and why.
-- Docs are updated in the same change, including `docs/status.md`.
-- New dependencies and data sources have their licence recorded.
+- Docs are updated in the same change. The maintainer keeps `docs/status.md` up to date.
+- New dependencies and data sources have their licence recorded: data in `docs/data-sources.md`, other items in the description.
 - No downloaded data, secrets or personal details in the diff.

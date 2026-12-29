@@ -12,13 +12,13 @@ not matter (D2).
 | Frecciarossa 9544, Florence SMN – Milan Centrale | 2026-10-01 | 16:55 – 18:55 | Archive copy of 2026-05-27 | Same stops. Arrival 18:50, not 18:55 |
 | Avanti West Coast, London Euston – Chester via Stafford and Crewe | 2026-12-17 | 11:02 – 13:06 | Not checked: set aside, needs an account (D3) | – |
 
-**Eurostar shows why daily copies matter.** The train left at 08:42 (confirmed by a passenger). The
+**Eurostar shows why daily copies matter.** The train really left at 08:42. The
 archive copy from 4 December says 08:32 for that day, so it was out of date. The feed saved on
 27 December gives 08:42 on the later dates checked.
 
 ## Routes
 
-Computed 2026-12-27 with OpenRailRouting on this machine, from OpenStreetMap data of 26 December.
+Computed 2026-12-27 with OpenRailRouting on our own computer, from OpenStreetMap data of 26 December.
 Each path was measured against stations it must pass (within 300 m) and stations on wrong
 alternative lines (at least 1 km away).
 

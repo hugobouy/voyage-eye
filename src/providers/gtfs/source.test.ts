@@ -67,6 +67,16 @@ test('passes over a damaged copy', async () => {
   expect(log).toHaveBeenCalledOnce();
 });
 
+test('does not unpack a table that would fill the memory', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const file = Buffer.from(zipSync({ 'trips.txt': strToU8('small') }, { level: 0 }));
+  // The size once unpacked, in the list of files at the end of a zip file.
+  file.writeUInt32LE(201e6, file.lastIndexOf('PK\x01\x02') + 24);
+  await write('2026-12-04', file);
+  expect(await load('2026-12-05')).toBeUndefined();
+  expect(String(log.mock.calls[0]?.[1])).toContain('trips.txt is too large');
+});
+
 test('tries again after a copy could not be read', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const source = createGtfsSource(feed, [folder]);

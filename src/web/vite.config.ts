@@ -16,6 +16,8 @@ export default defineConfig({
     strictPort: true,
     // Pages of other local projects must not read journeys through this server.
     cors: false,
+    // Nor may another website show the page in a frame, to trick the user into clicking on it.
+    headers: { 'content-security-policy': "frame-ancestors 'none'" },
     // With the final slash, so that our own file api.ts is not sent to the server.
     proxy: { '/api/': `http://127.0.0.1:${apiPort}` },
   },

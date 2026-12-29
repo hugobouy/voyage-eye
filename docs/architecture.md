@@ -1,6 +1,6 @@
 # Architecture
 
-Accepted, being built. Decisions: `docs/decisions.md`.
+Accepted. Decisions: [decisions.md](decisions.md).
 
 ## Flow
 
@@ -9,6 +9,25 @@ Feeds ──> Providers ──> Journey ──> Path finder ──> Scene ──
 (daily     (one per      (common     (OSM rails)     (pure     └──> MP4 export
 snapshots)  source)       model)                     f(frame))
 ```
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `src/core` | The common model: journeys, legs, stops, paths. No trains, feeds or interface |
+| `src/modes` | What is specific to a kind of transport. `rail` finds the line a train follows, `indicative` joins the stops of a ferry or a bus |
+| `src/providers` | One folder per data source. `trainline` reads the list of stations, `gtfs` and `netex` the saved timetables, `ports` is our list of ferry ports |
+| `src/server` | The local API, and where journeys are saved |
+| `src/scene` | What the video shows: draws any frame of it |
+| `src/export` | Turns the frames into an MP4 file |
+| `src/web` | The interface, in the browser |
+| `tests` | The browser test of the main path. The other tests are next to the code they check |
+| `experiments` | Small tests that answer one question. Not part of the app |
+| `scripts` | Installing and starting the app, saving the timetables every day, adding past ones, preparing rail data, checking routes, making the small maps of the looks and the pictures of the README |
+| `docs` | Decisions, plans, sources and design. `brand` has the logo, `media` the pictures of the README |
+| `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
+
+A folder's own configuration sits inside it. The root keeps only what applies to the whole project.
 
 ## Modules
 
@@ -272,7 +291,8 @@ converted at the next start.
 
 Node.js 26 (LTS) or newer, with npm. Node.js runs the server's TypeScript directly, so only `web` has a build step.
 In development (`npm run dev`), Vite serves the page on port 5173 and forwards `/api` to the server on port 8787. Both listen on
-127.0.0.1 only.
+127.0.0.1 only. Vite does not check for proxies on its own files, and serves the whole folder of the project, with `data`: another reason to
+never open it to a network. It lets no other website show the page in a frame.
 
 ## Installation and start
 
@@ -284,9 +304,14 @@ be stopped at any time. A rail network that is already there is never replaced w
 because browsers keep the settings for each address. `server/page.ts` serves the files:
 
 - They are read into memory at the start. No address can lead to another file, and a new build does not disturb an app that is running.
-- Only the names of this computer are answered, and other websites cannot use the files, as for the API. A link may open the page, but not in a frame.
+- Only the names of this computer are answered, and never a request with the headers that proxies add. This catches an app opened to a network by
+  mistake, but not every proxy: nginx adds none by default. Other websites cannot use the files either. All this holds for the API too.
+- A link may open the page, but not in a frame.
 - A `Content-Security-Policy` lets the page load and run only its own files, and talk only to this server and to OpenFreeMap. Something new that the page
-  needs from elsewhere must be added there: a browser test fails otherwise. `npm run dev` has no such policy.
+  needs from elsewhere must be added there: a browser test fails otherwise. `npm run dev` only forbids frames.
+
+Downloads have limits. The rail network and the list of stations must have the SHA-256 written in the code. Timetables change every day, so
+they cannot: a download stops at 200 MB (`scripts/read-body.mjs`), and a GTFS table that would unpack to more is refused.
 
 ## Two copies side by side
 

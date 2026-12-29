@@ -45,6 +45,10 @@ test('gives no other file of this computer', async () => {
   }
 });
 
+test('refuses to answer through a proxy', async () => {
+  expect((await get('/', { 'x-forwarded-for': '192.0.2.1' })).status).toBe(403);
+});
+
 test('a link may open the page, but other websites get nothing', async () => {
   const from = (site: string, mode: string, dest: string) => ({
     'sec-fetch-site': site,
