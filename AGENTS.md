@@ -37,7 +37,7 @@ other transport modes later.
     a problem we have actually met.
 11. **Keep folders clear.** App code goes in its module in `src`, one-off tests in `experiments`, configuration next to
     the code it configures. Do not add files to the root unless a tool requires it. Update the folder table in
-    `README.md` when a folder is added.
+    `docs/architecture.md` when a folder is added.
 
 ## Delegation
 

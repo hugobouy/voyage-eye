@@ -14,7 +14,22 @@ You need Git and Node.js 26 or newer.
 4. `npx playwright install --only-shell chromium` once, then `npm run check` runs every check. `npm run format` corrects the formatting.
 5. Push the branch to your fork, and open a pull request to `main`.
 
-[Architecture](docs/architecture.md) explains the code, and [AGENTS.md](AGENTS.md) has the rules of the project, for people and coding agents.
+[AGENTS.md](AGENTS.md) has the rules of the project, for people and coding agents.
+
+## Documents
+
+- [Architecture](docs/architecture.md): folders, modules and stack
+- [Local API](docs/api.md): how the page talks to the server
+- [Data sources](docs/data-sources.md): feeds, coverage, licences
+- [Reference journeys](docs/reference-journeys.md): the routes we check, and the traps of each feed
+- [Design](docs/design.md): layout, design system and rules
+- [Brand](docs/brand.md): logo, colours and type
+- [Roadmap](docs/roadmap.md): phases, and what is next. [Status](docs/status.md): where we are, and the known limits
+- [Decisions](docs/decisions.md): what is decided and what is still open
+- [Assessment](docs/assessment.md): what was feasible at the start, and the main risks
+- [Credits](docs/credits.md): the sources of the videos, for their viewers
+
+After a change of the interface, make the pictures of the README again: `scripts/screenshots.mjs` says how.
 
 ## Licences
 

@@ -98,7 +98,7 @@ The first release runs on the user's own computer only: see [decisions](decision
       [release notes](release-notes/1.0.0.md). Still to do on GitHub, with task 11: description, topics and settings, and a last look at the old pull requests
 - [ ] 7. Test on clean machines. The agent: a GitHub workflow, started by hand, that installs the app as the README says on macOS, Windows and Linux,
       then exports a short video in Chrome and checks the file. The owner: a whole export in Safari and Firefox on the Mac
-- [ ] 8. README for users: a short clip, what the app does, installation, a first video in five steps, what is covered, common problems,
+- [x] 8. README for users: a short clip, what the app does, installation, a first video in five steps, what is covered, common problems,
       the memory and disk space needed, and what was tested: Windows and Linux by automatic tests only.
       The technical part moves to `CONTRIBUTING.md` and `docs`. Screenshots use invented journeys
 - [ ] 9. Teaser of 20 to 30 seconds, made with the app: several looks, a journey of several legs, short titles, invented journeys, the credits its
