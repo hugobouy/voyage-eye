@@ -1,10 +1,17 @@
 import { Choice } from './Choice.tsx';
+import { JourneysFile } from './JourneysFile.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { SETTING_LABELS } from './settings.ts';
 import { changeSettings, useSettings } from './use-settings.ts';
 
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+  onJourneysAdded: () => void;
+}
+
 /** Each choice applies at once, so there is nothing to save. */
-export function SettingsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+export function SettingsDialog({ isOpen, onClose, onJourneysAdded }: Props) {
   const { settings, isKept } = useSettings();
   const { theme, format } = settings;
   return (
@@ -40,6 +47,7 @@ export function SettingsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: 
         <p role="status" className="helper-text">
           {!isKept && 'This browser does not let the page save your settings. They will be lost when you close it.'}
         </p>
+        <JourneysFile onAdded={onJourneysAdded} />
       </div>
     </SidePanel>
   );

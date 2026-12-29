@@ -12,6 +12,11 @@ import { withoutOldSketch } from './sketch.ts';
 export interface JourneyStore {
   /** Gives an id to the journey and to each of its legs. */
   add(journey: Journey): SavedJourney;
+  /**
+   * Adds journeys saved before, with their ids, the last one as the most recent. All of them or, when one fails, none. One
+   * whose id is already there is left out, and the journey there does not change. Gives how many were added.
+   */
+  addSaved(journeys: SavedJourney[]): number;
   /** By date: latest date of the first leg first, and among those the last one added. */
   list(sort?: JourneySort): SavedJourney[];
   get(id: string): SavedJourney | undefined;
@@ -43,6 +48,9 @@ export function openJourneyStore(file: string): JourneyStore {
   }
 
   const insert = db.prepare('INSERT INTO journeys (id, service_date, journey) VALUES (?, ?, ?)');
+  const insertIfNew = db.prepare(
+    'INSERT INTO journeys (id, service_date, journey) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING',
+  );
   const selectSorted = {
     date: db.prepare('SELECT id, journey FROM journeys ORDER BY service_date DESC, rowid DESC'),
     // Rows are numbered as they are added.
@@ -86,6 +94,14 @@ export function openJourneyStore(file: string): JourneyStore {
       insert.run(id, dateOf(legs), JSON.stringify({ legs }));
       return { id, legs };
     },
+    addSaved: (journeys) =>
+      inTransaction(db, () => {
+        let added = 0;
+        for (const { id, ...content } of journeys) {
+          added += Number(insertIfNew.run(id, dateOf(content.legs), JSON.stringify(content)).changes);
+        }
+        return added;
+      }),
     list: (sort = 'date') => selectSorted[sort].all().map(read),
     get,
     change: (id, changeLegs) =>

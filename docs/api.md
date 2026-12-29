@@ -23,6 +23,8 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `DELETE /api/journeys/:id/legs/:legId` | The `SavedJourney` without the leg. `409` for its only leg: delete the journey instead |
 | `PUT /api/journeys/:id/legs/:legId/via` with `NewViaPoints` | The `SavedJourney`. Replaces all via points of the leg, without checking that a route exists. `409` when the leg no longer has the `mode` and `stationIds` of `course` |
 | `GET /api/journeys/:id/legs/:legId/path` | The `Path` of the leg, whose `sketch` is saved at the same time: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
+| `GET /api/journeys-file` | `JourneysFile`: all journeys as they are saved, for the user to keep in a file |
+| `POST /api/journeys-file` with `JourneysFile` | `{ "added", "alreadyThere" }`: how many journeys of the file were added with their ids, and how many were left out because their id is already there. `400` when anything in the file is wrong: then none is added |
 
 In a `Coverage`, `domestic` names the timetables with trains inside the country, and `international` those that have, but for
 a few, only its trains from or to another one. `missing` gives trains that no timetable has, with the reason in English. `railwaysOnlyIn` names the regions when the
@@ -57,6 +59,18 @@ A leg entered by hand has 2 to 100 stations, never the same twice in a row. `ser
 characters. A leg has at most 50 via points, each between two of its calls (`afterCall`). They are kept in travel order.
 They are sent with the `course` they were placed for: the type of transport and the station ids of the leg as the page shows it.
 
+A `JourneysFile` (`src/core/journeys-file.ts`) has a `format`, always `voyage-eye-journeys`, a `version`, now 1, and the `journeys`, in the
+order they were added. A journey already saved is never changed or removed by a file. The request can have 20 MB, for thousands of
+journeys, while the others have at most 64 KB. A file can come from anywhere, so the server checks every field:
+
+- A field it does not know is left out, except an unknown option of the video, which is refused as above.
+- Texts have at most 200 characters, credits 1,000, and a leg at most 200 stops: more than what is entered by hand, because timetables have no such limits.
+- A leg is `manual`, without any other source, or `scheduled`, with the credit and the day of its timetable. `observed` is refused, because the app never
+  writes it. The server cannot know whether a file was changed by hand: it only checks that the app could have written it.
+- A sketch is accepted if it was made for the stations and via points of its leg. It is replaced when the path is next asked for.
+- A higher `version` is refused, with the `field` `version`. When a journey is wrong, `journey` is its position in the file, from 1, and `field` names what
+  is wrong in it. Without `journey`, the file is not one of ours.
+
 Errors are `ApiError` with a `code`:
 
 | Status | Code | Meaning |
@@ -82,7 +96,7 @@ own, so one without a route does not hide the others.
 
 Each time a path was found, the server saves a `sketch` with the leg, for the list of journeys: `line` with at most 60 points, `distance` in
 metres of the whole route, and `isIndicative` as in the path. `madeFor` stands for the stations and via points it was made for, and means nothing
-to the page. A sketch is never read from a request. It is missing until the path was asked for once, and again after the stations, type of
+to the page. A sketch is never read from a request, except in a file of journeys. It is missing until the path was asked for once, and again after the stations, type of
 transport or via points of the leg changed. So the distance of a journey is only known when each of its legs has a sketch.
 
 A saved journey keeps its own copy of each station's name, position and time zone, so a later station list does not

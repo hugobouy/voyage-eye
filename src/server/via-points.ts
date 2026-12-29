@@ -39,7 +39,7 @@ function parseViaPoint(point: unknown, callCount: number): ViaPoint {
   return { position, afterCall };
 }
 
-function isLngLat(value: unknown): value is LngLat {
+export function isLngLat(value: unknown): value is LngLat {
   return Array.isArray(value) && value.length === 2 && isWithin(value[0], 180) && isWithin(value[1], 90);
 }
 

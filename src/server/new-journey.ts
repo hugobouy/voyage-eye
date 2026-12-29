@@ -17,10 +17,13 @@ const MAX_STATIONS = 100;
 /** The request is wrong. `field` names what to correct, when it is one field. */
 export class InvalidRequestError extends Error {
   readonly field: string | undefined;
+  /** Which journey of a file of journeys, from 1. */
+  readonly journey: number | undefined;
 
-  constructor(message: string, field?: string) {
+  constructor(message: string, field?: string, journey?: number) {
     super(message);
     this.field = field;
+    this.journey = journey;
   }
 }
 
@@ -138,7 +141,7 @@ function parseText(value: unknown, field: string): string {
   return text;
 }
 
-function isCalendarDate(text: string): boolean {
+export function isCalendarDate(text: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   // JavaScript may read 30 February as 2 March, so compare with what was typed.
   const date = new Date(`${text}T00:00:00Z`);

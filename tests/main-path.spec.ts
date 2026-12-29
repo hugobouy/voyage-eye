@@ -675,6 +675,54 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
   checkPage();
 });
 
+test('journeys saved to a file can be added back, and those already there do not change', async ({ page }) => {
+  const checkPage = await openApp(page);
+  // Names of its own, because the other tests of this worker share its journeys.
+  const lost = await readJourney(page, (await createJourney(page, 'Bus 21', 'Bus 22')).id);
+  const kept = await createJourney(page, 'Bus 23');
+  await page.reload();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const addButton = settings.getByRole('button', { name: 'Add from a file' });
+  const addFile = async (file: string | { name: string; mimeType: string; buffer: Buffer }) => {
+    const chooser = page.waitForEvent('filechooser');
+    await addButton.press('Enter');
+    await (await chooser).setFiles(file);
+  };
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const download = page.waitForEvent('download');
+  await settings.getByRole('button', { name: 'Save to a file' }).press('Enter');
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^voyage-eye-journeys-\d{4}-\d\d-\d\d\.json$/);
+  await expect(settings.getByText(/journeys saved to a file$/)).toBeVisible();
+
+  await page.request.delete(`${app.url}api/journeys/${lost.id}`);
+  const video = { from: { name: 'Lille', stationId: 'trainline:1' } };
+  await page.request.put(`${app.url}api/journeys/${kept.id}/video`, { data: video });
+
+  await test.step('a damaged file adds nothing, and says why', async () => {
+    const content = JSON.parse(await readFile(await file.path(), 'utf8')) as { journeys: SavedJourney[] };
+    const last = content.journeys.at(-1)?.legs[0];
+    if (last) last.serviceDate = '2026-02-30';
+    await addFile({ name: 'damaged.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(content)) });
+    await expect(settings.getByText('No journeys added', { exact: true })).toBeVisible();
+    await expect(
+      settings.getByText(`Journey ${content.journeys.length} in this file cannot be read: its date is not a real one.`),
+    ).toBeVisible();
+    expect((await page.request.get(`${app.url}api/journeys/${lost.id}`)).status()).toBe(404);
+  });
+
+  await addFile(await file.path());
+  await expect(settings.getByText('1 journey added', { exact: true })).toBeVisible();
+  await expect(settings.getByText(/already there and ha(s|ve) not changed\.$/)).toBeVisible();
+  await expect(addButton).toBeFocused();
+  expect(await readJourney(page, lost.id)).toEqual(lost);
+  expect((await readJourney(page, kept.id)).video).toEqual(video);
+  await page.keyboard.press('Escape');
+  await expect(tileOf(page, lost.id)).toBeVisible();
+  checkPage([/400/]);
+});
+
 test('an export keeps its format when the settings change meanwhile', async ({ page }) => {
   await allowSoftwareEncoding(page);
   const checkPage = await openApp(page);

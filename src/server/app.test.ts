@@ -853,3 +853,51 @@ describe('the sketch of a route', () => {
     expect(log).toHaveBeenCalled();
   });
 });
+
+describe('file of journeys', () => {
+  test('saves all journeys, and adds back those that are missing', async () => {
+    const { app, create, send } = setUp();
+    const kept = await create();
+    const lost = await create();
+    const response = await app.request('/api/journeys-file');
+    const file = await response.json();
+    expect(file).toEqual({ format: 'voyage-eye-journeys', version: 1, journeys: [kept, lost] });
+
+    await app.request(`/api/journeys/${lost.id}`, { method: 'DELETE' });
+    expect(await send('POST', '/api/journeys-file', file)).toEqual({
+      status: 200,
+      body: { added: 1, alreadyThere: 1 },
+    });
+    expect(await (await app.request('/api/journeys-file')).json()).toEqual(file);
+  });
+
+  test('one wrong journey adds none, and is named', async () => {
+    const { create, journeys, send } = setUp();
+    const good = await create();
+    journeys.remove(good.id);
+    const bad = { ...good, id: good.id.replace(/^./, 'x') };
+    const file = { format: 'voyage-eye-journeys', version: 1, journeys: [good, bad] };
+    expect(await send('POST', '/api/journeys-file', file)).toMatchObject({
+      status: 400,
+      body: { error: { code: 'invalid-request', field: 'id', journey: 2 } },
+    });
+    expect(journeys.list()).toEqual([]);
+  });
+
+  test('can be larger than other requests, but has a limit', async () => {
+    const { post } = setUp();
+    const send = (bytes: number) =>
+      post(
+        `${' '.repeat(bytes)}{"format":"voyage-eye-journeys","version":1,"journeys":[]}`,
+        undefined,
+        '/api/journeys-file',
+      );
+    expect((await send(1024 * 1024)).status).toBe(200);
+    expect((await send(20 * 1024 * 1024)).status).toBe(400);
+  });
+
+  test('is refused from a form of another website', async () => {
+    const { post } = setUp();
+    expect((await post('{}', 'text/plain', '/api/journeys-file')).status).toBe(400);
+  });
+});

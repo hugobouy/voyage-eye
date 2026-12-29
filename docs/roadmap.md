@@ -88,7 +88,7 @@ The first release runs on the user's own computer only: see [decisions](decision
 - [ ] 2. `npm run setup`: checks Node.js, then downloads the rail network and the timetables, today's and past ones. Says the size first, can be
       interrupted and run again, and needs neither `osmium` nor a shell script
 - [ ] 3. `npm start`: the finished page and the API from one server, at one address. `npm run dev` stays for contributors
-- [ ] 4. Save all journeys to a file, and add them back from one
+- [x] 4. Save all journeys to a file, and add them back from one
 - [ ] 5. Light security review of the local app, by an independent agent, and its fixes:
       requests from other websites and other computers, also through a proxy; downloaded files that are damaged, hostile or huge; files read by task 4;
       what the page loads from outside; dependencies and GitHub workflows; secrets in the whole git history.
