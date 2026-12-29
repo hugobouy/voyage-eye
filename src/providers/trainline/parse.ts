@@ -1,5 +1,5 @@
 import type { ListedStation } from '../../core/station-list.ts';
-import { NAMES, POSITIONS } from './corrections.ts';
+import { ALIASES, MAIN, NAMES, POSITIONS } from './corrections.ts';
 
 /** Trenitalia's own code is the European one for railway stations. The higher numbers are mostly bus stops. */
 const ITALIAN_STATION = /^83(0\d|1[0-2])\d{3}$/;
@@ -26,6 +26,7 @@ export function parseStations(csv: string): ListedStation[] {
   const country = column('country');
   const timeZone = column('time_zone');
   const isCity = column('is_city');
+  const isMain = column('is_main_station');
   const sameAs = column('same_as');
   const trenitaliaId = column('trenitalia_id');
   const italianUic = (row: string[]) =>
@@ -70,7 +71,10 @@ export function parseStations(csv: string): ListedStation[] {
         timeZone: timeZone(row),
         country: country(row),
       },
-      aliases: [...new Set([...translatedNames(row), ...(cityNames.get(parentId(row)) ?? [])])],
+      aliases: [
+        ...new Set([...translatedNames(row), ...(cityNames.get(parentId(row)) ?? []), ...(ALIASES[id(row)] ?? [])]),
+      ],
+      ...((isMain(row) === 't' || MAIN.has(id(row))) && { isMain: true }),
       ...(uic(row) && { uic: uic(row) }),
       ...(italianUic(row) && italianUic(row) !== uic(row) && { otherUic: italianUic(row) }),
     }));

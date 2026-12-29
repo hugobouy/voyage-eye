@@ -5,7 +5,13 @@ function searchIn(...names: (string | [name: string, ...aliases: string[]])[]) {
   const search = createStationSearch(
     names.map((entry, i) => {
       const [name, ...aliases] = typeof entry === 'string' ? [entry] : entry;
-      return { station: { id: `${i}`, name, position: [0, 0], timeZone: 'Europe/Paris', country: 'FR' }, aliases };
+      // A star marks a main station.
+      const station = { id: `${i}`, name: name.replace('*', ''), position: [0, 0] as [number, number] };
+      return {
+        station: { ...station, timeZone: 'Europe/Paris', country: 'FR' },
+        aliases,
+        isMain: name.startsWith('*'),
+      };
     }),
   );
   return (query: string) => search(query).map((station) => station.name);
@@ -65,6 +71,15 @@ test('puts the best match first', () => {
     'Lyon Vaise',
     'Lyon Perrache',
   ]);
+});
+
+test('puts the main station of a city before its others', () => {
+  expect(searchIn('Marseille Blancarde', '*Marseille St-Charles')('marseille')[0]).toBe('Marseille St-Charles');
+  // Also by the name of the city in another language, before places that only begin like it.
+  expect(searchIn('Romelfing', ['Roma Ostiense', 'Rome'], ['*Roma Termini', 'Rome'])('rome')[0]).toBe('Roma Termini');
+  // But not before the exact name, nor for a word in the middle of its name.
+  expect(searchIn('*Lens Sud', 'Lens')('lens')[0]).toBe('Lens');
+  expect(searchIn('Milano Dateo', '*Cervia Milano Marittima')('milano')[0]).toBe('Milano Dateo');
 });
 
 test('returns at most 20 stations, and none for less than 2 letters', () => {
