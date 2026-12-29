@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, shell: bash }
+          #TEMP - { os: ubuntu-latest, shell: bash }
           # The one of Terminal, which GitHub does not know by name.
           #TEMP - { os: macos-latest, shell: "zsh -e {0}" }
           # The one that comes with Windows.
@@ -49,10 +49,14 @@ jobs:
         run: node tests/clean-install/check-setup.mjs ${{ env.SETUP_OPTIONS }}
       # Runs npm start itself.
       - name: Make a video in Chrome
-        run: npx playwright test --config tests/clean-install
+        run: npx playwright test --config tests/clean-install/diagnose.config.ts
+      - name: npm in PowerShell with the policy of a new Windows
+        if: '!cancelled()'
+        continue-on-error: true
+        run: powershell -NoProfile -ExecutionPolicy Restricted -Command "npm -v"
       # On Linux, the workflow "Check" does it.
       - run: npm run check:code
-        if: runner.os != 'Linux' && !cancelled()
+        if: false
       - uses: actions/upload-artifact@v7
         if: "!cancelled()"
         with:

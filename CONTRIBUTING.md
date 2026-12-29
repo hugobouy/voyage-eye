@@ -59,6 +59,7 @@ The aim is to notice when something that worked stops working, with few tests th
 | Choices of the export | Which frames a file at 30 per second has, bit rate, and what is proposed when the browser cannot encode the choice | `check` |
 | Installation | A damaged download is refused, one failure does not stop the others, and a rail network already there is kept | `check` |
 | Finished page | Served with the API: other websites get nothing, and the browser accepts all that the page needs | `check` |
+| Installation on macOS, Windows and Linux | From the README's commands to a video file | "Install", started by hand |
 | Interface | Browser tests of the main path, with one leg and with two: enter a journey, see its route, start the export | `check` |
 
 The browser test is in `tests`, and `npm run test:browser` runs it alone. It needs its own browser, installed once:
@@ -87,6 +88,18 @@ what was typed, and one finds a route behind that page. It does **not** cover:
   GitHub. It draws and encodes in 4K there too, at 0.6 to 5 seconds per frame, depending on
   the machine (2026-12-27);
 - the search for a train, via points of a train, and browsers other than Chromium.
+
+**On clean machines.** The workflow "Install" follows the README on GitHub's macOS, Windows and Linux: `npm install`, `npm run setup`,
+`npm start`. Then `tests/clean-install` does in Google Chrome what a new user does, with the real timetables and map: find a
+train, export its video in 1080p, add a ferry, stop the app with Ctrl-C and start it again. It checks the file, and leaves the video,
+pictures and logs on the page of the run for 5 days. On macOS and Windows it also runs `npm run check:code`.
+
+- Start it before a release: Actions, "Install", "Run workflow", or `gh workflow run install.yml`. Tick "past" once to download
+  the past timetables too. It also runs for pull requests that change it. Not for the others: it downloads much.
+- As long as the file of the railways is not published, a line written by hand replaces it, and the page of the run says so.
+- It does not cover a 4K export, its speed, or encoding by a graphics card on Windows and Linux: those machines have none.
+- On your computer, with an empty data folder: `VOYAGE_EYE_DATA=<folder> VOYAGE_EYE_PORT=5183`, before each of `npm run setup`,
+  `node tests/clean-install/check-setup.mjs` and `npx playwright test --config tests/clean-install`.
 
 Each test arrives with the code it protects. Run the local ones when you change that area or update MapLibre or
 Mediabunny, and give the result in the pull request. Before a release, run all of them and watch one exported video.

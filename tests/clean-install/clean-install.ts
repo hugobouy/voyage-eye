@@ -17,8 +17,9 @@ test('find a train, export its video, add a ferry, start again', async ({ page, 
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
-    console.log(`Page, ${message.type()}: ${message.text()}`);
+    if (message.type() !== 'error') return;
+    problems.push(message.text());
+    console.log(`Error in the page: ${message.text()}`);
   });
   page.on('requestfailed', (request) => console.log(`Not loaded: ${request.url()}, ${request.failure()?.errorText}`));
 
