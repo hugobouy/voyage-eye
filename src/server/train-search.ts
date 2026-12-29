@@ -39,7 +39,8 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
     return station;
   }
 
-  async function searchOne(source: TimetableSource, { trains, snapshotDate }: Timetable, query: Query) {
+  async function searchOne(source: TimetableSource, { trains, snapshotDate, credits }: Timetable, query: Query) {
+    const { credit, shortCredit } = credits ?? source;
     const { date, from, to } = query;
     const isAt = new Map<TimetableStop, { from: boolean; to: boolean }>();
     for (const { stop } of trains.flatMap(({ calls }) => calls)) {
@@ -69,8 +70,8 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
             kind: 'scheduled',
             sourceId: source.id,
             snapshotDate,
-            credit: source.credit,
-            ...(source.shortCredit && { shortCredit: source.shortCredit }),
+            credit,
+            ...(shortCredit && { shortCredit }),
           },
         },
       });
@@ -86,6 +87,7 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
           const timetable = await source.load(date);
           return {
             source,
+            credit: (timetable?.credits ?? source).credit,
             snapshotDate: timetable?.snapshotDate,
             trains: timetable ? await searchOne(source, timetable, query) : [],
           };
@@ -96,8 +98,8 @@ export function createTrainSearch(sources: TimetableSource[], stations: StationD
         trains: withoutUnnumbered(withoutRepeats(results.flatMap(({ trains }) => trains))).sort(
           (a, b) => departure(a) - departure(b),
         ),
-        timetables: results.map(({ source: { name, credit }, snapshotDate }) => ({
-          name,
+        timetables: results.map(({ source, credit, snapshotDate }) => ({
+          name: source.name,
           credit,
           ...(snapshotDate && { snapshotDate }),
         })),

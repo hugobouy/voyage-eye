@@ -19,6 +19,7 @@ export function creditsOf(film: Film, journeys: Journeys): string {
     '',
     'The journeys shown are invented examples. A timetable says what was planned: it is not proof that a train ran.',
     'The British train was entered by hand, without a timetable.',
+    'None of the companies and organisations named here made, checked or endorsed this video.',
     '',
     ...about.flatMap((journey) => [journey, '']),
     // The map and the stations come before the timetables.

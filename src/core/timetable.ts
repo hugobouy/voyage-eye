@@ -30,6 +30,8 @@ export interface TimetableTrain {
 export interface Timetable {
   /** YYYY-MM-DD, the day this copy was saved. */
   snapshotDate: string;
+  /** Only when this copy needs other words than its source, because it was published somewhere else. */
+  credits?: Pick<TimetableSource, 'credit' | 'shortCredit'>;
   /** Includes the trains of the day before, because some are still running after midnight. */
   trains: TimetableTrain[];
 }
