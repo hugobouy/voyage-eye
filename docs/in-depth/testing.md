@@ -63,7 +63,6 @@ pictures and logs on the page of the run for 5 days. On macOS and Windows it als
 
 - Start it before a release: Actions, "Install", "Run workflow", or `gh workflow run install.yml`. Tick "past" once to download
   the past timetables too. It also runs for pull requests that change it. Not for the others: it downloads much.
-- As long as the file of the railways is not published, a line written by hand replaces it, and the page of the run says so.
 - It does not cover a 4K export, its speed, or a graphics card on Windows and Linux: those machines have none.
 - On Windows, Chrome is told to draw with the software of Windows. With its own, on that machine with two cores, the map did not
   load within the 30 seconds that the app allows (2026-12-29).

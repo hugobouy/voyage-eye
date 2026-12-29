@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 5, plan accepted on 2026-12-29. Phases 0 to 4 are done.
+**Status:** accepted. Phases 0 to 5 are done: version 1.0.0 was published on 2026-12-29. The next phase is not chosen yet.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -84,18 +84,18 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md).
 
 The first release runs on the user's own computer only: see [decisions](decisions.md). Tasks are in order, because the README and the teaser show the final screens and commands.
 
-- [ ] 1. Ready-made rail network file (D8): about 41 MB compressed, with its date, its checksum and the ODbL notice. Attached to a GitHub release, not in git.
-      Made and checked, with its description in `scripts/rail-network.json`. Still to do: attach it to its release ([how](data-sources.md))
+- [x] 1. Ready-made rail network file (D8): about 41 MB compressed, with its date, its checksum and the ODbL notice. Attached to a GitHub release, not in git.
+      Its description is in `scripts/rail-network.json` ([how to publish a newer one](data-sources.md))
 - [x] 2. `npm run setup`: checks Node.js, then downloads the rail network and the timetables, today's and past ones. Says the size first, can be
       interrupted and run again, and needs neither `osmium` nor a shell script
 - [x] 3. `npm start`: the finished page and the API from one server, at one address. `npm run dev` stays for contributors
 - [x] 4. Save all journeys to a file, and add them back from one
-- [ ] 5. Light security review of the local app, by an independent agent, and its fixes:
+- [x] 5. Light security review of the local app, by an independent agent, and its fixes:
       requests from other websites and other computers, also through a proxy; downloaded files that are damaged, hostile or huge; files read by task 4;
       what the page loads from outside; dependencies and GitHub workflows; secrets in the whole git history.
       `SECURITY.md` says that the app has no login and must not be put on a network, and how to report a problem
 - [x] 6. Clean-up before anyone can read it: `LICENSE` (MIT), personal details in the docs, issue forms, dependency updates, version 1.0.0 with its
-      [release notes](../release-notes/1.0.0.md). Still to do on GitHub, with task 11: description, topics and settings, and a last look at the old pull requests
+      [release notes](../release-notes/1.0.0.md).
 - [x] 7. Test on clean machines. The agent: a GitHub workflow, started by hand, that installs the app as the README says on macOS, Windows and Linux,
       then exports a short video in Chrome and checks the file. The owner: a whole export in Safari and Firefox on the Mac
       (done on 2026-12-29)
@@ -106,7 +106,7 @@ The first release runs on the user's own computer only: see [decisions](decision
       sources require. Silent, unless the owner chooses music whose licence allows it
 - [x] 10. Final licence review: dependencies, fonts, map, rail network file, short credits (Renfe), teaser, and any news on the
       Italian timetables. Nothing stops the release: [result and risks that stay](data-sources.md#final-licence-review)
-- [ ] 11. Publish, in this order: the owner makes the repository public, then the release with the rail network file. Check the
+- [x] 11. Publish, in this order: the owner makes the repository public, then the release with the rail network file. Check the
       links to GitHub in the video and the credits, turn on private reports of security problems, protect `main`, and
       install once more from the public address. Open an issue that asks contributors to try real Windows and Linux computers. Announce it only after that
 

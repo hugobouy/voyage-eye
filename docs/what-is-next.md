@@ -12,7 +12,7 @@
 ## Would help now
 
 Nobody has tried a real Windows or Linux computer yet. If you do, please
-[tell us how it went](https://github.com/hugobouy/voyage-eye/issues).
+[tell us how it went](https://github.com/hugobouy/voyage-eye/issues/70).
 
 ## May come later
 
