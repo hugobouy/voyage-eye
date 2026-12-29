@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { DATA } from './data-folder.mjs';
+import { readBody } from './read-body.mjs';
 import { chooseSources } from './sources.mjs';
 
 const TIMEOUT_MS = 120_000;
@@ -19,7 +20,7 @@ async function download(url) {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return Buffer.from(await res.arrayBuffer());
+      return await readBody(res);
     } catch (error) {
       if (attempt === ATTEMPTS) throw error;
       await new Promise((r) => setTimeout(r, attempt * 5_000));
