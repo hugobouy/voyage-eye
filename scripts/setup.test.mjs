@@ -59,6 +59,21 @@ test('downloads the railways only when they are missing, or when told to replace
   expect(await plan({ data, network, replaceRail: true })).toMatchObject({ needsRail: false });
 });
 
+test('asks nothing of the archive without the past', async () => {
+  const { lines, total } = await plan({ data, network, withoutPast: true });
+  expect(lines.join()).not.toContain('archive');
+  expect(total).toBe((await plan({ data, network })).total - 60);
+
+  const asked = [];
+  vi.stubGlobal('fetch', async (url) => {
+    asked.push(url);
+    return new Response(url.includes('renfe') ? ZIP : null, { status: url.includes('renfe') ? 200 : 500 });
+  });
+  await setUp({ data, network, needsRail: false, withoutPast: true, sources: [source('es-renfe')], log: () => {} });
+  expect(asked).toContain('https://es-renfe.test/');
+  expect(asked.filter((url) => url.includes('zenodo'))).toEqual([]);
+});
+
 test('downloads nothing when nobody can answer', async () => {
   const { status, stdout, stderr } = spawnSync(process.execPath, [join(import.meta.dirname, 'setup.mjs')], {
     env: { ...process.env, VOYAGE_EYE_DATA: data },
