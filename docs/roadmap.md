@@ -1,17 +1,9 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 4, built and waiting for the owner. Phases 0 to 3 are done.
+**Status:** accepted. **Current phase:** 5, not planned in detail yet. Phases 0 to 4 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
-
-## To check on 29 December 2026
-
-- [ ] **Anglesey on the background map.** OpenFreeMap's version `20261220_080001_pt` draws this Welsh island as sea
-      ([their issue](https://github.com/hyperknot/openfreemap/issues/165)). The corrected version was announced for
-      29 December. Open https://tiles.openfreemap.org/planet: once it names `20261227_080001_pt` or later, look at a video
-      frame that shows the island. If the island is there, delete the branch `test/anglesey-map`, tick this item, and
-      update `status.md` and `data-sources.md`. If not, read the issue again and tell the owner.
 
 ## Phase 0: Prove the data
 
@@ -86,7 +78,7 @@ Layout in [design.md](design.md), logo and colours in [brand.md](brand.md).
 - [x] 12. After the owner's first look: pages that fit the window, controls as in the mockup, outlines in the colour of the map
 - [x] Look at it in Safari, Firefox (Zen) and Chrome: done by the owner on 2026-12-28
 
-**Done when** the owner makes a video from a new journey in the new layout, and the journeys already saved still open.
+**Done when** the owner makes a video from a new journey in the new layout, and the journeys already saved still open. Accepted by the owner on 2026-12-29.
 
 ## Phase 5: Public release
 
