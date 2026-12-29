@@ -25,9 +25,13 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, shell: bash }
-          - { os: macos-latest, shell: zsh }
+          # The one of Terminal, which GitHub does not know by name.
+          - { os: macos-latest, shell: 'zsh -e {0}' }
           # The one that comes with Windows.
           - { os: windows-latest, shell: powershell }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     env:
       SETUP_OPTIONS: ${{ inputs.past && '--yes' || '--yes --without-past' }}
     steps:
@@ -35,15 +39,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-      # zsh is not known to GitHub by name.
       - run: npm install
-        shell: ${{ matrix.shell == 'zsh' && 'zsh -e {0}' || matrix.shell }}
       # An installation must leave the files of the project as they were.
       - run: git diff --exit-code
       # The next step says what is missing.
       - run: npm run setup -- ${{ env.SETUP_OPTIONS }}
         continue-on-error: true
-        shell: ${{ matrix.shell == 'zsh' && 'zsh -e {0}' || matrix.shell }}
       - name: Run setup again, and check that nothing is missing
         run: node tests/clean-install/check-setup.mjs ${{ env.SETUP_OPTIONS }}
       # Runs npm start itself.
