@@ -7,7 +7,7 @@ import { COVERAGE_ADDRESS, useAddress, useIsCoverageOpen } from './use-open-jour
 const SETTINGS_ID = 'open-settings';
 
 /** On every page. */
-export function TopBar() {
+export function TopBar({ onJourneysAdded }: { onJourneysAdded: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const isCoverageOpen = useIsCoverageOpen();
   const focusAfterRender = useFocusAfterRender();
@@ -39,6 +39,7 @@ export function TopBar() {
       </div>
       <SettingsDialog
         isOpen={isOpen}
+        onJourneysAdded={onJourneysAdded}
         onClose={() => {
           setIsOpen(false);
           // After Escape the browser has already given the focus back, and this comes later: it may have moved on.

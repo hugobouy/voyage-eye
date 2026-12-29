@@ -2,8 +2,10 @@ import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { ApiError, ApiErrorCode, Coverage, SavedJourney, SavedLeg, StopsWithoutTrack } from '../core/api.ts';
 import type { Leg, Mode } from '../core/journey.ts';
+import { type AddedJourneys, MAX_JOURNEYS_FILE_BYTES } from '../core/journeys-file.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
+import { parseJourneysFile, toJourneysFile } from './journeys-file.ts';
 import { type LazyRailPathFinder, RailNetworkUnavailableError } from './lazy-path-finder.ts';
 import { addLeg, ConflictError, orderLegs, removeLeg, replaceLeg, setVia } from './legs.ts';
 import {
@@ -35,8 +37,10 @@ const STATUS = {
 } as const;
 
 const LOCAL_NAMES = new Set(['127.0.0.1', 'localhost']);
+/** Most proxies add at least one of these. The browser and the development server of Vite add none. */
+const PROXY_HEADERS = ['forwarded', 'via', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip'];
 /** Values of the Sec-Fetch-Site header: from our page, or typed in the address bar. */
-const OWN_REQUESTS = new Set([undefined, 'same-origin', 'none']);
+export const OWN_REQUESTS: ReadonlySet<string | undefined> = new Set([undefined, 'same-origin', 'none']);
 
 interface Services {
   stations: StationDirectory;
@@ -49,13 +53,20 @@ interface Services {
 
 class NoSuchTrainError extends Error {}
 
-/** The API described in docs/api.md. */
+/**
+ * A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding). A proxy or a tunnel can
+ * open the app to other computers, often by mistake, and call it by its local name.
+ */
+export function isLocal({ url, headers }: Request): boolean {
+  return LOCAL_NAMES.has(new URL(url).hostname) && !PROXY_HEADERS.some((name) => headers.has(name));
+}
+
+/** The API described in docs/in-depth/api.md. */
 export function createApp({ stations, journeys, paths, trains, coverage }: Services): Hono {
   const app = new Hono();
 
-  // A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding).
   app.use(async (c, next) => {
-    if (!LOCAL_NAMES.has(new URL(c.req.url).hostname)) return fail(c, 'forbidden', 'Only for this computer');
+    if (!isLocal(c.req.raw)) return fail(c, 'forbidden', 'Only for this computer');
     // Any website can make the browser call this address, for example as a picture. It cannot read the answer, but a
     // search loads large files. Browsers say where a request comes from; other programs send nothing.
     if (!OWN_REQUESTS.has(c.req.header('sec-fetch-site'))) return fail(c, 'forbidden', 'Only for the page of this app');
@@ -86,9 +97,16 @@ export function createApp({ stations, journeys, paths, trains, coverage }: Servi
 
   app.get('/api/journeys', (c) => c.json({ journeys: journeys.list(parseSort(c.req.query('sort'))) }));
 
-  const limit = bodyLimit({
-    maxSize: MAX_BODY_BYTES,
-    onError: (c) => fail(c, 'invalid-request', 'The body is too large'),
+  const limitTo = (maxSize: number) =>
+    bodyLimit({ maxSize, onError: (c) => fail(c, 'invalid-request', 'The body is too large') });
+  const limit = limitTo(MAX_BODY_BYTES);
+
+  app.get('/api/journeys-file', (c) => c.json(toJourneysFile(journeys.list('added'))));
+
+  app.post('/api/journeys-file', limitTo(MAX_JOURNEYS_FILE_BYTES), async (c) => {
+    const saved = parseJourneysFile(await readJson(c));
+    const added = journeys.addSaved(saved);
+    return c.json<AddedJourneys>({ added, alreadyThere: saved.length - added });
   });
 
   /** The leg typed in the request. `journey` is the one it is for, unless it is new. */
@@ -200,7 +218,8 @@ export function createApp({ stations, journeys, paths, trains, coverage }: Servi
 
   app.onError((error, c) => {
     if (error instanceof InvalidRequestError) {
-      return fail(c, 'invalid-request', error.message, error.field ? { field: error.field } : {});
+      const { message, field, journey } = error;
+      return fail(c, 'invalid-request', message, { ...(field && { field }), ...(journey && { journey }) });
     }
     if (error instanceof NoSuchTrainError) return fail(c, 'not-found', error.message, { field: 'trainId' });
     if (error instanceof ConflictError) return fail(c, 'conflict', error.message);
@@ -216,7 +235,7 @@ export function createApp({ stations, journeys, paths, trains, coverage }: Servi
   return app;
 }
 
-type ErrorDetails = Pick<ApiError['error'], 'field' | 'failure'>;
+type ErrorDetails = Pick<ApiError['error'], 'field' | 'failure' | 'journey'>;
 
 function fail(c: Context, code: ApiErrorCode, message: string, details: ErrorDetails = {}) {
   return c.json<ApiError>({ error: { code, message, ...details } }, STATUS[code]);

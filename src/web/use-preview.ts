@@ -32,8 +32,10 @@ export function usePreview(canvas: RefObject<HTMLCanvasElement | null>, newestPr
     let isCurrent = true;
     let scene: Scene | undefined;
 
-    function fail() {
+    function fail(error: unknown) {
       if (!isCurrent) return;
+      // The page only says to check the connection, which is not always the reason.
+      console.error(error);
       setIsPlaying(false);
       setStatus('failed');
     }

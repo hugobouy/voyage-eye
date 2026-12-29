@@ -1,8 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
-import { createServer } from 'vite';
+import { build, createServer } from 'vite';
 import { indicativePathFinder } from '../src/modes/indicative/path-finder.ts';
 import { hasRailNetwork, loadRailPathFinder } from '../src/modes/rail/load.ts';
 import { RAIL_REGIONS } from '../src/modes/rail/regions.ts';
@@ -15,6 +16,7 @@ import { createApp } from '../src/server/app.ts';
 import { createCoverage } from '../src/server/coverage.ts';
 import { openJourneyStore } from '../src/server/journey-store.ts';
 import { createLazyPathFinder } from '../src/server/lazy-path-finder.ts';
+import { readPage, withPage } from '../src/server/page.ts';
 import { createStationDirectory } from '../src/server/station-directory.ts';
 import { createTrainSearch } from '../src/server/train-search.ts';
 
@@ -25,8 +27,9 @@ const WEB = join(import.meta.dirname, '../src/web');
 /**
  * Starts the real API and page, like `npm run dev` but with fixtures. The ports are free ones, so it never meets an
  * app that is already running. Journeys are kept in memory, and nothing here knows the data folder.
+ * With `isBuilt`, it is the finished page from the same server as the API, like `npm start`.
  */
-export async function startApp() {
+export async function startApp({ isBuilt = false } = {}) {
   const stations = createStationDirectory(
     async () => parseStations(await readFile(join(FIXTURES, 'stations.csv'), 'utf8')),
     ports,
@@ -45,10 +48,18 @@ export async function startApp() {
     RAIL_REGIONS,
     () => hasRailNetwork(WAYS),
   );
-  const { fetch } = createApp({ stations, journeys, paths, trains, coverage });
+  const app = createApp({ stations, journeys, paths, trains, coverage });
 
+  const fetch = isBuilt ? withPage(await buildPage(), app.fetch) : app.fetch;
   const api = serve({ fetch, hostname: '127.0.0.1', port: 0 });
   await new Promise((resolve) => api.once('listening', resolve));
+  const apiUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
+
+  async function close() {
+    await new Promise((resolve) => api.close(resolve));
+    journeys.close();
+  }
+  if (isBuilt) return { url: `${apiUrl}/`, close };
 
   const page = await createServer({
     configFile: join(WEB, 'vite.config.ts'),
@@ -58,7 +69,7 @@ export async function startApp() {
     logLevel: 'warn',
     server: {
       port: 0,
-      proxy: { '/api/': `http://127.0.0.1:${(api.address() as AddressInfo).port}` },
+      proxy: { '/api/': apiUrl },
       // Editing a file must not reload the page in the middle of the test.
       watch: null,
     },
@@ -72,8 +83,23 @@ export async function startApp() {
     url,
     async close() {
       await page.close();
-      await new Promise((resolve) => api.close(resolve));
-      journeys.close();
+      await close();
     },
   };
+}
+
+/** In a folder of its own: "dist" may belong to an app that is being started. */
+async function buildPage() {
+  const folder = await mkdtemp(join(tmpdir(), 'voyage-eye-page-'));
+  try {
+    await build({
+      configFile: join(WEB, 'vite.config.ts'),
+      root: WEB,
+      logLevel: 'error',
+      build: { outDir: folder, emptyOutDir: true },
+    });
+    return readPage(folder);
+  } finally {
+    await rm(folder, { recursive: true });
+  }
 }

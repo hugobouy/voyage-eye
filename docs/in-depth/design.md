@@ -30,13 +30,15 @@ guidelines, and its default look is exactly the one associated with generated ap
 
 ### Layout
 
-Accepted by the owner on 2026-12-28, from the [mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private).
+Accepted by the owner on 2026-12-28, from a mockup, which is not published. This page describes the result.
 
 - **Nothing scrolls that does not have to.** The page of a journey is exactly as high as the window. The map or the preview is always in
   sight, and only the column beside it scrolls, when it is too long. The other pages scroll below the top bar. There is no footer.
 - **Top bar** on every page, always in sight: logo, "What is covered", "Settings".
 - **Settings** open in the same side panel as "Add a journey": the way to write dates, kilometres or miles, light, dark or as the
   system. Each applies at once, in the whole app, in the video and in its credits. They are kept in the browser.
+  Below them, "Backup of your journeys" has two buttons of the same weight, "Save to a file" and "Add from a file", a note that the timetables are not in the
+  file, and the result: how many journeys were added and how many were already there, or what is wrong with the file. The empty list of journeys says that it is there.
 - **Journeys** is the first page, centred and at most 1280 px wide: a tile for each, two or more in a row while each has 340 px. It has a sketch of the route in the colours of
   its video, then the two ends, the train or the types of transport, and the date and the distance on one line. A leg whose route was not found yet is a pale
   line through its stops. The whole tile is a link to the journey, and the button to delete is beside its name. With a mouse, this button is only seen

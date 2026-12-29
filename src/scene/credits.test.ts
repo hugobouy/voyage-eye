@@ -70,6 +70,7 @@ test('keeps the text of a journey with one leg', () => {
       '',
       'Map data: © OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/copyright',
       'Map: OpenFreeMap, https://openfreemap.org, © OpenMapTiles, https://openmaptiles.org. Design CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, colours changed.',
+      'More about the sources and their licences: https://github.com/hugobouy/voyage-eye/blob/main/docs/credits.md',
       'Timetable: Feed, ODbL, saved on 10 December 2026',
     ].join('\n'),
   );

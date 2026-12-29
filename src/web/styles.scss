@@ -135,7 +135,7 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   display: block;
   aspect-ratio: 304 / 64;
   background: var(--logo) center / contain no-repeat;
-  // The smallest with the name, by docs/brand.md.
+  // The smallest with the name, by docs/in-depth/brand.md.
   block-size: 1.5rem;
 
   @include breakpoint.breakpoint("md") {
@@ -317,6 +317,12 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
   display: grid;
   gap: 1.25rem;
   grid-template-columns: minmax(0, 1fr);
+}
+
+.journeys-file__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03 $spacing-04;
 }
 
 .note {
@@ -1176,6 +1182,10 @@ $above: "not ((min-width: 60rem) or ((min-width: 40rem) and (max-height: 30rem))
 .notification {
   max-inline-size: 100%;
   min-inline-size: 0;
+}
+
+.journeys-file .notification {
+  margin-block-start: $spacing-05;
 }
 
 .station-row {

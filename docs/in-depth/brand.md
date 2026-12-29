@@ -1,26 +1,23 @@
 # Brand
 
-How Voyage Eye looks: its logo, colours and type. Accepted by the owner on 2026-12-28, from the
-[mockup](https://claude.ai/artifact/RFjF2R7Ldf8YCyQYx4m9Ud) (private). Layout and components are in [design.md](design.md).
+How Voyage Eye looks: its logo, colours and type. Accepted by the owner on 2026-12-28, from a mockup.
+Layout and components are in [design.md](design.md).
 The app takes its colours, corners and sizes from one file, `src/web/theme.scss`: change both together.
 
 ## Logo
 
-<img src="brand/logo.svg" alt="Voyage Eye" height="64">
+<img src="../brand/logo.svg" alt="Voyage Eye" height="64">
 
 An eye seen from the side. Its lower lid is a route: it leaves a hollow station, crosses a hill and arrives at a full one, where the
 eye is looking. The eye never looks at the viewer. Ink for the eye, poppy red for the route, which is thinner.
 
-The studies that led to it, with the ideas and colours not kept, are in the
-[archive](https://claude.ai/artifact/Jycy2waNFwBMrEkeQyCmbX) (private).
-
 | File | Use |
 |---|---|
-| [`logo.svg`](brand/logo.svg), [`logo-dark.svg`](brand/logo-dark.svg) | The mark and the name: top bar, README. The second is for dark backgrounds |
-| [`mark.svg`](brand/mark.svg), [`mark-dark.svg`](brand/mark-dark.svg) | The mark alone, where the name is already written or there is no room |
-| [`logo-black.svg`](brand/logo-black.svg), [`logo-white.svg`](brand/logo-white.svg) | Where only one colour can be used |
-| [`app-icon.svg`](brand/app-icon.svg) | Square icons larger than 32 px |
-| [`icon-small.svg`](brand/icon-small.svg), [`icon-small-dark.svg`](brand/icon-small-dark.svg) | Browser tab, and any icon of 32 px or less. Simpler, with thicker lines |
+| [`logo.svg`](../brand/logo.svg), [`logo-dark.svg`](../brand/logo-dark.svg) | The mark and the name: top bar, README. The second is for dark backgrounds |
+| [`mark.svg`](../brand/mark.svg), [`mark-dark.svg`](../brand/mark-dark.svg) | The mark alone, where the name is already written or there is no room |
+| [`logo-black.svg`](../brand/logo-black.svg), [`logo-white.svg`](../brand/logo-white.svg) | Where only one colour can be used |
+| [`app-icon.svg`](../brand/app-icon.svg) | Square icons larger than 32 px |
+| [`icon-small.svg`](../brand/icon-small.svg), [`icon-small-dark.svg`](../brand/icon-small-dark.svg) | Browser tab, and any icon of 32 px or less. Simpler, with thicker lines |
 
 - The app serves the files of this folder as they are (`publicDir` in `src/web/vite.config.ts`), so there is no second copy.
 - Keep a free space around it as wide as the full station.

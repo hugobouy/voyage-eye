@@ -10,12 +10,7 @@ const PROVENANCE: Record<Provenance['kind'], string> = {
   manual: 'entered by hand',
 };
 
-/**
- * Whether viewers can open the repository, and so the page the short credits link to. Until then the full credits come
- * first. To change when the repository becomes public.
- */
-export const IS_REPOSITORY_PUBLIC = false;
-
+/** Videos already published link to it: never move this page, and never remove a source from it. */
 const FULL_CREDITS = 'https://github.com/hugobouy/voyage-eye/blob/main/docs/credits.md';
 
 /**
@@ -34,6 +29,8 @@ export function credits(project: VideoProject): string {
     ...(legs.every(({ leg }) => leg.calls.every(({ station }) => isPort(station)))
       ? []
       : ['Stations: Trainline, ODbL, https://github.com/trainline-eu/stations']),
+    // The ODbL also asks to offer the database made for the route: that page says where it is.
+    `More about the sources and their licences: ${FULL_CREDITS}`,
     ...timetables(project),
   ].join('\n');
 }

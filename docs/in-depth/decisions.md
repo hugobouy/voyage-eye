@@ -33,7 +33,7 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Carbon for the interface (was P4) | 2026-12-27 |
 | MapLibre, WebCodecs and Mediabunny for the map and video (was P5) | 2026-12-27 |
 | D8. Publish a small ready-made rail network file, under ODbL with OpenStreetMap credit. Timetables are still downloaded by each user from the operators, never redistributed (replaces P8) | 2026-12-27 |
-| Few, fast tests that arrive with the code they protect; heavier checks run locally (was P10). See `CONTRIBUTING.md` | 2026-12-27 |
+| Few, fast tests that arrive with the code they protect; heavier checks run locally (was P10). See `testing.md` | 2026-12-27 |
 | Station names and positions come from the Trainline list, at a fixed version, downloaded once when the server first starts | 2026-12-27 |
 | Hand-entered journeys carry no times (D2) | 2026-12-27 |
 | The video comes before the train search in phase 1: journeys can already be entered by hand | 2026-12-27 |
@@ -72,7 +72,15 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | The text to paste gets shorter: OpenStreetMap with its address, each timetable with its date, and a link to the full credits on GitHub | 2026-12-28 |
 | The logo: an eye whose lower lid is a route between two stations, in ink and poppy red. Buttons are ink, never red. Replaces the blue-green accent. See `brand.md` | 2026-12-28 |
 | Phase 4 adds to the saved journeys without converting the file: what is missing has a default value | 2026-12-28 |
-| Until the repository is public, the page offers the full credits first: the link of the short ones leads nowhere before | 2026-12-28 |
+| The page offers the short credits first, and the full ones below. It was the other way round until version 1.0.0, while the repository was private | 2026-12-29 |
+| The first public release is for local use only. Hosting on a server is a possible future release (D4 still holds) | 2026-12-29 |
+| The public release includes the Italian timetables. The Ministry's written reply to another project is enough for D1, and we do not ask it ourselves. What stays uncertain is in `data-sources.md` | 2026-12-29 |
+| French becomes multi-language support, in a future release | 2026-12-29 |
+| The first release does not wait for a test on a real Windows or Linux computer: automatic tests on GitHub's machines are enough, and the README says so | 2026-12-29 |
+| Installation is Node.js, `npm install`, `npm run setup` and `npm start`. No installer and no Docker. The least to build and maintain (D6). It asks users to open a terminal (was P12) | 2026-12-29 |
+| Journeys can be saved to a file and added back. The app does not copy the timetables: the user copies the folder `data`. Journeys cannot be made again, and the file is also a way to move to another computer (was P13) | 2026-12-29 |
+| Documents in two levels: short pages for people in `docs`, details for agents and advanced users in `docs/in-depth` | 2026-12-29 |
+| Contributions made with AI agents are welcome when a human supervises them and answers for them. They must follow the guidelines strictly, or they are rejected. See `CONTRIBUTING.md` | 2026-12-29 |
 
 ## Open
 

@@ -4,7 +4,7 @@ import type { PathFailure, ViaPoint } from './path.ts';
 import type { MissingTimetable, SavedDays } from './timetable.ts';
 import type { VideoOptions } from './video.ts';
 
-// What server and web exchange over HTTP. Described in docs/api.md.
+// What server and web exchange over HTTP. Described in docs/in-depth/api.md.
 
 /** A railway station, or a ferry port. */
 export interface Station extends StationRef {
@@ -158,5 +158,7 @@ export interface ApiError {
     field?: string;
     /** Only with "path-not-found": which stop or via point is at fault. */
     failure?: PathFailure;
+    /** Only for a file of journeys: the position of the one at fault, from 1. */
+    journey?: number;
   };
 }

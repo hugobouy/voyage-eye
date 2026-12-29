@@ -32,6 +32,11 @@ export function findCopies(source, { record, date, isRaw, rows }) {
       refused.push({ date, reason: 'it lacks most trains' });
       continue;
     }
+    // It becomes the name of our file, which must stay in its folder.
+    if (!/^\w+$/.test(feed_format)) {
+      refused.push({ date, reason: 'its format is not a simple word' });
+      continue;
+    }
     // The day the archive got the file. A copy can be months older than the record it is in.
     const retrieved = /^\d{4}-\d{2}-\d{2}(?=T)/.exec(source_last_modified)?.[0];
     copies.push({

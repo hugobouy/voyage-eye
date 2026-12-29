@@ -1,7 +1,7 @@
 import { distance } from '../../core/distance.ts';
 import type { Journey, JourneyCall, Stop } from './parse.ts';
 
-// The timetables we read, and what is particular to each. Licences: see docs/data-sources.md.
+// The timetables we read, and what is particular to each. Licences: see docs/in-depth/data-sources.md.
 
 export interface Train extends Pick<Journey, 'id' | 'days' | 'calls'> {
   serviceName: string;
@@ -15,7 +15,7 @@ export interface Feed {
   name: string;
   /** Its parts are also in docs/credits.md, the page for viewers. */
   credit: string;
-  /** See `TimetableSource`. Checked in copies of February to December 2026, see docs/data-sources.md. */
+  /** See `TimetableSource`. Checked in copies of February to December 2026, see docs/in-depth/data-sources.md. */
   domesticIn: string[];
   internationalIn: string[];
   operator: string;

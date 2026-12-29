@@ -1,0 +1,2 @@
+# The same line endings on Windows, where git would change them: the checks compare files with what is expected.
+* text=auto eol=lf

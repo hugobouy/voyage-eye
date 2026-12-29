@@ -1,4 +1,4 @@
-// Checks the rail path finder on real map data: the reference journeys (docs/reference-journeys.md) must keep
+// Checks the rail path finder on real map data: the reference journeys (docs/in-depth/reference-journeys.md) must keep
 // their line and length. Local only, because it needs data/. Usage: npm run check:routes
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -93,7 +93,7 @@ function toCall(position: LngLat, index: number): Call {
 }
 
 if (!existsSync(waysFile)) {
-  console.error(`Missing ${waysFile}. Create it with: scripts/rail-network.sh`);
+  console.error(`Missing ${waysFile}. Get it with: npm run setup`);
   process.exit(1);
 }
 
@@ -114,7 +114,7 @@ const routes: Route[] = [
     stops: [[4.8594, 45.7606], MARSEILLE_ST_CHARLES, [7.2619, 43.7046]],
     reaches: MARSEILLE_ST_CHARLES,
   },
-  // Sources of the lengths: docs/reference-journeys.md.
+  // Sources of the lengths: docs/in-depth/reference-journeys.md.
   {
     name: 'paris-brussels-cologne',
     stops: [PARIS_NORD, BRUSSELS_MIDI, [6.9587, 50.943]],

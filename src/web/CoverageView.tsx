@@ -221,18 +221,14 @@ function Commands({ needsRailways }: { needsRailways: boolean }) {
     <Section id="coverage-commands" title={needsRailways ? 'Add timetables and railways' : 'Add timetables'}>
       <p>Run these commands in the folder of Voyage Eye, then load this page again.</p>
       <dl className="commands">
+        <Command text="npm run setup">
+          Downloads what is missing, after asking you: {needsRailways && 'the railways, '}today's timetables, and those
+          of past days of 2026 from a public archive.
+        </Command>
         <Command text="node scripts/snapshot.mjs">
           Saves the current timetables. Run it regularly, because operators remove past days from theirs.
         </Command>
         <Command text="scripts/daily-snapshot.sh install">Does the same every day by itself, on a Mac.</Command>
-        <Command text="node scripts/archive.mjs">
-          Adds older days of 2026 from a public archive, for the timetables that it has.
-        </Command>
-        {needsRailways && (
-          <Command text="scripts/rail-network.sh">
-            Prepares the railways. It needs the program osmium, and downloads several gigabytes, after asking you.
-          </Command>
-        )}
       </dl>
     </Section>
   );

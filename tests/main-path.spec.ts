@@ -6,7 +6,7 @@ import { startApp } from './app.ts';
 import { replaceInternet } from './internet.ts';
 
 // The main path, from an empty app to the start of an export. Things are found by their role and visible name, so that
-// a change of layout does not break the test. What it does not cover is listed in CONTRIBUTING.md.
+// a change of layout does not break the test. What it does not cover is listed in docs/in-depth/testing.md.
 
 const LAND = { atlas: LOOKS.atlas.land, night: LOOKS.night.land, paper: LOOKS.paper.land };
 
@@ -16,8 +16,12 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => app?.close());
 
+test('another website cannot show the page of the development server in a frame', async ({ request }) => {
+  expect((await request.get(app.url)).headers()['content-security-policy']).toBe("frame-ancestors 'none'");
+});
+
 test('enter a journey, see its route, start the export', async ({ page }) => {
-  await allowSoftwareEncoding(page);
+  // No help for the encoder here: without a graphics card, as on GitHub, the app must take the browser's own.
   const checkPage = await openApp(page);
 
   await test.step('enter a journey by hand', async () => {
@@ -675,6 +679,54 @@ test('settings change the whole app at once, and stay after a reload', async ({ 
   checkPage();
 });
 
+test('journeys saved to a file can be added back, and those already there do not change', async ({ page }) => {
+  const checkPage = await openApp(page);
+  // Names of its own, because the other tests of this worker share its journeys.
+  const lost = await readJourney(page, (await createJourney(page, 'Bus 21', 'Bus 22')).id);
+  const kept = await createJourney(page, 'Bus 23');
+  await page.reload();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const addButton = settings.getByRole('button', { name: 'Add from a file' });
+  const addFile = async (file: string | { name: string; mimeType: string; buffer: Buffer }) => {
+    const chooser = page.waitForEvent('filechooser');
+    await addButton.press('Enter');
+    await (await chooser).setFiles(file);
+  };
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const download = page.waitForEvent('download');
+  await settings.getByRole('button', { name: 'Save to a file' }).press('Enter');
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^voyage-eye-journeys-\d{4}-\d\d-\d\d\.json$/);
+  await expect(settings.getByText(/journeys saved to a file$/)).toBeVisible();
+
+  await page.request.delete(`${app.url}api/journeys/${lost.id}`);
+  const video = { from: { name: 'Lille', stationId: 'trainline:1' } };
+  await page.request.put(`${app.url}api/journeys/${kept.id}/video`, { data: video });
+
+  await test.step('a damaged file adds nothing, and says why', async () => {
+    const content = JSON.parse(await readFile(await file.path(), 'utf8')) as { journeys: SavedJourney[] };
+    const last = content.journeys.at(-1)?.legs[0];
+    if (last) last.serviceDate = '2026-02-30';
+    await addFile({ name: 'damaged.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(content)) });
+    await expect(settings.getByText('No journeys added', { exact: true })).toBeVisible();
+    await expect(
+      settings.getByText(`Journey ${content.journeys.length} in this file cannot be read: its date is not a real one.`),
+    ).toBeVisible();
+    expect((await page.request.get(`${app.url}api/journeys/${lost.id}`)).status()).toBe(404);
+  });
+
+  await addFile(await file.path());
+  await expect(settings.getByText('1 journey added', { exact: true })).toBeVisible();
+  await expect(settings.getByText(/already there and ha(s|ve) not changed\.$/)).toBeVisible();
+  await expect(addButton).toBeFocused();
+  expect(await readJourney(page, lost.id)).toEqual(lost);
+  expect((await readJourney(page, kept.id)).video).toEqual(video);
+  await page.keyboard.press('Escape');
+  await expect(tileOf(page, lost.id)).toBeVisible();
+  checkPage([/400/]);
+});
+
 test('an export keeps its format when the settings change meanwhile', async ({ page }) => {
   await allowSoftwareEncoding(page);
   const checkPage = await openApp(page);
@@ -1045,7 +1097,7 @@ test('works in a browser that keeps nothing, and says so', async ({ page }) => {
   checkPage();
 });
 
-/** The dark background of docs/brand.md. */
+/** The dark background of docs/in-depth/brand.md. */
 const DARK = 'rgb(23, 21, 26)';
 
 const backgroundOf = (page: Page): Promise<string> =>
@@ -1355,7 +1407,7 @@ async function expectSelected(page: Page, name: string) {
   await expect(page.getByRole('heading', { name: `Not the right line? For ${name}` })).toBeVisible();
 }
 
-/** Opens the credits of the video, and closes them again. */
+/** Opens the credits of the video, checks the full ones below the short ones, and closes them again. */
 async function expectCredits(page: Page, text: RegExp) {
   // With the keyboard, because the page is slow to answer while it draws: see startAndCancelExport.
   const slowly = { timeout: 60_000 };
@@ -1363,7 +1415,8 @@ async function expectCredits(page: Page, text: RegExp) {
   await open.press('Enter', slowly);
   const credits = page.getByLabel('Credits to paste in the video description');
   await expect(credits).toBeFocused(slowly);
-  await expect(credits).toHaveValue(text);
+  await expect(credits).toHaveValue(/\/docs\/credits\.md/);
+  await expect(page.getByLabel('Full credits', { exact: true })).toHaveValue(text);
   await credits.press('Escape', slowly);
   await expect(open).toBeFocused(slowly);
 }
@@ -1444,8 +1497,7 @@ function watchProblems(page: Page): string[] {
 }
 
 /**
- * The app asks for a hardware encoder, which a test machine may not have. Chromium's own encoder does the same work,
- * only more slowly, so the test lets it. With `largestWidth` it also plays a browser that cannot encode
+ * Makes the encoder the same on every machine: Chromium's own, never that of a graphics card. With `largestWidth` it also plays a browser that cannot encode
  * larger videos, and with `isSlow` one that only answers at the event "encoder-answers".
  */
 async function allowSoftwareEncoding(page: Page, { largestWidth = 3840, isSlow = false } = {}) {

@@ -1,0 +1,34 @@
+name: An idea, a country or a timetable
+description: Something the app could do, or a source of data it could read
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like?
+      description: Say also what it would help you do. The page `docs/what-is-next.md` lists what may already come.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        **For a new country or timetable only.** Videos may be monetised, so we can only use data whose licence allows commercial use. The app must also work
+        without an account.
+  - type: input
+    id: source
+    attributes:
+      label: Address of the timetable
+      description: The page of the official publisher, if there is one. Often it is the National Access Point of the country.
+  - type: input
+    id: licence
+    attributes:
+      label: Its licence, and where it is written
+      placeholder: CC BY 4.0, https://…
+  - type: dropdown
+    id: commercial
+    attributes:
+      label: Does the licence allow commercial use?
+      options:
+        - "Yes"
+        - "No"
+        - I do not know

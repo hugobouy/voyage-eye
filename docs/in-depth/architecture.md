@@ -1,6 +1,6 @@
 # Architecture
 
-Accepted, being built. Decisions: `docs/decisions.md`.
+Accepted. Decisions: [decisions.md](decisions.md).
 
 ## Flow
 
@@ -9,6 +9,25 @@ Feeds ──> Providers ──> Journey ──> Path finder ──> Scene ──
 (daily     (one per      (common     (OSM rails)     (pure     └──> MP4 export
 snapshots)  source)       model)                     f(frame))
 ```
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `src/core` | The common model: journeys, legs, stops, paths. No trains, feeds or interface |
+| `src/modes` | What is specific to a kind of transport. `rail` finds the line a train follows, `indicative` joins the stops of a ferry or a bus |
+| `src/providers` | One folder per data source. `trainline` reads the list of stations, `gtfs` and `netex` the saved timetables, `ports` is our list of ferry ports |
+| `src/server` | The local API, and where journeys are saved |
+| `src/scene` | What the video shows: draws any frame of it |
+| `src/export` | Turns the frames into an MP4 file |
+| `src/web` | The interface, in the browser |
+| `tests` | The browser test of the main path. The other tests are next to the code they check |
+| `experiments` | Small tests that answer one question. Not part of the app |
+| `scripts` | Installing and starting the app, saving the timetables every day, adding past ones, preparing rail data, checking routes, making the small maps of the looks and the pictures of the README |
+| `docs` | Short pages for people. `in-depth` has the detailed documents, `brand` the logo, `media` the pictures of the README |
+| `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
+
+A folder's own configuration sits inside it. The root keeps only what applies to the whole project.
 
 ## Modules
 
@@ -200,7 +219,7 @@ them apart. A track with three rails exists once in each network, so sharing it 
 networks only join at the gauge changers that trains such as the Alvia drive through, which OpenStreetMap marks with
 `railway=gauge_conversion` (30 in Spain). A track without a gauge in the map belongs to both. Metre gauge lines are left out.
 
-**Data.** `scripts/rail-network.sh` downloads the regions listed at its top, one at a time, and writes `data/rail/ways.opl`:
+**Data.** Users download a ready-made file with `npm run setup` ([D8](decisions.md)). It is made by `scripts/rail-network.sh`, which downloads the regions listed at its top, one at a time, and writes `data/rail/ways.opl`:
 only the tracks trains can use, only the tags the path finder reads, and the gauge changers. Seven regions make 137 MB,
 loaded in about 4 s with 1.4 GB of memory (2026-12-27).
 
@@ -234,7 +253,7 @@ A still image is a PNG of the frame in the preview, at the chosen size. It is dr
 video would slow the export and change its colours. The page makes one file at a time, to spare memory.
 
 Preview and export share the same scene code, so what is previewed is what is exported.
-The [4K export test](../experiments/export-4k/README.md) proved these steps and lists the traps.
+The [4K export test](../../experiments/export-4k/README.md) proved these steps and lists the traps.
 
 ## Saved journeys
 
@@ -252,7 +271,12 @@ each route it finds (`src/server/sketch.ts`): 60 points at most, and the distanc
 no longer matches its leg is not saved, and is left out when the journey is read or changed, also when the route arrived late or an older version
 of the app moved a via point.
 
-The server opens the file only once it has its port. If the port is used, by another copy of the app for example, it stops
+**File of journeys.** The user can save all journeys to a file, as a backup or for another computer, and add them back (`src/server/journeys-file.ts`).
+The file is made of the journeys as they are saved, so its `version` goes up whenever a saved journey gets something new, and older files must still be
+read. The checks must accept everything the app saves: a new field needs its check there, and its case in the test that saves and adds back one journey of
+each kind. Journeys are added in one transaction, in the order of the file, so "recently added" is the same on a new computer.
+
+The server opens `voyage-eye.sqlite` only once it has its port. If the port is used, by another copy of the app for example, it stops
 with a message and changes nothing.
 
 A file of version 1 is converted when the server starts. It first saves a copy next to the file,
@@ -266,15 +290,39 @@ converted at the next start.
 ## Development environment
 
 Node.js 26 (LTS) or newer, with npm. Node.js runs the server's TypeScript directly, so only `web` has a build step.
-In development, Vite serves the page on port 5173 and forwards `/api` to the server on port 8787. Both listen on
-127.0.0.1 only.
+In development (`npm run dev`), Vite serves the page on port 5173 and forwards `/api` to the server on port 8787. Both listen on
+127.0.0.1 only. Vite does not check for proxies on its own files, and serves the whole folder of the project, with `data`: another reason to
+never open it to a network. It lets no other website show the page in a frame.
+
+## Installation and start
+
+`npm run setup` (`scripts/setup.mjs`) says what it will download, asks once, then does each part even if another one failed: the rail
+network, the list of stations, today's timetables, those of the archive. A file gets its final name only once it is complete and checked, so it can
+be stopped at any time. A rail network that is already there is never replaced without `--replace-rail`.
+
+`npm start` (`scripts/start.ts`) builds the page, in about 3 seconds, and serves it with the API from one server, on port 5173: the address must stay the same,
+because browsers keep the settings for each address. `server/page.ts` serves the files:
+
+- They are read into memory at the start. No address can lead to another file, and a new build does not disturb an app that is running.
+- Only the names of this computer are answered, and never a request with the headers that proxies add. This catches an app opened to a network by
+  mistake, but not every proxy: nginx adds none by default. Other websites cannot use the files either. All this holds for the API too.
+- A link may open the page, but not in a frame.
+- A `Content-Security-Policy` lets the page load and run only its own files, and talk only to this server and to OpenFreeMap. Something new that the page
+  needs from elsewhere must be added there: a browser test fails otherwise. `npm run dev` only forbids frames.
+
+Downloads have limits. The rail network and the list of stations must have the SHA-256 written in the code. Timetables change every day, so
+they cannot: a download stops at 200 MB (`scripts/read-body.mjs`), and a GTFS table that would unpack to more is refused.
+
+## Two copies side by side
 
 These environment variables change where the app runs, for example to have two copies of it side by side:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `VOYAGE_EYE_PORT` | 5173 | Port of the page: the one to open |
-| `VOYAGE_EYE_API_PORT` | 8787 | Port of the server |
-| `VOYAGE_EYE_DATA` | `data` | Folder of the server's data: journeys, stations, timetables, rail network. The scripts always use `data` |
+| `VOYAGE_EYE_API_PORT` | 8787 | Port of the server in development. `npm start` has only the port of the page |
+| `VOYAGE_EYE_DATA` | `data` | Folder of the server's data: journeys, stations, timetables, rail network. `setup`, `snapshot.mjs` and `archive.mjs` use it too. The shell scripts and `check:routes` always use `data` |
 
 `VOYAGE_EYE_PORT=5183 VOYAGE_EYE_API_PORT=8797 VOYAGE_EYE_DATA=/tmp/voyage-eye npm run dev`
+
+In PowerShell on Windows: `$env:VOYAGE_EYE_PORT=5183; npm start`

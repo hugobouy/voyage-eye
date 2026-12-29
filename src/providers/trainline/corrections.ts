@@ -1,6 +1,11 @@
 import type { LngLat } from '../../core/journey.ts';
 
-// Mistakes in Trainline's list, by its id. How they were found: docs/data-sources.md.
+// Mistakes in Trainline's list, by its id. How they were found: docs/in-depth/data-sources.md.
+//
+// The positions and names in this file are data, not code. They are not under the MIT licence of the project, but under the
+// Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/, like the two databases they come from:
+// © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+// Trainline stations, https://github.com/trainline-eu/stations
 
 /** Station positions that are over 1 km off, or away from any track. The right ones come from OpenStreetMap (ODbL). */
 export const POSITIONS: Record<string, LngLat> = {
@@ -76,3 +81,12 @@ export const POSITIONS: Record<string, LngLat> = {
 
 /** Heras is in Cantabria. The list has its code with the name and position of a village 296 km away. */
 export const NAMES: Record<string, string> = { 24025: 'Heras' };
+
+/** Names that people type, and that are missing in the list. */
+export const ALIASES: Record<string, string[]> = {
+  6667: ['Madrid Puerta de Atocha'],
+  8434: ['Firenze SMN'],
+};
+
+/** Main stations that are not marked in the list. */
+export const MAIN = new Set(['8225']); // Edinburgh Waverley
