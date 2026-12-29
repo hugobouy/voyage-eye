@@ -30,13 +30,9 @@ const again = spawnSync(process.execPath, [join(scripts, 'setup.mjs'), ...proces
   encoding: 'utf8',
 });
 console.log(`${again.stdout}${again.stderr}`);
-const missing = again.stdout.split(/\r?\n/).filter((line) => line.startsWith('- '));
-const others = missing.filter((line) => !line.startsWith('- The railways.'));
-if (others.length > 0) stop(`Missing after npm run setup: ${others.join(' ')}`);
 
 const network = JSON.parse(await readFile(join(scripts, 'rail-network.json'), 'utf8'));
 if ((await railFileState(DATA, network)) === 'current') {
-  if (again.status !== 0) stop(`npm run setup ended with ${again.status}.`);
   report(`Railways: the published file of ${network.date}.`);
 } else {
   const { status } = await fetch(network.url, { method: 'HEAD' });
@@ -47,3 +43,9 @@ if ((await railFileState(DATA, network)) === 'current') {
     'warning',
   );
 }
+
+// Last, so that the video can still be tried without a service that does not answer today.
+const missing = again.stdout.split(/\r?\n/).filter((line) => line.startsWith('- '));
+const others = missing.filter((line) => !line.startsWith('- The railways.'));
+if (others.length > 0) stop(`Missing after npm run setup: ${others.join(' ')}`);
+if (again.status !== 0 && missing.length === 0) stop(`npm run setup ended with ${again.status}.`);

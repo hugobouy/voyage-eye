@@ -33,7 +33,7 @@ jobs:
       run:
         shell: ${{ matrix.shell }}
     env:
-      SETUP_OPTIONS: ${{ (inputs.past || true) && '--yes' || '--yes --without-past' }}
+      SETUP_OPTIONS: ${{ inputs.past && '--yes' || '--yes --without-past' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -49,6 +49,7 @@ jobs:
         run: node tests/clean-install/check-setup.mjs ${{ env.SETUP_OPTIONS }}
       # Runs npm start itself.
       - name: Make a video in Chrome
+        if: "!cancelled()"
         run: npx playwright test --config tests/clean-install
       # On Linux, the workflow "Check" does it.
       - run: npm run check:code
