@@ -2,8 +2,10 @@ import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { ApiError, ApiErrorCode, Coverage, SavedJourney, SavedLeg, StopsWithoutTrack } from '../core/api.ts';
 import type { Leg, Mode } from '../core/journey.ts';
+import { type AddedJourneys, MAX_JOURNEYS_FILE_BYTES } from '../core/journeys-file.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
+import { parseJourneysFile, toJourneysFile } from './journeys-file.ts';
 import { type LazyRailPathFinder, RailNetworkUnavailableError } from './lazy-path-finder.ts';
 import { addLeg, ConflictError, orderLegs, removeLeg, replaceLeg, setVia } from './legs.ts';
 import {
@@ -86,9 +88,16 @@ export function createApp({ stations, journeys, paths, trains, coverage }: Servi
 
   app.get('/api/journeys', (c) => c.json({ journeys: journeys.list(parseSort(c.req.query('sort'))) }));
 
-  const limit = bodyLimit({
-    maxSize: MAX_BODY_BYTES,
-    onError: (c) => fail(c, 'invalid-request', 'The body is too large'),
+  const limitTo = (maxSize: number) =>
+    bodyLimit({ maxSize, onError: (c) => fail(c, 'invalid-request', 'The body is too large') });
+  const limit = limitTo(MAX_BODY_BYTES);
+
+  app.get('/api/journeys-file', (c) => c.json(toJourneysFile(journeys.list('added'))));
+
+  app.post('/api/journeys-file', limitTo(MAX_JOURNEYS_FILE_BYTES), async (c) => {
+    const saved = parseJourneysFile(await readJson(c));
+    const added = journeys.addSaved(saved);
+    return c.json<AddedJourneys>({ added, alreadyThere: saved.length - added });
   });
 
   /** The leg typed in the request. `journey` is the one it is for, unless it is new. */
@@ -200,7 +209,8 @@ export function createApp({ stations, journeys, paths, trains, coverage }: Servi
 
   app.onError((error, c) => {
     if (error instanceof InvalidRequestError) {
-      return fail(c, 'invalid-request', error.message, error.field ? { field: error.field } : {});
+      const { message, field, journey } = error;
+      return fail(c, 'invalid-request', message, { ...(field && { field }), ...(journey && { journey }) });
     }
     if (error instanceof NoSuchTrainError) return fail(c, 'not-found', error.message, { field: 'trainId' });
     if (error instanceof ConflictError) return fail(c, 'conflict', error.message);
@@ -216,7 +226,7 @@ export function createApp({ stations, journeys, paths, trains, coverage }: Servi
   return app;
 }
 
-type ErrorDetails = Pick<ApiError['error'], 'field' | 'failure'>;
+type ErrorDetails = Pick<ApiError['error'], 'field' | 'failure' | 'journey'>;
 
 function fail(c: Context, code: ApiErrorCode, message: string, details: ErrorDetails = {}) {
   return c.json<ApiError>({ error: { code, message, ...details } }, STATUS[code]);

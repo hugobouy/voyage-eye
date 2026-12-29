@@ -7,7 +7,7 @@ import { changeLeg } from './legs.ts';
 
 // The small copy of its route that a leg keeps for the list of journeys. The route itself is not saved.
 
-const MAX_POINTS = 60;
+export const MAX_POINTS = 60;
 /** Five decimals are about 1 m. */
 const DECIMALS = 5;
 /** About 1 m too, in parts of the world: smaller bends would disappear when rounding. */
