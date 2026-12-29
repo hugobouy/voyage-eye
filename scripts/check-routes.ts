@@ -93,7 +93,7 @@ function toCall(position: LngLat, index: number): Call {
 }
 
 if (!existsSync(waysFile)) {
-  console.error(`Missing ${waysFile}. Create it with: scripts/rail-network.sh`);
+  console.error(`Missing ${waysFile}. Get it with: npm run setup`);
   process.exit(1);
 }
 

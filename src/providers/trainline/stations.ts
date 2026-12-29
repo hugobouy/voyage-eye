@@ -9,7 +9,7 @@ const STATIONS_CSV = {
   url: 'https://raw.githubusercontent.com/trainline-eu/stations/d379d23644779bb3f6a839f4827ef1205c43bfac/stations.csv',
   sha256: '88eebcc1f6ba10629baa188338916044a3cf7ff228b4615e06c28e926b37744e',
 };
-const TIMEOUT_MS = 120_000;
+const TIMEOUT_MS = 300_000;
 
 /** Reads the station list from `folder`, after downloading it if it is missing or damaged. */
 export async function loadTrainlineStations(

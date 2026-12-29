@@ -8,6 +8,7 @@
     "node": ">=26"
   },
   "scripts": {
+    "setup": "node scripts/check-node.mjs && node scripts/setup.mjs",
     "dev": "concurrently --kill-others --names server,web npm:dev:server npm:dev:web",
     "dev:server": "node --watch src/server/main.ts",
     "dev:web": "vite src/web",
