@@ -3,16 +3,18 @@
 Turn a train journey into an animated 4K map video.
 
 Pick two stations and a date, choose the train you took, see its route on the real
-tracks, and export a 3840×2160, 60 fps clip for your travel video.
+tracks, and export a clip of up to 3840×2160 at 60 fps for your travel video.
 
 **Status:** early development. You can find a train of SNCF, Eurostar, Renfe, Trenitalia (Italy and France) or Italo by stations and date, or enter a train, ferry or bus journey by hand, correct its route on a map, and export its video. See [current status](docs/status.md).
 
 - [Assessment](docs/assessment.md): what is feasible, and the main risks
 - [Roadmap](docs/roadmap.md): phases and current status
 - [Data sources](docs/data-sources.md): feeds, coverage, licences
+- [Credits](docs/credits.md): the sources of the videos, for their viewers
 - [Architecture](docs/architecture.md): structure and stack
 - [Local API](docs/api.md): how the page talks to the server
-- [Design](docs/design.md): proposed design system and rules
+- [Design](docs/design.md): layout, design system and rules
+- [Brand](docs/brand.md): logo, colours and type
 - [Decisions](docs/decisions.md): what is decided and what is still open
 - [Contributing](CONTRIBUTING.md): branches, commits, pull requests
 
@@ -31,7 +33,7 @@ To run it, with Node.js 26 or newer: `npm install`, then `npm run dev`, and open
 | `src/web` | The interface, in the browser |
 | `tests` | The browser test of the main path. The other tests are next to the code they check |
 | `experiments` | Small tests that answer one question. Not part of the app |
-| `scripts` | Saving the timetables every day, adding past ones, preparing rail data and checking routes |
+| `scripts` | Saving the timetables every day, adding past ones, preparing rail data, checking routes and making the small maps of the looks |
 | `docs` | Decisions, plans, sources and design |
 | `data`, `exports` | Downloaded data and videos, on your computer only, never in git |
 

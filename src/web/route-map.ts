@@ -1,18 +1,21 @@
 import {
   type GeoJSONSource,
-  type GeoJSONSourceSpecification,
   LngLatBounds,
   Map as MapLibreMap,
   type MapMouseEvent,
   Marker,
   NavigationControl,
+  type StyleSpecification,
   setWorkerUrl,
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { LngLat } from '../core/journey.ts';
+import { SOURCE } from '../scene/base-map-style.ts';
+import { type LookChoice, routeMapLookOf } from '../scene/looks.ts';
 import type { LegRoute } from './leg-routes.ts';
 import { type MapStation, mapStations } from './map-stations.ts';
+import { type GeoJSONData, routeMapStyle } from './route-map-style.ts';
 
 // The map itself, without React. Load it with import(): MapLibre is large, and the first page does not need it.
 
@@ -20,28 +23,31 @@ import { type MapStation, mapStations } from './map-stations.ts';
 setWorkerUrl(workerUrl);
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
-/** The source of roads, railways and labels in this style. */
-const BASE_SOURCE = 'openmaptiles';
-const FIT = { padding: 48, maxZoom: 14 };
+/** Pixels at each side, for what floats over the map, and for the names on the right of the stations. */
+const ROOM = { top: 88, right: 200, bottom: 96, left: 72 };
+const SMALL_ROOM = { top: 56, right: 72, bottom: 88, left: 40 };
+/** A map with less than this in one direction is small. */
+const SMALL = 480;
 
 /** Tracks are looked for within 500 m. Further out, that is less than 5 pixels: nobody can aim that well. */
 const MIN_EDIT_ZOOM = 9;
 /** Where a click zooms to when the map is further out. */
 const CLICK_ZOOM = 10;
 
-type GeoJSONData = GeoJSONSourceSpecification['data'];
-
 interface MapContent {
   /** In travel order. */
   legRoutes: LegRoute[];
   /** The leg whose via points can be changed. */
   selectedId: string;
+  /** No via point can be added or moved. */
+  isLocked: boolean;
 }
 
 interface Options {
   container: HTMLElement;
   /** The map starts with a view of all legs. */
   content: MapContent;
+  look: LookChoice;
   onAdd: (position: LngLat) => void;
   onMove: (index: number, position: LngLat) => void;
   /** Whether the map is close enough to place via points. */
@@ -52,18 +58,33 @@ interface Options {
 
 export type RouteMapHandle = ReturnType<typeof createRouteMap>;
 
-export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLoad, onFail }: Options) {
-  let { legRoutes, selectedId } = content;
+export function createRouteMap({ container, content, look, onAdd, onMove, onZoom, onLoad, onFail }: Options) {
+  let { legRoutes, selectedId, isLocked } = content;
+  /** As OpenFreeMap sends it, once it is there. */
+  let baseStyle: StyleSpecification | undefined;
   /** The leg to look at, or the whole journey. */
   let legInView: string | null = null;
-  // The view is fitted again once the lines are found, unless the user has already moved the map.
-  let isFitted = areSettled(legRoutes);
+  const viewOptions = () => ({ padding: roomIn(container.clientWidth, container.clientHeight), maxZoom: 14 });
+  // Not while the page is hidden behind another one: MapLibre then takes a size of its own.
+  const hasSize = () => container.clientWidth > 0;
+  // The view is fitted again once the lines are found, and when the map gets another size, unless the user has already
+  // moved the map.
+  let hasMoved = false;
+  let isFitted = hasSize() && areSettled(legRoutes);
 
   const map = new MapLibreMap({
     container,
     style: STYLE_URL,
+    transformStyle: (_, style) => {
+      baseStyle = style;
+      return routeMapStyle(style, routeMapLookOf(look), {
+        lines: lineFeatures(legRoutes, selectedId),
+        stations: stationFeatures(mapStations(legRoutes, selectedId)),
+        hasRailways: isRail(),
+      });
+    },
     bounds: boundsOf(legRoutes),
-    fitBoundsOptions: FIT,
+    fitBoundsOptions: viewOptions(),
     attributionControl: { compact: false },
     locale: { 'Map.Title': 'Map of the route' },
     // A click has its own meaning here, see handleClick.
@@ -87,14 +108,14 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
   const canEdit = () => !isRail() || map.getZoom() >= MIN_EDIT_ZOOM;
 
   function applyZoom() {
-    for (const marker of markers) marker.setDraggable(canEdit());
-    map.getCanvas().style.cursor = canEdit() ? 'crosshair' : 'zoom-in';
+    for (const marker of markers) marker.setDraggable(!isLocked && canEdit());
+    map.getCanvas().style.cursor = isLocked ? '' : canEdit() ? 'crosshair' : 'zoom-in';
     onZoom(canEdit());
   }
 
   function handleClick({ lngLat, originalEvent }: MapMouseEvent) {
     const isOnMarker = originalEvent.target instanceof Element && originalEvent.target.closest('.via-marker');
-    if (isOnMarker) return;
+    if (isOnMarker || isLocked) return;
     if (!canEdit()) map.easeTo({ around: lngLat, zoom: CLICK_ZOOM }, { originalEvent });
     // The second click of a double click would add the same point again.
     else if (originalEvent.detail < 2) onAdd(lngLat.wrap().toArray());
@@ -106,7 +127,7 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
     element.textContent = String(index + 1);
     // The list of via points says the same, and is what the keyboard uses.
     element.ariaHidden = 'true';
-    const marker = new Marker({ element, draggable: canEdit() });
+    const marker = new Marker({ element, draggable: !isLocked && canEdit() });
     marker.on('dragstart', () => {
       draggedMarker = marker;
     });
@@ -146,24 +167,30 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
     return chosen.length > 0 ? chosen : legRoutes;
   }
 
-  function fitView() {
-    isFitted = areSettled(legsInView());
-    map.fitBounds(boundsOf(legsInView()), FIT);
+  function fitView(options = {}) {
+    hasMoved = false;
+    isFitted = hasSize() && areSettled(legsInView());
+    if (!hasSize()) return;
+    map.fitBounds(boundsOf(legsInView()), { ...viewOptions(), ...options });
   }
 
+  // Also after a change of look.
   map.on('style.load', () => {
-    addLayers(map, container);
     hasLayers = true;
     draw();
   });
   map.on('movestart', (event) => {
-    if (event.originalEvent) isFitted = true;
+    if (event.originalEvent) hasMoved = true;
+  });
+  // Also when the page is shown again. At once, because the size can go on changing.
+  map.on('resize', () => {
+    if (!hasMoved && areSettled(legsInView())) fitView({ animate: false });
   });
   map.on('zoom', applyZoom);
   map.on('click', handleClick);
   // Until the first tile is there, the map is a blank box. After it, a missing tile is only a gap.
   map.on('sourcedata', (event) => {
-    if (hasTiles || event.sourceId !== BASE_SOURCE || !event.tile) return;
+    if (hasTiles || event.sourceId !== SOURCE || !event.tile) return;
     hasTiles = true;
     onLoad();
   });
@@ -179,102 +206,35 @@ export function createRouteMap({ container, content, onAdd, onMove, onZoom, onLo
         removeMarkers(0);
         draggedMarker = null;
       }
-      ({ legRoutes, selectedId } = next);
+      ({ legRoutes, selectedId, isLocked } = next);
       applyZoom();
       draw();
-      if (!isFitted && areSettled(legsInView())) fitView();
+      if (!isFitted && !hasMoved && areSettled(legsInView())) fitView();
     },
-    /** Moves to a leg the user has chosen, wherever the map is. */
-    goTo(legId: string) {
+    /** Moves to a leg the user has chosen or to the whole journey, wherever the map is. */
+    goTo(legId: string | null) {
       legInView = legId;
       fitView();
+    },
+    /** Only the colours change: MapLibre compares the two styles, and keeps the view and what is drawn. */
+    setLook(next: LookChoice) {
+      look = next;
+      if (baseStyle) map.setStyle(baseStyle);
     },
     centre: (): LngLat => map.getCenter().wrap().toArray(),
     remove: () => map.remove(),
   };
 }
 
-const areSettled = (legRoutes: LegRoute[]) => legRoutes.every(({ status }) => status.kind !== 'finding');
-
-function addLayers(map: MapLibreMap, container: HTMLElement) {
-  const styles = getComputedStyle(container);
-  const token = (name: string) => styles.getPropertyValue(`--cds-${name}`).trim();
-  const firstLabel = map.getStyle().layers.find(({ type }) => type === 'symbol')?.id;
-
-  // The style itself shows railways from zoom 13 only. The tiles have them from zoom 8.
-  map.addLayer(
-    {
-      id: 'rail',
-      type: 'line',
-      source: BASE_SOURCE,
-      'source-layer': 'transportation',
-      filter: ['all', ['==', ['get', 'class'], 'rail'], ['!', ['has', 'service']]],
-      paint: { 'line-color': token('border-strong-01'), 'line-width': 1 },
-    },
-    firstLabel,
-  );
-  map.addSource('routes', { type: 'geojson', data: lineFeatures([], '') });
-  // The selected leg last, so above the others. They are thinner and grey, but as opaque: a pale line is an outdated one.
-  for (const isSelected of [false, true]) {
-    for (const isIndicative of [false, true]) {
-      map.addLayer(
-        {
-          id: `${isSelected ? 'selected' : 'other'}-${isIndicative ? 'dashed' : 'solid'}`,
-          type: 'line',
-          source: 'routes',
-          filter: ['all', ['==', ['get', 'isSelected'], isSelected], ['==', ['get', 'isIndicative'], isIndicative]],
-          layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: {
-            'line-color': token(isSelected ? 'interactive' : 'icon-secondary'),
-            'line-width': isSelected ? 4 : 2.5,
-            'line-opacity': ['case', ['get', 'isOutdated'], 0.4, 1],
-            // In widths of the line. Its round ends make each dash one width longer.
-            ...(isIndicative && { 'line-dasharray': [1.5, 2.5] }),
-          },
-        },
-        firstLabel,
-      );
-    }
-  }
-  map.addSource('calls', { type: 'geojson', data: stationFeatures([]) });
-  map.addLayer({
-    id: 'calls',
-    type: 'circle',
-    source: 'calls',
-    // The first stations of the list above the others.
-    layout: { 'circle-sort-key': ['-', ['get', 'priority']] },
-    paint: {
-      'circle-radius': ['case', ['get', 'isOnSelected'], 5, 3.5],
-      'circle-color': token('background'),
-      'circle-stroke-color': ['case', ['get', 'isOnSelected'], token('text-primary'), token('icon-secondary')],
-      'circle-stroke-width': 2,
-    },
-  });
-  // Where names are too close to each other, the last layer comes first, and in it the lowest priority.
-  for (const isOnSelected of [false, true]) {
-    map.addLayer({
-      id: isOnSelected ? 'selected-names' : 'other-names',
-      type: 'symbol',
-      source: 'calls',
-      filter: ['==', ['get', 'isOnSelected'], isOnSelected],
-      layout: {
-        'text-field': ['get', 'name'],
-        'text-font': ['Noto Sans Bold'],
-        'text-size': isOnSelected ? 14 : 12,
-        // The other lines are thin: names above or below hide less of a short crossing to the west or the east.
-        'text-variable-anchor': isOnSelected ? ['left', 'right', 'top', 'bottom'] : ['top', 'bottom', 'left', 'right'],
-        'text-radial-offset': 0.8,
-        'text-justify': 'auto',
-        'symbol-sort-key': ['get', 'priority'],
-      },
-      paint: {
-        'text-color': token(isOnSelected ? 'text-primary' : 'text-secondary'),
-        'text-halo-color': token('background'),
-        'text-halo-width': 2,
-      },
-    });
-  }
+/** The padding of the view. A route must keep a part of a very small map. */
+function roomIn(width: number, height: number): typeof ROOM {
+  const { top, right, bottom, left } = Math.min(width, height) < SMALL ? SMALL_ROOM : ROOM;
+  const across = Math.min(1, (0.6 * width) / (left + right));
+  const down = Math.min(1, (0.6 * height) / (top + bottom));
+  return { top: top * down, right: right * across, bottom: bottom * down, left: left * across };
 }
+
+const areSettled = (legRoutes: LegRoute[]) => legRoutes.every(({ status }) => status.kind !== 'finding');
 
 /** Around the lines, or around the stations of the legs that have none. */
 function boundsOf(legRoutes: LegRoute[]): LngLatBounds {

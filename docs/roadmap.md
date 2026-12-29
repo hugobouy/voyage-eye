@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** accepted. **Current phase:** 4, not started. Phases 0 to 3 are done.
+**Status:** accepted. **Current phase:** 4, built and waiting for the owner. Phases 0 to 3 are done.
 
 Each phase ends with something you can check. No dates: a phase starts when the previous one
 is done. Daily snapshots are the exception and keep running from phase 0 onwards.
@@ -66,16 +66,44 @@ feed is available, and the Holyhead – Dublin ferry exports too. Checked on 202
 
 **Done when** a real journey with a train and a replacement bus exports as one video. Checked and merged by the owner on 2026-12-28.
 
-## Phase 4: Public release
+## Phase 4: Look and user experience
 
-- [ ] More video options
+Layout in [design.md](design.md), logo and colours in [brand.md](brand.md).
+
+- [x] Brand: logo and its files, colours and type
+- [x] 1. Options of the video saved with the journey, and journeys sorted by date of travel or recently added. The very tall video
+      page the owner saw is gone: the page now has the height of the window
+- [x] 2. Video: length, colour of the route, which texts are shown, and "Made with Voyage Eye"
+- [x] 3. Export: size, 60 or 30 frames per second, still image
+- [x] 4. Shorter credits to paste, and a page with the full ones
+- [x] 5. New style and top bar. Settings: light or dark, date format, kilometres or miles
+- [x] 6. Sketch and distance of each journey, for the list
+- [x] 7. Journeys page, with the forms in a panel at the side
+- [x] 8. One page for a journey, with the tabs Route and Video
+- [x] 9. The five looks on the route map too, chosen on the map and used for the video
+- [x] 10. What is covered: countries, timetables and saved copies
+- [x] 11. Final check: exports and two independent reviews
+- [x] 12. After the owner's first look: pages that fit the window, controls as in the mockup, outlines in the colour of the map
+- [x] Look at it in Safari, Firefox (Zen) and Chrome: done by the owner on 2026-12-28
+
+**Done when** the owner makes a video from a new journey in the new layout, and the journeys already saved still open.
+
+## Phase 5: Public release
+
 - [ ] Ready-made rail network file, published under ODbL (D8)
 - [ ] Simple installation, tested on a clean machine
-- [ ] Final licence review, including written confirmation for Italy
+- [ ] Final licence review, including written confirmation for Italy and the short credits (Renfe, Italy)
 - [ ] Licence file, contribution guide, screenshots
+- [ ] Once the repository is public: check the links to GitHub in the video and the credits, and offer the short credits first
 
 **Done when** someone else can install it and export a video without help.
 
 ## Later
 
-Buses that follow the real roads (needs road data, not tested), other countries, planes.
+After the public release:
+
+- **French,** in the interface and in the videos. Texts are written in about 40 files.
+- **Camera "Follow, then zoom":** stays close until the destination, then shows the whole route. To test on short, long and mixed
+  journeys: it needs a longer video, and town names chosen for the close view.
+
+Also: vertical videos, buses that follow the real roads (needs road data, not tested), other countries, planes.

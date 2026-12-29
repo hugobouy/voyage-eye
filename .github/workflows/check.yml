@@ -6,8 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
+  # Together, these are `npm run check`. GitHub's machines are small and run one browser test at a time, so several share them.
   check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: code, command: npm run check:code }
+          - { name: browser 1, command: npm run test:browser -- --shard=1/3 }
+          - { name: browser 2, command: npm run test:browser -- --shard=2/3 }
+          - { name: browser 3, command: npm run test:browser -- --shard=3/3 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,12 +31,13 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       # Downloads nothing when the browser is in the cache.
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run check
+        if: matrix.name != 'code'
+      - run: ${{ matrix.command }}
       # What the browser test saw, step by step. Open it with: npx playwright show-trace trace.zip
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: browser-test
+          name: test-${{ matrix.name }}
           path: node_modules/.cache/playwright
           include-hidden-files: true
           if-no-files-found: ignore

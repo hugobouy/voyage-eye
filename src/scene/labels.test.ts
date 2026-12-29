@@ -8,6 +8,7 @@ import {
   type Stop,
   screenBox,
   type Town,
+  VEHICLE_RADIUS,
 } from './labels.ts';
 import { type Box, type Point, toScreen, type View } from './mercator.ts';
 import type { Measure } from './text-wrap.ts';
@@ -124,6 +125,25 @@ describe('room for the icon at both ends', () => {
   it('moves the name of a stop on the way', () => {
     const label = placeStops([lineEnds[0], stop('Howth', at(1060, 540)), lineEnds[1]], line)[1] as Label;
     expect(overlap(boxIn(finalView, label), iconAt(arrival))).toBe(false);
+  });
+
+  it('keeps the names of the ends clear of the icon on its way', () => {
+    // As by ferry from Nice to Bastia: beside the dot, the line is clear of the name, but the icon is not.
+    const [from, to] = [at(780, 200), at(1800, 840)];
+    const labels = placeStops([stop('Nice Port', from, true), stop('Bastia Port', to, true)], {
+      ...surroundings,
+      lines: [[from, to]],
+    });
+    for (const label of labels) {
+      for (let share = 0; share <= 1; share += 0.002) {
+        const place = { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+        const { x, y } = toScreen(finalView, place);
+        const { left, top, right, bottom } = boxIn(finalView, label as Label);
+        // The letters are a little lower than the box.
+        const gap = Math.hypot(Math.max(left - x, x - right, 0), Math.max(top + 8 - y, y - bottom + 8, 0));
+        expect(gap).toBeGreaterThan(VEHICLE_RADIUS);
+      }
+    }
   });
 
   it('moves the name of the other end', () => {

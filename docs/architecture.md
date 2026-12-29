@@ -42,9 +42,38 @@ shows all of them on one map. A video needs the path of every leg.
 
 `web/leg-routes.ts` keeps the path of each leg while the page is open, and asks again only for the leg that changed. It also saves
 the via points: one request at a time for each leg, ignoring answers for a leg that was changed or removed meanwhile.
+What has started goes on after leaving the page. Once all of it has ended, the list of journeys is read again, for the distances.
+
+The page of a journey is `web/JourneyPage.tsx`. `web/JourneyTabs.tsx` holds what its two tabs share: the paths, the options of the video and the
+export. A tab is made when it is first opened, and then only hidden. So the map keeps its view, and an export goes on. A hidden
+preview does not play, and loads its new scene only when it is seen again. The address says which tab is open (`web/use-open-journey.ts`).
+
+Everything on this page is inside its column, which is the only thing that scrolls. The map or the preview is a part of its tab, but placed on
+the page and not in the column, so it stays in sight (`.journey-page` in `web/styles.scss`). The other pages scroll as a whole, and
+`web/use-page-scroll.ts` brings the list of journeys back to where it was.
+
+During an export, the tab of the route is disabled as a whole. A change that still arrives, such as a leg saved just before, waits
+on the tab of the video until the export has ended (`web/use-held.ts`). `web/use-leave-guard.ts` keeps the journey on the page until the user agrees to
+stop the export: the address has changed by then, and "Stay" puts it back.
+
+The options of the video are saved with the journey (`web/use-video-options.ts`): half a second after the last change, one request at a
+time, and at once when the user leaves the page. The server keeps them when the legs change, and forgets a name of the title when that end
+of the journey gets another station. So does the open page. The server does not know the looks and colours, which belong to `scene`.
+
+The forms for a new journey and the settings are in a panel (`web/SidePanel.tsx`), because Carbon has no stable one. It is the browser's own `<dialog>`, which keeps
+the focus inside and gives it back. It stays on the page when closed, on every page, so that nothing typed is lost.
 
 The page warns, without refusing, when a leg starts more than 20 km from the end of the one before, or is dated before it
 (`web/leg-text.ts`). Changing trains across a city or walking to a port is less than that: Caen station is 14 km from its port.
+
+## Settings
+
+The theme and the way to write dates and distances are kept in the browser (`localStorage`), not on the server. `web/settings.ts` reads them,
+with the default for anything missing or damaged, and `web/use-settings.ts` gives them to the page and to other tabs. A small script in
+`web/index.html` sets the theme before the first picture, so that the page never flashes in the other one.
+
+Dates and distances are written by `core/format.ts` alone, in fixed languages, never the one of the computer. The scene does not read the
+settings: they are in the `VideoProject` it receives (`format`), so that a frame depends only on the project and its number.
 
 ## Common model
 
@@ -64,6 +93,7 @@ interface Leg {
     sourceId: string;
     snapshotDate?: string;
     credit?: string;               // what the licence of the timetable asks to write
+    shortCredit?: string;          // what remains of it next to a link to docs/credits.md, if less
   };
 }
 
@@ -86,7 +116,7 @@ interface PathFinder {
 }
 ```
 
-A saved leg also has an `id` and its via points (`SavedLeg` in `core/api.ts`).
+A saved leg also has an `id`, its via points, and a sketch of its route once it was found (`SavedLeg` in `core/api.ts`).
 
 Known traps: services running past midnight, London–Paris time zones, trains that split or
 join, one train under several numbers, and one station under different ids in each feed.
@@ -122,6 +152,15 @@ small, about 40 MB, so the last two copies read stay in memory: another date the
 answering anything else. The wait comes back when the server restarts or when a date needs another copy. We preferred that
 to a cache on disk, which would need its own format, version and cleaning. Reconsider it if people complain about the
 wait. Measured 2026-12-27.
+
+## What is covered
+
+`server/coverage.ts` joins what each module knows. A timetable names the countries of its trains (`feeds.ts`) and the days of its copies, and
+`providers/missing.ts` lists the known gaps. `modes/rail/regions.ts` lists the regions of `scripts/rail-network.sh`: a test compares them.
+Neither the timetables nor the rail network are read for it.
+
+The page only hides the one it was opened from (`web/App.tsx`, `web/use-leave-guard.ts`), which stays mounted: forms and maps are as they were when it closes. The side panel closes meanwhile, and
+opens again on coming back.
 
 ## Stack
 
@@ -179,25 +218,39 @@ points, placed anywhere.
 
 ## Export
 
-1. Fix the project: legs with their paths, names, look, duration, size.
-2. For each frame, compute the scene from the frame number alone.
-3. Draw the map at 3840×2160 and wait until all its tiles are loaded, then draw the route and all texts over it. The map
+1. Fix the project: legs with their paths, names, look, colour of the route, length, texts shown, way to write dates and
+   distances. Then the file: 3840×2160, 2560×1440 or 1920×1080, at 60 or 30 frames per second.
+2. For each frame, compute the scene from the frame number alone. The scene always counts 60 frames per second: a file at 30 has every
+   second one, so the movement and the length are the same.
+3. Draw the map at the chosen size and wait until all its tiles are loaded, then draw the route and all texts over it. The map
    itself has no text: MapLibre's labels depend on earlier frames, and would run into the title.
-4. Encode as H.264 MP4, BT.709, 60 fps, 60 Mbps at most. A quiet map needs less: about 27 Mbps.
+4. Encode as H.264 MP4, BT.709. At most 60 Mbps in 4K at 60 frames per second, and as much for each pixel at the other sizes. At 30 it is
+   two thirds rather than half, because neighbouring frames differ more. A quiet map needs less: about 25 Mbps in 4K at 60 (2026-12-28).
+
+The page asks the browser whether it can encode the choice. If not, it proposes the closest smaller size, or 30 frames per second when no size
+works at 60. It never changes the choice by itself.
+
+A still image is a PNG of the frame in the preview, at the chosen size. It is drawn on a canvas of its own, because reading the one of the
+video would slow the export and change its colours. The page makes one file at a time, to spare memory.
 
 Preview and export share the same scene code, so what is previewed is what is exported.
 The [4K export test](../experiments/export-4k/README.md) proved these steps and lists the traps.
 
 ## Saved journeys
 
-`src/server/journey-store.ts` keeps them in `voyage-eye.sqlite`, in the data folder: one row per journey, with its legs as
-JSON. The date of the first leg has its own column, to sort the list. Each change of the legs is read and written in one
-transaction. The file says which version wrote it (`user_version`):
+`src/server/journey-store.ts` keeps them in `voyage-eye.sqlite`, in the data folder: one row per journey, with its legs and
+the options of its video as JSON. The date of the first leg has its own column, to sort the list. The order of the rows says which one was
+added last. Each change is read and written in one transaction. The file says which version wrote it (`user_version`):
 
 | Version | Content |
 |---|---|
 | 1 | Journeys without legs |
-| 2 | Journeys with legs |
+| 2 | Journeys with legs. Since phase 4 they can also have options for the video, and legs a sketch. A version from before opens the file, but loses the options of a journey when it changes its legs |
+
+**Sketches.** The list of journeys (`web/journey-sketch.ts`) needs a line and a distance, but calculating a route loads the rail network. So the server saves a sketch of
+each route it finds (`src/server/sketch.ts`): 60 points at most, and the distance. A sketch says which stations and via points it was made for. One that
+no longer matches its leg is not saved, and is left out when the journey is read or changed, also when the route arrived late or an older version
+of the app moved a via point.
 
 The server opens the file only once it has its port. If the port is used, by another copy of the app for example, it stops
 with a message and changes nothing.

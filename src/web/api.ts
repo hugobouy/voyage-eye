@@ -1,6 +1,8 @@
 import type {
   ApiError,
   ApiErrorCode,
+  Coverage,
+  JourneySort,
   NewLeg,
   NewLegOrder,
   NewTrainLeg,
@@ -15,6 +17,7 @@ import type {
 import type { Mode } from '../core/journey.ts';
 import { courseOf } from '../core/legs.ts';
 import type { Path, PathFailure, ViaPoint } from '../core/path.ts';
+import type { VideoOptions } from '../core/video.ts';
 
 // The only file that talks to the local server. The contract is in docs/api.md.
 
@@ -67,6 +70,17 @@ export async function searchTrains({ date, from, to }: TrainQuery, signal: Abort
   return (await response.json()) as TrainSearchResult;
 }
 
+export async function getCoverage(signal: AbortSignal): Promise<Coverage> {
+  const response = await request('/api/coverage', { signal });
+  return (await response.json()) as Coverage;
+}
+
+/**
+ * A form waits for the end of a save, so one without an answer must end too. Saving a train can take 10 seconds, when it is
+ * the first to read the timetables.
+ */
+const SAVE_TIMEOUT_MS = 30_000;
+
 /** Where the content of a form goes. */
 export type SaveTarget =
   | { kind: 'new-journey' }
@@ -76,12 +90,14 @@ export type SaveTarget =
   | { kind: 'change'; journeyId: string; leg: SavedLeg };
 
 export function saveTrain(train: NewTrainLeg, target: SaveTarget): Promise<SavedJourney> {
-  return sendJson(methodOf(target), `${urlOf(target)}/from-train`, train);
+  return sendJson(methodOf(target), `${urlOf(target)}/from-train`, train, inTime());
 }
 
 export function saveByHand(leg: NewLeg, target: SaveTarget): Promise<SavedJourney> {
-  return sendJson(methodOf(target), urlOf(target), leg);
+  return sendJson(methodOf(target), urlOf(target), leg, inTime());
 }
+
+const inTime = (): RequestInit => ({ signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
 
 function methodOf({ kind }: SaveTarget): 'POST' | 'PUT' {
   return kind === 'change' ? 'PUT' : 'POST';
@@ -108,8 +124,9 @@ export async function removeLeg(id: string, legId: string): Promise<SavedJourney
   return (await response.json()) as SavedJourney;
 }
 
-async function sendJson(method: 'POST' | 'PUT', url: string, body: unknown): Promise<SavedJourney> {
+async function sendJson(method: 'POST' | 'PUT', url: string, body: unknown, init?: RequestInit): Promise<SavedJourney> {
   const response = await request(url, {
+    ...init,
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -117,8 +134,8 @@ async function sendJson(method: 'POST' | 'PUT', url: string, body: unknown): Pro
   return (await response.json()) as SavedJourney;
 }
 
-export async function listJourneys(): Promise<SavedJourney[]> {
-  const response = await request('/api/journeys');
+export async function listJourneys(sort: JourneySort): Promise<SavedJourney[]> {
+  const response = await request(`/api/journeys?${new URLSearchParams({ sort })}`);
   return ((await response.json()) as { journeys: SavedJourney[] }).journeys;
 }
 
@@ -130,6 +147,11 @@ export async function getJourney(id: string): Promise<SavedJourney> {
 /** Replaces all via points of the leg. */
 export async function saveViaPoints(id: string, leg: SavedLeg, via: ViaPoint[]): Promise<void> {
   await sendJson('PUT', `${legUrl(id, leg.id)}/via`, { via, course: courseOf(leg) } satisfies NewViaPoints);
+}
+
+/** Replaces all options of the video. Arrives even if the page is closed or loaded again meanwhile. */
+export function saveVideoOptions(id: string, video: VideoOptions): Promise<SavedJourney> {
+  return sendJson('PUT', `${journeyUrl(id)}/video`, video, { keepalive: true });
 }
 
 export async function findPath(id: string, legId: string, signal: AbortSignal): Promise<Path> {

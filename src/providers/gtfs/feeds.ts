@@ -15,7 +15,13 @@ export interface Feed {
   /** Also the name of the folder with its copies. See scripts/sources.json. */
   id: string;
   name: string;
+  /** Its parts are also in docs/credits.md, the page for viewers. */
   credit: string;
+  /** See `TimetableSource`. */
+  shortCredit?: string;
+  /** See `TimetableSource`. Checked in copies of February to December 2026, see docs/data-sources.md. */
+  domesticIn: string[];
+  internationalIn: string[];
   /** How to call the train. Undefined when it is not a train. */
   describe(trip: Trip): { serviceName: string; operator?: string } | undefined;
   /** The station code of a stop, when the feed has it. */
@@ -78,6 +84,9 @@ export const FEEDS: Feed[] = [
     id: 'fr-sncf',
     name: 'SNCF',
     credit: 'SNCF, ODbL, https://transport.data.gouv.fr/datasets/horaires-sncf',
+    shortCredit: 'SNCF',
+    domesticIn: ['FR'],
+    internationalIn: ['BE', 'CH', 'DE', 'ES', 'IT', 'LU'],
     describe({ headsign, agencyName, firstStopId }) {
       const kind = SNCF_STOP.exec(firstStopId)?.[1] ?? 'Train';
       // Coaches. The type of the route does not tell: many coaches are listed on railway routes.
@@ -94,6 +103,9 @@ export const FEEDS: Feed[] = [
     name: 'Trenitalia France',
     credit:
       'Trenitalia France, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-des-trains-trenitalia-france',
+    shortCredit: 'Trenitalia France',
+    domesticIn: ['FR'],
+    internationalIn: ['IT'],
     // This feed has no train numbers.
     describe: () => ({ serviceName: 'Trenitalia', operator: 'Trenitalia' }),
     uic: ({ id }) => TRENITALIA_TGV_STATIONS[id],
@@ -103,21 +115,33 @@ export const FEEDS: Feed[] = [
     name: 'Eurostar',
     credit:
       'Eurostar, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/eurostar-gtfs-plan-de-transport-et-temps-reel',
+    shortCredit: 'Eurostar',
+    domesticIn: [],
+    internationalIn: ['BE', 'DE', 'FR', 'GB', 'NL'],
     describe: ({ shortName }) => ({ serviceName: `Eurostar ${shortName}`.trim(), operator: 'Eurostar' }),
     uic: ({ code }) => code || undefined,
   },
   {
     id: 'es-renfe',
     name: 'Renfe',
-    // The older copies come from the Spanish national access point, whose licence asks for the last part.
+    // The older copies come from the Spanish national access point. Its licence asks for the last part: these words, the
+    // address of the ministry, and whether the data is raw or processed.
     credit:
-      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies from the Transitous archive: Powered by MITRAMS, https://nap.transportes.gob.es)',
+      'Origen de los datos: Renfe Operadora, CC BY 4.0, https://data.renfe.com/dataset/horarios-de-alta-velocidad-larga-distancia-y-media-distancia (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
+    // Renfe and the access point ask for these words.
+    shortCredit:
+      'Origen de los datos: Renfe Operadora (copies from the Transitous archive, data processed: Powered by MITRAMS, https://www.transportes.gob.es)',
+    domesticIn: ['ES'],
+    internationalIn: ['FR', 'PT'],
     ...RENFE,
   },
   {
     id: 'eu-renfe-international',
     name: 'Renfe international',
     credit: 'Renfe, Licence Ouverte 2.0, https://transport.data.gouv.fr/datasets/horaires-ave-espagne-france',
+    shortCredit: 'Renfe',
+    domesticIn: ['ES'],
+    internationalIn: ['FR'],
     ...RENFE,
   },
 ];

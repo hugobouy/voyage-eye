@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg, LngLat } from '../core/journey.ts';
 import { finalView } from './camera.ts';
 import type { VideoLeg } from './project.ts';
@@ -19,7 +20,11 @@ const ride = (...calls: Call[]): VideoLeg => {
 };
 const stops = (...legs: VideoLeg[]) => {
   const trip = createTrip(legs.map(({ path }) => path));
-  return stopsOf({ legs, from: 'From', to: 'To', look: 'atlas' }, trip, finalView(trip));
+  return stopsOf(
+    { legs, from: 'From', to: 'To', look: 'atlas', length: 'normal', hiddenTexts: [], format: DEFAULT_FORMAT },
+    trip,
+    finalView(trip),
+  );
 };
 const summary = (list: ReturnType<typeof stops>) =>
   list.map(({ name, isEnd, isChange }) => `${name}${isEnd ? ' (end)' : isChange ? ' (change)' : ''}`);
@@ -68,7 +73,11 @@ describe('stopsOf', () => {
     const back: Call = ['Lille', [3.071, 50.631]];
     const legs = [ride(lille, marseille), ride(marseille, back)];
     const trip = createTrip(legs.map(({ path }) => path));
-    const list = stopsOf({ legs, from: 'Lille', to: 'Lille', look: 'atlas' }, trip, finalView(trip));
+    const list = stopsOf(
+      { legs, from: 'Lille', to: 'Lille', look: 'atlas', length: 'normal', hiddenTexts: [], format: DEFAULT_FORMAT },
+      trip,
+      finalView(trip),
+    );
     expect(list.at(-1)?.position).toEqual(list[0]?.position);
   });
 

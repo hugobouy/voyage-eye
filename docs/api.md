@@ -8,11 +8,13 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `GET /api/stations?q=mars&mode=rail` | `{ "stations": Station[] }`: at most 20, best match first. Empty when `q` has fewer than 2 letters. With `mode=ferry`, ports come first, then stations. Without `mode`, as for a train |
 | `GET /api/trains?date=2026-12-17&from=<station id>&to=<station id>` | `TrainSearchResult`: direct trains by time of departure, and every timetable we know. One without `snapshotDate` does not cover the date |
 | `GET /api/trains/stops-without-track?date=…&from=…&to=…` | `{ "stationIds": string[] }`: the stops of the trains of the same search that have no railway in our data within 500 m. A train with one of them has no route |
-| `GET /api/journeys` | `{ "journeys": SavedJourney[] }`, latest date of the first leg first |
+| `GET /api/coverage` | `Coverage`: for each country, the timetables with its trains, known gaps and whether there are railways; for each timetable, the first and last day a copy was saved on this computer; and whether it has the rail network |
+| `GET /api/journeys?sort=added` | `{ "journeys": SavedJourney[] }`, the last one added first. With `sort=date` or without `sort`: latest date of the first leg first |
 | `POST /api/journeys` with `NewLeg` | `201` and the `SavedJourney`, with one leg |
 | `POST /api/journeys/from-train` with `NewTrainLeg` | `201` and the `SavedJourney`, with one leg. Repeats the search. `404` when it no longer finds the train |
 | `GET /api/journeys/:id` | The `SavedJourney` |
 | `DELETE /api/journeys/:id` | `204` |
+| `PUT /api/journeys/:id/video` with `VideoOptions` | The `SavedJourney`. Replaces all options of the video |
 | `POST /api/journeys/:id/legs` with `NewLeg` | `201` and the `SavedJourney`, with one more leg at the end |
 | `POST /api/journeys/:id/legs/from-train` with `NewTrainLeg` | The same, with a train. Repeats the search, like the request above |
 | `PUT /api/journeys/:id/legs/order` with `NewLegOrder` | The `SavedJourney`. `legIds` has the id of each leg exactly once, in the new order |
@@ -20,10 +22,31 @@ The only way `web` talks to `server` (D4). Types are in `src/core/api.ts`. JSON 
 | `PUT /api/journeys/:id/legs/:legId/from-train` with `NewTrainLeg` | The `SavedJourney`. Replaces the leg by a train found again in the timetable |
 | `DELETE /api/journeys/:id/legs/:legId` | The `SavedJourney` without the leg. `409` for its only leg: delete the journey instead |
 | `PUT /api/journeys/:id/legs/:legId/via` with `NewViaPoints` | The `SavedJourney`. Replaces all via points of the leg, without checking that a route exists. `409` when the leg no longer has the `mode` and `stationIds` of `course` |
-| `GET /api/journeys/:id/legs/:legId/path` | The `Path` of the leg: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
+| `GET /api/journeys/:id/legs/:legId/path` | The `Path` of the leg, whose `sketch` is saved at the same time: line, distance, and where each stop and via point is on the line. `isIndicative` is true when the line only joins these points, as for a ferry or a bus |
+
+In a `Coverage`, `domestic` names the timetables with trains inside the country, and `international` those that have, but for
+a few, only its trains from or to another one. `missing` gives trains that no timetable has, with the reason in English. `railwaysOnlyIn` names the regions when the
+railways do not cover the whole country. All of this is about the app in general. Only `saved` and `hasRailNetwork` depend on the
+computer. `saved` is missing without any copy. It comes from the names of the folders, so it does not promise that every day between is covered.
 
 A `SavedJourney` is an `id` and its `legs`, in travel order, never empty. Each leg has its own `id`, which never changes, its own
 stops, provenance and via points, and so its own path. A journey is created with one leg, and has at most 20.
+
+`video` has what the user chose for the video (`VideoOptions` in `src/core/video.ts`). Each option is optional, and so is `video`: what is
+missing has its default value. An unknown option is refused.
+
+| Option | Value |
+|---|---|
+| `from`, `to` | `{ "name", "stationId" }`: a name for the title, of 1 to 60 characters, and the station it was written for |
+| `look`, `routeColour` | An id: at most 40 small letters, digits and hyphens. The server does not know which ones exist, and the page uses the default for one it does not know |
+| `length` | `short`, `normal` or `long` |
+| `hiddenTexts` | A list of `date`, `train`, `distance`, `made-with` |
+| `size` | `3840x2160`, `2560x1440` or `1920x1080` |
+| `fps` | `60` or `30` |
+
+The options stay when the legs change. Only a name is removed, as soon as the journey starts (`from`) or ends (`to`) at another station than
+its `stationId`. A name sent for another station is not saved either: the page may show the journey as it was before.
+A page left open in another tab replaces all options with its own when something is changed on it.
 
 A leg that is replaced keeps its via points if its type of transport and its stations are the same, in the same order.
 Otherwise they are removed: the page says so before saving.
@@ -56,5 +79,11 @@ that a route exists: a line can still be missing in between.
 
 Paths are not stored: they are calculated from the stops and via points of the leg each time. The page asks for each leg on its
 own, so one without a route does not hide the others.
+
+Each time a path was found, the server saves a `sketch` with the leg, for the list of journeys: `line` with at most 60 points, `distance` in
+metres of the whole route, and `isIndicative` as in the path. `madeFor` stands for the stations and via points it was made for, and means nothing
+to the page. A sketch is never read from a request. It is missing until the path was asked for once, and again after the stations, type of
+transport or via points of the leg changed. So the distance of a journey is only known when each of its legs has a sketch.
+
 A saved journey keeps its own copy of each station's name, position and time zone, so a later station list does not
 change it. The stations it already has are accepted in its new or changed legs, even if the list no longer has them.

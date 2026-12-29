@@ -8,8 +8,9 @@ import { createLegRoutes, type LegRoute, routeToFind } from './leg-routes.ts';
 /** The route of each leg, in travel order. The list stays the same as long as nothing in it changes. */
 export function useLegRoutes(
   { id, legs }: SavedJourney,
-  onViaSaved: (legId: string, via: ViaPoint[]) => void = () => {},
-  onOutdated: () => void = () => {},
+  onSettled: () => void,
+  onViaSaved: (legId: string, via: ViaPoint[]) => void,
+  onOutdated: () => void,
 ) {
   // The page of another journey is another component, so the id never changes.
   const [store] = useState(() =>
@@ -18,6 +19,7 @@ export function useLegRoutes(
       saveVia: (leg, via) => saveViaPoints(id, leg, via),
       onViaSaved,
       onOutdated,
+      onSettled,
     }),
   );
   const known = useSyncExternalStore(store.subscribe, store.current);

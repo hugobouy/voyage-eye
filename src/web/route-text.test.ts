@@ -1,30 +1,49 @@
 import { describe, expect, it } from 'vitest';
+import type { LegSketch, SavedJourney } from '../core/api.ts';
+import { DEFAULT_FORMAT, type TextFormat } from '../core/format.ts';
 import type { Call } from '../core/journey.ts';
 import type { PathFailure } from '../core/path.ts';
 import {
   describeDistance,
   describeMissingRoute,
+  describeTotalDistance,
   describeViaPoint,
   failureMessage,
   failureTitle,
-  formatDistance,
 } from './route-text.ts';
 
 const calls: Call[] = ['Paris', 'Dijon', 'Madrid'].map((name) => ({
   station: { id: name, name, position: [2, 48], timeZone: 'Europe/Paris' },
 }));
 
-const notFound = (failure: PathFailure) => failureMessage({ step: 'find', code: 'path-not-found', failure }, calls);
-
-it('writes distances in whole kilometres', () => {
-  expect(formatDistance(465_600)).toBe('466 km');
-  expect(formatDistance(1_234_000)).toBe('1,234 km');
-});
+const notFound = (failure: PathFailure) =>
+  failureMessage({ step: 'find', code: 'path-not-found', failure }, calls, DEFAULT_FORMAT);
 
 it('does not present the length of an indicative line as exact', () => {
   const path = { line: [], distance: 105_200, passes: [] };
-  expect(describeDistance(path)).toBe('105 km by rail');
-  expect(describeDistance({ ...path, isIndicative: true })).toBe('About 105 km');
+  expect(describeDistance(path, DEFAULT_FORMAT)).toBe('105 km by rail');
+  expect(describeDistance({ ...path, isIndicative: true }, DEFAULT_FORMAT)).toBe('About 105 km');
+});
+
+it('gives the distance of a journey only when it is known for each leg', () => {
+  const journey = (...sketches: (Partial<LegSketch> | undefined)[]): SavedJourney => ({
+    id: 'a',
+    legs: sketches.map((sketch, i) => ({
+      id: String(i),
+      mode: 'rail',
+      serviceName: 'TER 1',
+      serviceDate: '2026-05-01',
+      calls,
+      provenance: { kind: 'manual', sourceId: 'manual' },
+      via: [],
+      ...(sketch && { sketch: { madeFor: '', line: [], distance: 100_400, ...sketch } }),
+    })),
+  });
+  expect(describeTotalDistance(journey({}), DEFAULT_FORMAT)).toBe('100 km');
+  expect(describeTotalDistance(journey({}, {}), DEFAULT_FORMAT)).toBe('201 km');
+  expect(describeTotalDistance(journey({}, { isIndicative: true }), DEFAULT_FORMAT)).toBe('about 201 km');
+  expect(describeTotalDistance(journey(undefined), DEFAULT_FORMAT)).toBe('route not found yet');
+  expect(describeTotalDistance(journey({}, undefined), DEFAULT_FORMAT)).toBe('route not found yet');
 });
 
 it('says between which stops a via point is', () => {
@@ -38,6 +57,14 @@ describe('no route', () => {
     );
     expect(notFound({ reason: 'no-track', point: { kind: 'call', index: 2 } })).toBe(
       'No railway within 500 m of Madrid. The rail data covers France, Great Britain, Italy, Spain, Belgium, the Netherlands and western Germany only.',
+    );
+  });
+
+  it('gives the limit in miles to those who chose them', () => {
+    const failure: PathFailure = { reason: 'no-track', point: { kind: 'via', index: 0 } };
+    const american: TextFormat = { date: 'month-first', distance: 'mi' };
+    expect(failureMessage({ step: 'find', code: 'path-not-found', failure }, calls, american)).toContain(
+      'No railway within 0.3 miles of via point 1.',
     );
   });
 
@@ -56,13 +83,13 @@ describe('no route', () => {
 it('says how to get the rail network', () => {
   const failure = { step: 'find', code: 'rail-network-unavailable' } as const;
   expect(failureTitle(failure)).toBe('Rail network not available');
-  expect(failureMessage(failure, calls)).toContain('scripts/rail-network.sh');
+  expect(failureMessage(failure, calls, DEFAULT_FORMAT)).toContain('scripts/rail-network.sh');
 });
 
 it('never lets unsaved via points pass for saved', () => {
   const failure = { step: 'save', code: 'unreachable' } as const;
   expect(failureTitle(failure)).toBe('Via points not saved');
-  expect(failureMessage(failure, calls)).toBe(
+  expect(failureMessage(failure, calls, DEFAULT_FORMAT)).toBe(
     'Cannot reach the local server. Check that Voyage Eye is still running. Your last changes are only on this page.',
   );
 });

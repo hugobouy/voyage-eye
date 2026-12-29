@@ -9,7 +9,7 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | Web app running locally | 2026-12-27 |
 | Trains first, modular for other modes | 2026-12-27 |
 | France, Italy, Spain, Great Britain first | 2026-12-27 |
-| Export at 3840×2160, 60 fps | 2026-12-27 |
+| Export at up to 3840×2160, 60 fps. Smaller sizes and 30 fps can be chosen since phase 4 | 2026-12-27 |
 | Open source once ready; private for now | 2026-12-27 |
 | Project knowledge lives in Markdown in the repository | 2026-12-27 |
 | D1. Videos may be monetised: only use sources whose terms allow commercial use. Excludes the free Realtime Trains tier and the BusOne Trenitalia feed (including its copies in the Transitous archive) | 2026-12-27 |
@@ -59,6 +59,20 @@ Statuses: **Accepted**, **Proposed** (recommended, not confirmed), **Open** (nee
 | The video lasts 8 seconds for one leg, 2 more for each other leg, 16 at most. Each leg gets a minimum time, so that a short bus ride is seen | 2026-12-28 |
 | Between two legs the dot crosses the gap, but no line is drawn and no distance is counted: how the traveller got across is not known | 2026-12-28 |
 | Saved journeys are converted to legs in one transaction, after saving a copy of the file | 2026-12-28 |
+| Phase 4 is the look and the user experience of the app. The public release becomes phase 5 | 2026-12-28 |
+| French and the camera "Follow, then zoom" wait until after the public release, to keep phase 4 small | 2026-12-28 |
+| New layout, from a mockup: journeys first, then one page for each with the tabs Route and Video. See `design.md` | 2026-12-28 |
+| Our own accent colour and rounder corners, on top of Carbon. Replaces the rule "no custom colours". See `brand.md` | 2026-12-28 |
+| IBM Plex Sans for the app and the videos | 2026-12-28 |
+| The route map and the video share the same five looks, chosen once for each journey. No satellite pictures | 2026-12-28 |
+| The user picks the colour of the route among a few, each tested on the look, rather than any colour | 2026-12-28 |
+| The options of the video are saved with the journey | 2026-12-28 |
+| A simplified line and the distance of each leg are saved for the list of journeys only. The route itself is still calculated each time | 2026-12-28 |
+| Videos say "Made with Voyage Eye" by default. The user can remove it, but not the credit of the map | 2026-12-28 |
+| The text to paste gets shorter: OpenStreetMap with its address, each timetable with its date, and a link to the full credits on GitHub | 2026-12-28 |
+| The logo: an eye whose lower lid is a route between two stations, in ink and poppy red. Buttons are ink, never red. Replaces the blue-green accent. See `brand.md` | 2026-12-28 |
+| Phase 4 adds to the saved journeys without converting the file: what is missing has a default value | 2026-12-28 |
+| Until the repository is public, the page offers the full credits first: the link of the short ones leads nowhere before | 2026-12-28 |
 
 ## Open
 

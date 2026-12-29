@@ -10,15 +10,30 @@ export interface OpenJourney {
  * Back and reload work.
  */
 export function useOpenJourney(): OpenJourney | null {
-  return parseAddress(useSyncExternalStore(subscribe, () => window.location.hash));
+  return parseAddress(useAddress());
 }
 
+export const COVERAGE_ADDRESS = '#coverage';
+
+/** Whether the page "What is covered" is open. */
+export function useIsCoverageOpen(): boolean {
+  return useAddress() === COVERAGE_ADDRESS;
+}
+
+/** For a link to its route. */
+export const journeyAddress = (id: string): string => `#journey/${id}`;
+
 export function openJourney(id: string) {
-  window.location.hash = `journey/${id}`;
+  window.location.hash = journeyAddress(id);
 }
 
 export function openVideo(id: string) {
   window.location.hash = `journey/${id}/video`;
+}
+
+export function showJourney({ id, view }: OpenJourney) {
+  if (view === 'video') openVideo(id);
+  else openJourney(id);
 }
 
 export function closeJourney() {
@@ -28,6 +43,11 @@ export function closeJourney() {
 export function parseAddress(hash: string): OpenJourney | null {
   const [, id, video] = hash.match(/^#journey\/([^/]+)(\/video)?$/) ?? [];
   return id ? { id, view: video ? 'video' : 'route' } : null;
+}
+
+/** What follows the # in the address of the page, with it. */
+export function useAddress(): string {
+  return useSyncExternalStore(subscribe, () => window.location.hash);
 }
 
 function subscribe(onChange: () => void) {

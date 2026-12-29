@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { DEFAULT_FORMAT } from '../core/format.ts';
 import type { Leg } from '../core/journey.ts';
 import {
   describeDates,
@@ -8,10 +9,11 @@ import {
   describeSource,
   describeStops,
   describeTimes,
+  describeTransport,
   endDate,
-  formatDate,
   journeyName,
   localDate,
+  routeName,
 } from './journey-text.ts';
 
 function legThrough(...names: string[]): Leg {
@@ -24,11 +26,6 @@ function legThrough(...names: string[]): Leg {
   };
 }
 
-it('writes the date without shifting it', () => {
-  expect(formatDate('2025-11-03')).toBe('3 November 2025');
-  expect(formatDate('2025-01-01')).toBe('1 January 2025');
-});
-
 it('gives the ends of the journey and counts the stops in between', () => {
   expect(describeRoute(legThrough('Paris', 'Dijon', 'Lyon'))).toBe('Paris to Lyon');
   expect(describeStops(legThrough('Paris', 'Lyon'))).toBe('No stops in between');
@@ -37,11 +34,13 @@ it('gives the ends of the journey and counts the stops in between', () => {
 });
 
 it('never presents a timetable as proof that the train ran', () => {
-  expect(describeProvenance({ kind: 'manual', sourceId: 'manual' })).toBe('Entered by hand');
-  expect(describeProvenance({ kind: 'scheduled', sourceId: 'sncf', snapshotDate: '2025-11-01' })).toBe(
+  expect(describeProvenance({ kind: 'manual', sourceId: 'manual' }, DEFAULT_FORMAT)).toBe('Entered by hand');
+  expect(describeProvenance({ kind: 'scheduled', sourceId: 'sncf', snapshotDate: '2025-11-01' }, DEFAULT_FORMAT)).toBe(
     'From the timetable of 1 November 2025: what was planned, not proof that the train ran',
   );
-  expect(describeProvenance({ kind: 'observed', sourceId: 'sncf' })).toBe('From records of the train running');
+  expect(describeProvenance({ kind: 'observed', sourceId: 'sncf' }, DEFAULT_FORMAT)).toBe(
+    'From records of the train running',
+  );
 });
 
 it('gives the calendar date here, not in UTC', () => {
@@ -89,13 +88,13 @@ it('names a journey by its train, or by its two ends when it has several legs', 
   const train = legThrough('Paris', 'Dijon', 'Lyon');
   const bus: Leg = { ...legThrough('Lyon', 'Grenoble'), mode: 'bus', serviceDate: '2025-11-04' };
   expect(journeyName({ legs: [train] })).toBe('TGV INOUI 6607');
-  expect(describeDates({ legs: [train] })).toBe('3 November 2025');
+  expect(describeDates({ legs: [train] }, DEFAULT_FORMAT)).toBe('3 November 2025');
   expect(journeyName({ legs: [train, bus] })).toBe('Paris to Grenoble');
   expect(describeLegs({ legs: [train, bus] })).toBe('2 legs: train, bus');
-  expect(describeDates({ legs: [train, train] })).toBe('3 November 2025');
+  expect(describeDates({ legs: [train, train] }, DEFAULT_FORMAT)).toBe('3 November 2025');
   // Also when the legs are in the wrong order.
-  expect(describeDates({ legs: [train, bus] })).toMatch(/^3\s*–\s*4 November 2025$/);
-  expect(describeDates({ legs: [bus, train] })).toMatch(/^3\s*–\s*4 November 2025$/);
+  expect(describeDates({ legs: [train, bus] }, DEFAULT_FORMAT)).toMatch(/^3\s*–\s*4 November 2025$/);
+  expect(describeDates({ legs: [bus, train] }, DEFAULT_FORMAT)).toMatch(/^3\s*–\s*4 November 2025$/);
 });
 
 it('takes the end of a leg from its arrival, or else from its date', () => {
@@ -104,7 +103,21 @@ it('takes the end of a leg from its arrival, or else from its date', () => {
 });
 
 it('names the timetable of a leg without saying that the train ran', () => {
-  expect(describeSource({ kind: 'scheduled', sourceId: 'sncf', snapshotDate: '2025-11-01' })).toBe(
+  expect(describeSource({ kind: 'scheduled', sourceId: 'sncf', snapshotDate: '2025-11-01' }, DEFAULT_FORMAT)).toBe(
     'From the timetable of 1 November 2025',
   );
+});
+
+it('says what the traveller took, with the type when the name does not tell', () => {
+  const train: Leg = { ...legThrough('Paris', 'Lyon'), operator: 'SNCF Voyageurs' };
+  const ferry: Leg = { ...train, mode: 'ferry', serviceName: 'Ulysses', operator: 'Irish Lines' };
+  expect(describeTransport({ legs: [train] })).toBe('TGV INOUI 6607, SNCF Voyageurs');
+  expect(describeTransport({ legs: [ferry] })).toBe('Ferry Ulysses, Irish Lines');
+  expect(describeTransport({ legs: [{ ...ferry, serviceName: 'Night ferry' }] })).toBe('Night ferry, Irish Lines');
+  expect(describeTransport({ legs: [train, ferry] })).toBe('2 legs: train, ferry');
+});
+
+it('names a journey after its ends, with one leg or several', () => {
+  expect(routeName({ legs: [legThrough('Paris', 'Dijon', 'Lyon')] })).toBe('Paris to Lyon');
+  expect(routeName({ legs: [legThrough('Paris', 'Lyon'), legThrough('Lyon', 'Nice')] })).toBe('Paris to Nice');
 });

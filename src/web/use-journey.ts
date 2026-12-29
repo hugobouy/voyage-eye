@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SavedJourney } from '../core/api.ts';
 import type { ViaPoint } from '../core/path.ts';
 import { type FailureCode, failureCode, getJourney } from './api.ts';
+import { videoOptionsSaved } from './use-video-options.ts';
 
 export type JourneyState =
   { status: 'loading' } | { status: 'ready'; journey: SavedJourney } | { status: 'failed'; code: FailureCode };
@@ -22,7 +23,8 @@ export function useJourney(id: string) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt means "ask again"
   useEffect(() => {
     let isCurrent = true;
-    getJourney(id)
+    videoOptionsSaved(id)
+      .then(() => getJourney(id))
       .then((journey) => isCurrent && setState((current) => withJourney(current, journey)))
       .catch((error) => isCurrent && setState((current) => withFailure(current, failureCode(error))));
     return () => {
@@ -42,7 +44,12 @@ export function useJourney(id: string) {
       setVia: (legId, via) =>
         setState((current) => {
           if (current.status !== 'ready') return current;
-          const legs = current.journey.legs.map((leg) => (leg.id === legId ? { ...leg, via } : leg));
+          const legs = current.journey.legs.map((leg) => {
+            if (leg.id !== legId) return leg;
+            // The sketch was made for the points before.
+            const { sketch: _, ...others } = leg;
+            return { ...others, via };
+          });
           return { status: 'ready', journey: { ...current.journey, legs } };
         }),
       refresh,

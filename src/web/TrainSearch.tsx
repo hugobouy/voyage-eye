@@ -1,6 +1,7 @@
-import { Button, Form, InlineLoading, InlineNotification, Stack, TextInput } from '@carbon/react';
+import { Button, Form, InlineLoading, InlineNotification, TextInput } from '@carbon/react';
 import { type FormEvent, useState } from 'react';
 import type { FailureCode, SaveTarget } from './api.ts';
+import { CoverageLink } from './CoverageView.tsx';
 import {
   emptyTrainForm,
   type FormErrors,
@@ -59,9 +60,13 @@ export function TrainSearch({ id, target, saveLock, deletedIds, onSaved, onEnter
   }
 
   return (
-    <Stack gap={7}>
+    <div className="form-parts">
       <Form noValidate onSubmit={submit} aria-label="Find a train">
-        <Stack gap={7}>
+        <div className="form-parts">
+          <p className="note">
+            Trains can be found in France, Spain, Italy and on Eurostar. Enter other journeys by hand. Countries and
+            dates: <CoverageLink />
+          </p>
           <TextInput
             id={dateId}
             type="date"
@@ -80,8 +85,10 @@ export function TrainSearch({ id, target, saveLock, deletedIds, onSaved, onEnter
               onChange={(change) => changeStation(entry.key, change)}
             />
           ))}
-          <Button type="submit">Find trains</Button>
-        </Stack>
+          <Button className="wide-button" type="submit">
+            Find trains
+          </Button>
+        </div>
       </Form>
       {state.status === 'searching' && <InlineLoading description="Reading the timetables…" />}
       {state.status === 'failed' && (
@@ -109,7 +116,7 @@ export function TrainSearch({ id, target, saveLock, deletedIds, onSaved, onEnter
           onEnterByHand={onEnterByHand}
         />
       )}
-    </Stack>
+    </div>
   );
 }
 

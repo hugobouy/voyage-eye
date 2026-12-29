@@ -1,6 +1,6 @@
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import type { ApiError, ApiErrorCode, SavedJourney, SavedLeg, StopsWithoutTrack } from '../core/api.ts';
+import type { ApiError, ApiErrorCode, Coverage, SavedJourney, SavedLeg, StopsWithoutTrack } from '../core/api.ts';
 import type { Leg, Mode } from '../core/journey.ts';
 import { type PathFinder, PathNotFoundError } from '../core/path.ts';
 import type { JourneyStore } from './journey-store.ts';
@@ -12,12 +12,15 @@ import {
   parseNewLeg,
   parseNewLegOrder,
   parseNewTrainLeg,
+  parseSort,
   parseTrainQuery,
   toLeg,
 } from './new-journey.ts';
+import { setSketch, sketchOf } from './sketch.ts';
 import { type StationDirectory, StationsUnavailableError } from './station-directory.ts';
 import type { TrainSearch } from './train-search.ts';
 import { parseNewViaPoints } from './via-points.ts';
+import { parseVideoOptions } from './video-options.ts';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const STATUS = {
@@ -41,12 +44,13 @@ interface Services {
   /** How to find the line of a leg, for each type of transport. */
   paths: Record<Mode, PathFinder> & { rail: LazyRailPathFinder };
   trains: TrainSearch;
+  coverage: () => Promise<Coverage>;
 }
 
 class NoSuchTrainError extends Error {}
 
 /** The API described in docs/api.md. */
-export function createApp({ stations, journeys, paths, trains }: Services): Hono {
+export function createApp({ stations, journeys, paths, trains, coverage }: Services): Hono {
   const app = new Hono();
 
   // A website can point its own name at 127.0.0.1 and would then pass for this app (DNS rebinding).
@@ -67,6 +71,8 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
 
   app.get('/api/trains', async (c) => c.json(await trains.search(parseTrainQuery(c.req.query()))));
 
+  app.get('/api/coverage', async (c) => c.json(await coverage()));
+
   // Apart from the search, which must not wait for the rail network.
   app.get('/api/trains/stops-without-track', async (c) => {
     const { trains: found } = await trains.search(parseTrainQuery(c.req.query()));
@@ -78,7 +84,7 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     return c.json<StopsWithoutTrack>({ stationIds });
   });
 
-  app.get('/api/journeys', (c) => c.json({ journeys: journeys.list() }));
+  app.get('/api/journeys', (c) => c.json({ journeys: journeys.list(parseSort(c.req.query('sort'))) }));
 
   const limit = bodyLimit({
     maxSize: MAX_BODY_BYTES,
@@ -108,13 +114,29 @@ export function createApp({ stations, journeys, paths, trains }: Services): Hono
     return journey ? c.json(journey) : noSuchJourney(c);
   });
 
+  app.put('/api/journeys/:id/video', limit, async (c) => {
+    const { id } = c.req.param();
+    if (!journeys.get(id)) return noSuchJourney(c);
+    const saved = journeys.setVideo(id, parseVideoOptions(await readJson(c)));
+    return saved ? c.json(saved) : noSuchJourney(c);
+  });
+
   const findLeg = (id: string, legId: string) => journeys.get(id)?.legs.find((leg) => leg.id === legId);
 
   app.get('/api/journeys/:id/legs/:legId/path', async (c) => {
     const { id, legId } = c.req.param();
     const leg = findLeg(id, legId);
     if (!leg) return noSuchLeg(c);
-    return c.json(await paths[leg.mode].find(leg.calls, { via: leg.via }));
+    const path = await paths[leg.mode].find(leg.calls, { via: leg.via });
+    try {
+      // Finding a route can take seconds. The leg may have changed since: then nothing is saved.
+      const sketch = sketchOf(leg, path);
+      journeys.change(id, (legs) => setSketch(legs, legId, sketch));
+    } catch (error) {
+      // The route is what was asked for. The sketch is made again the next time.
+      console.error('The sketch of a route could not be saved:', error);
+    }
+    return c.json(path);
   });
 
   // The legs are read again when they are changed: the journey may have changed while the request was read.

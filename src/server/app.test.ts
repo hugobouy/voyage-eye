@@ -1,9 +1,18 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { ApiError, SavedJourney, SavedLeg, Station, TrainQuery, TrainSearchResult } from '../core/api.ts';
+import type {
+  ApiError,
+  Coverage,
+  SavedJourney,
+  SavedLeg,
+  Station,
+  TrainQuery,
+  TrainSearchResult,
+} from '../core/api.ts';
 import type { LngLat } from '../core/journey.ts';
 import { courseOf } from '../core/legs.ts';
 import { type Path, PathNotFoundError, type ViaPoint } from '../core/path.ts';
 import type { ListedStation } from '../core/station-list.ts';
+import type { VideoOptions } from '../core/video.ts';
 import { indicativePathFinder } from '../modes/indicative/path-finder.ts';
 import type { RailPathFinder } from '../modes/rail/path-finder.ts';
 import { createApp } from './app.ts';
@@ -46,6 +55,8 @@ const found: TrainSearchResult = {
   timetables: [{ name: 'Feed', credit: 'Feed', snapshotDate: '2026-04-30' }],
 };
 
+const coverage: Coverage = { countries: [], timetables: [{ name: 'Feed' }], hasRailNetwork: false };
+
 function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPaths = async () => finder) {
   const journeys = openJourneyStore(':memory:');
   const search = vi.fn(async (_: TrainQuery) => found);
@@ -54,6 +65,7 @@ function setUp(load: () => Promise<ListedStation[]> = async () => list, loadPath
     journeys,
     paths: { rail: createLazyPathFinder(loadPaths), ferry: indicativePathFinder, bus: indicativePathFinder },
     trains: { search },
+    coverage: async () => coverage,
   });
   const post = (body: unknown, contentType = 'application/json', address = '/api/journeys') =>
     app.request(address, {
@@ -97,6 +109,12 @@ test('health endpoint answers', async () => {
   const response = await setUp().app.request('/api/health');
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ status: 'ok' });
+});
+
+test('says what is covered', async () => {
+  const response = await setUp().app.request('/api/coverage');
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(coverage);
 });
 
 test('searches stations', async () => {
@@ -372,6 +390,7 @@ test('unknown journeys, legs and addresses are not found', async () => {
   for (const [address, method] of [
     ['/api/journeys/none', 'GET'],
     ['/api/journeys/none', 'DELETE'],
+    ['/api/journeys/none/video', 'PUT'],
     [`/api/journeys/none/legs/${firstLeg(journey).id}/via`, 'PUT'],
     [`/api/journeys/none/legs/${firstLeg(journey).id}/path`, 'GET'],
     [`${legOfAnother}/via`, 'PUT'],
@@ -642,5 +661,195 @@ describe('the legs of a journey', () => {
       expect(await send(method, address, body)).toMatchObject({ status: 404, body: { error: { code: 'not-found' } } });
     }
     expect(journeys.list()).toEqual([other, journey]);
+  });
+});
+
+test('sorts the journeys by date, or by when they were added', async () => {
+  const { app, send } = setUp();
+  const add = async (serviceDate: string) =>
+    (await send('POST', '/api/journeys', { ...valid, serviceDate })).body as SavedJourney;
+  const [late, early] = [await add('2026-05-02'), await add('2026-05-01')];
+  const listed = async (query: string) => (await app.request(`/api/journeys${query}`)).json();
+  expect(await listed('')).toEqual({ journeys: [late, early] });
+  expect(await listed('?sort=date')).toEqual({ journeys: [late, early] });
+  expect(await listed('?sort=added')).toEqual({ journeys: [early, late] });
+  expect(await listed('?sort=name')).toMatchObject({ error: { code: 'invalid-request', field: 'sort' } });
+});
+
+describe('the options of the video', () => {
+  const videoOf = ({ id }: SavedJourney) => `/api/journeys/${id}/video`;
+  const from = { name: 'Paris', stationId: 't:1' };
+  const to = { name: 'Marseille', stationId: 't:2' };
+  const all: Required<VideoOptions> = {
+    from,
+    to,
+    look: 'a-look-of-tomorrow',
+    routeColour: 'sky-blue',
+    length: 'short',
+    hiddenTexts: ['made-with', 'date'],
+    size: '1920x1080',
+    fps: 30,
+  };
+
+  test('are replaced as a whole, and come with the journey', async () => {
+    const { app, send, create } = setUp();
+    const journey = await create();
+    const saved = await send('PUT', videoOf(journey), { ...all, from: { ...from, name: ' Paris ' } });
+    expect(saved).toEqual({ status: 200, body: { ...journey, video: all } });
+    expect(await (await app.request(`/api/journeys/${journey.id}`)).json()).toEqual(saved.body);
+    expect((await send('PUT', videoOf(journey), { look: 'night' })).body.video).toEqual({ look: 'night' });
+  });
+
+  test.each([
+    ['from', { ...from, name: '  ' }],
+    ['from', { ...from, name: 'x'.repeat(61) }],
+    ['from', { name: 'Paris' }],
+    ['from', { ...from, stationId: 'x'.repeat(201) }],
+    ['from', { ...from, note: 'x' }],
+    ['to', 'Marseille'],
+    ['to', null],
+    ['look', 'x'.repeat(41)],
+    ['look', 'Not an id'],
+    ['look', 1],
+    ['routeColour', '#ffffff'],
+    ['length', 'endless'],
+    ['hiddenTexts', 'date'],
+    ['hiddenTexts', ['date', 'date']],
+    ['hiddenTexts', ['credit']],
+    ['size', '7680x4320'],
+    ['fps', '30'],
+    ['fps', 25],
+    ['constructor', 'x'],
+    ['unknown', true],
+  ])('are refused with a wrong %s: %j', async (field, value) => {
+    const { journeys, send, create } = setUp();
+    const journey = await create();
+    expect(await send('PUT', videoOf(journey), { look: 'night', [field]: value })).toMatchObject({
+      status: 400,
+      body: { error: { code: 'invalid-request', field } },
+    });
+    expect(journeys.get(journey.id)).toEqual(journey);
+  });
+
+  test('stay when legs are added, changed, moved and removed, but a name only as long as its station', async () => {
+    const { send, putVia, create } = setUp();
+    const journey = await create();
+    const legs = `/api/journeys/${journey.id}/legs`;
+    const { from: _, to: __, ...others } = all;
+    const save = async () => expect((await send('PUT', videoOf(journey), all)).body.video).toEqual(all);
+    const back = { ...valid, serviceName: 'Back', stationIds: ['t:2', 't:1'] };
+
+    await save();
+    expect(((await (await putVia(journey, { via: [point] })).json()) as SavedJourney).video).toEqual(all);
+    const first = `${legs}/${firstLeg(journey).id}`;
+    expect((await send('PUT', first, { ...valid, serviceName: 'Other train' })).body.video).toEqual(all);
+    const train = { date: '2026-05-01', from: 't:1', to: 't:2', trainId: 'feed/1' };
+    expect((await send('PUT', `${first}/from-train`, train)).body.video).toEqual(all);
+
+    // Now ends in Paris. A page that still shows the old end cannot bring its name back.
+    const added = (await send('POST', legs, back)).body;
+    expect(added.video).toEqual({ ...others, from });
+    expect((await send('PUT', videoOf(journey), all)).body.video).toEqual({ ...others, from });
+
+    // Starts and ends in Marseille, then again in Paris: the names are not remembered.
+    const [a, b] = added.legs.map(({ id }) => id);
+    await send('PUT', `${legs}/${b}`, { ...back, stationIds: ['t:2', 't:1', 't:2'] });
+    await save();
+    expect((await send('PUT', `${legs}/order`, { legIds: [b, a] })).body.video).toEqual({ ...others, to });
+    expect((await send('PUT', `${legs}/order`, { legIds: [a, b] })).body.video).toEqual({ ...others, to });
+
+    await save();
+    expect((await send('DELETE', `${legs}/${a}`)).body.video).toEqual({ ...others, to });
+    expect((await send('PUT', `${legs}/${b}`, back)).body.video).toEqual(others);
+  });
+});
+
+describe('the sketch of a route', () => {
+  const line: LngLat[] = [paris.position, marseille.position];
+  /** A path finder that answers when told to, with the distance given. */
+  function slowFinder() {
+    const answers: ((distance: number) => void)[] = [];
+    const find = () =>
+      new Promise<Path>((resolve) => answers.push((distance) => resolve({ line, distance, passes: [0, 1] })));
+    return { answers, load: async () => ({ ...finder, find }) };
+  }
+  const distanceOf = (journey: SavedJourney | undefined) => journey && firstLeg(journey).sketch?.distance;
+
+  test('is saved once the route was found, and changes nothing else', async () => {
+    const { app, send, create, journeys } = setUp();
+    const [journey, other] = [await create(), await create()];
+    await send('PUT', `/api/journeys/${journey.id}/video`, { look: 'night' });
+    await app.request(`${legAddress(journey)}/path`);
+    const sketch = { madeFor: expect.any(String), line, distance: 750_000 };
+    expect(journeys.list('added')).toEqual([other, { ...withLeg(journey, { sketch }), video: { look: 'night' } }]);
+  });
+
+  test('says when the line is indicative', async () => {
+    const { app, post, journeys } = setUp();
+    const journey = (await (await post({ ...valid, mode: 'bus' })).json()) as SavedJourney;
+    await app.request(`${legAddress(journey)}/path`);
+    expect(journeys.get(journey.id)).toMatchObject({ legs: [{ sketch: { isIndicative: true } }] });
+  });
+
+  test('is never taken from a request', async () => {
+    const { send, create } = setUp();
+    const sketch = { madeFor: 'x', line, distance: 1 };
+    const journey = await create();
+    expect(firstLeg((await send('POST', '/api/journeys', { ...valid, sketch })).body)).not.toHaveProperty('sketch');
+    expect(firstLeg((await send('PUT', legAddress(journey), { ...valid, sketch })).body)).not.toHaveProperty('sketch');
+  });
+
+  test('stays when the leg goes the same way, and is removed when it does not', async () => {
+    const { app, send, putVia, create } = setUp();
+    const journey = await create();
+    const find = () => app.request(`${legAddress(journey)}/path`);
+    await find();
+    const renamed = (await send('PUT', legAddress(journey), { ...valid, serviceName: 'TER 1' })).body;
+    expect(distanceOf(renamed)).toBe(750_000);
+    expect(distanceOf((await (await putVia(journey, { via: [point] })).json()) as SavedJourney)).toBeUndefined();
+    await find();
+    expect(distanceOf((await send('PUT', legAddress(journey), { ...valid, mode: 'bus' })).body)).toBeUndefined();
+  });
+
+  test('of a route that arrives after the leg was changed is not saved', async () => {
+    const { answers, load } = slowFinder();
+    const { app, putVia, create, journeys } = setUp(undefined, load);
+    const journey = await create();
+    const find = () => app.request(`${legAddress(journey)}/path`);
+    const saved = () => distanceOf(journeys.get(journey.id));
+
+    const before = find();
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    await putVia(journey, { via: [point] });
+    const after = find();
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+    // The newer route is found first. The older one must neither replace nor remove it.
+    answers[1]?.(2000);
+    await after;
+    expect(saved()).toBe(2000);
+    answers[0]?.(1000);
+    expect(((await (await before).json()) as Path).distance).toBe(1000);
+    expect(saved()).toBe(2000);
+
+    // The same for a leg that is gone.
+    const last = find();
+    await vi.waitFor(() => expect(answers).toHaveLength(3));
+    journeys.remove(journey.id);
+    answers[2]?.(3000);
+    expect((await last).status).toBe(200);
+    expect(journeys.list()).toEqual([]);
+  });
+
+  test('that cannot be saved does not hide the route', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { app, create, journeys } = setUp();
+    const journey = await create();
+    vi.spyOn(journeys, 'change').mockImplementation(() => {
+      throw new Error('database is locked');
+    });
+    const response = await app.request(`${legAddress(journey)}/path`);
+    expect(await response.json()).toEqual(path);
+    expect(log).toHaveBeenCalled();
   });
 });

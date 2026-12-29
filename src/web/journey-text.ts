@@ -1,15 +1,9 @@
+import { formatDate, formatDates, type TextFormat } from '../core/format.ts';
 import type { Call, Journey, Leg, Provenance } from '../core/journey.ts';
+import { trainTexts } from '../scene/texts.ts';
 import { MODE_TEXTS } from './mode-text.ts';
 
 // How a leg and a journey are put into words.
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
-
-/** "2025-11-03" becomes "3 November 2025". It is a calendar date, so the time zone must not shift it. */
-export function formatDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) ? date : dateFormat.format(parsed);
-}
 
 /** The calendar date here, as YYYY-MM-DD. */
 export function localDate(now: Date): string {
@@ -31,23 +25,35 @@ export function endDate({ calls, serviceDate }: Leg): string {
 /** The train of a journey with one leg, or "Paris to Dublin" for several. */
 export function journeyName({ legs }: Journey): string {
   const [first, ...others] = legs;
-  if (first && others.length === 0) return first.serviceName;
-  const start = first?.calls.at(0)?.station.name ?? '';
-  const end = others.at(-1)?.calls.at(-1)?.station.name ?? '';
+  return first && others.length === 0 ? first.serviceName : routeName({ legs });
+}
+
+/** "Paris to Dublin", from the first station to the last, whatever the number of legs. */
+export function routeName({ legs }: Journey): string {
+  const start = legs.at(0)?.calls.at(0)?.station.name ?? '';
+  const end = legs.at(-1)?.calls.at(-1)?.station.name ?? '';
   return `${start} to ${end}`;
 }
 
 /** "17 December 2026", or "17 – 18 December 2026" for legs on several days, whatever their order. */
-export function describeDates({ legs }: Journey): string {
+export function describeDates({ legs }: Journey, format: TextFormat): string {
   const dates = legs.flatMap((leg) => (legs.length === 1 ? [leg.serviceDate] : [leg.serviceDate, endDate(leg)])).sort();
-  const [first, last] = [dates.at(0) ?? '', dates.at(-1) ?? ''];
-  if (first === last) return formatDate(first);
-  return dateFormat.formatRange(new Date(`${first}T00:00:00Z`), new Date(`${last}T00:00:00Z`));
+  return formatDates(dates.at(0) ?? '', dates.at(-1) ?? '', format);
 }
 
 /** "3 legs: train, bus, train" */
 export function describeLegs({ legs }: Journey): string {
   return `${legs.length} legs: ${legs.map(({ mode }) => MODE_TEXTS[mode].label.toLowerCase()).join(', ')}`;
+}
+
+/** "TGV INOUI 6607", "Ferry Ulysses, Irish Ferries" or "3 legs: train, bus, train" */
+export function describeTransport(journey: Journey): string {
+  const [first, ...others] = journey.legs;
+  if (!first || others.length > 0) return describeLegs(journey);
+  const text = trainTexts(first).join(', ');
+  const { label } = MODE_TEXTS[first.mode];
+  // The name of a ship or of a bus line does not say what it is. The one of a train does.
+  return first.mode === 'rail' || text.toLowerCase().includes(label.toLowerCase()) ? text : `${label} ${text}`;
 }
 
 export function describeStops({ calls }: Leg): string {
@@ -84,14 +90,14 @@ export function countTrains(count: number): string {
 }
 
 /** A timetable is a plan: never word it as proof that the train ran. */
-export function describeProvenance(provenance: Provenance): string {
-  const source = describeSource(provenance);
+export function describeProvenance(provenance: Provenance, format: TextFormat): string {
+  const source = describeSource(provenance, format);
   return provenance.kind === 'scheduled' ? `${source}: what was planned, not proof that the train ran` : source;
 }
 
 /** For lists of legs, which say once for all that a timetable is a plan. */
-export function describeSource({ kind, snapshotDate }: Provenance): string {
-  const date = snapshotDate ? ` of ${formatDate(snapshotDate)}` : '';
+export function describeSource({ kind, snapshotDate }: Provenance, format: TextFormat): string {
+  const date = snapshotDate ? ` of ${formatDate(snapshotDate, format)}` : '';
   switch (kind) {
     case 'manual':
       return 'Entered by hand';

@@ -27,6 +27,22 @@ To add a country: find its NAP, take GTFS if it exists, otherwise NeTEx.
 | Italy | [Trenord](https://www.dati.lombardia.it/) | GTFS | CC BY 4.0 | Regional trains in Lombardy |
 | Great Britain | [Network Rail open data](https://www.networkrail.co.uk/who-we-are/transparency-and-ethics/transparency/open-data-feeds/network-rail-infrastructure-limited-data-feeds-licence/) | CIF or JSON schedule | Open Government Licence | Commercial use allowed. Get it from the Rail Data Marketplace, see below. Not opened yet |
 
+**Countries of each timetable** (checked 2026-12-28, by reading the copies for 11 February, 10 June, 16 September and 29 December 2026).
+Shown by the app in "What is covered".
+
+| Timetable | Trains inside | International trains also stop in |
+|---|---|---|
+| SNCF | France | Belgium, Germany, Italy, Luxembourg, Spain, Switzerland |
+| Trenitalia France | France | Italy |
+| Eurostar | – | Belgium, France, Germany, Great Britain, Netherlands |
+| Renfe | Spain | France, Portugal |
+| Renfe international | Spain (two AVE, Madrid – Barcelona) | France |
+| Trenitalia | Italy, and France between Paris, Lyon and Marseille | Austria, Germany, Switzerland |
+| Italo | Italy | – |
+
+A few trains stay inside a country of the last column, and the app leaves them out of this list, but not of the search: SNCF Kehl – Offenburg
+and Luxembourg – Rodange, Trenitalia Lugano – Zürich and Brig – Basel, Trenitalia France Oulx – Milan.
+
 ### Italy, open points
 
 - **Coverage: settled.** The official file of 18 December has 774 Frecciarossa, 32 Frecciabianca
@@ -143,6 +159,11 @@ details on each request, and promises no availability. Good for comparison, not 
 | Station names, positions and identifiers | [Trainline stations](https://github.com/trainline-eu/stations) | ODbL |
 | Ferry ports | Our own list, `src/providers/ports/list.ts`, with positions from [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) | CC0 |
 
+**Small maps of the looks** (`src/web/map-looks`). Five pictures of the coast from Marseille to Toulon, made on 2026-12-28 from OpenFreeMap by our own
+rendering, with `scripts/map-looks.mjs`. Like a video, each is a "produced work" under the ODbL. Data © OpenStreetMap contributors
+(ODbL), © OpenMapTiles, map design CC BY 4.0 with our colours. The credit is shown below them on the route
+map. On the tab Video it is in the preview beside them, which has the same sources and always shows it.
+
 **Ferry ports** (checked 2026-12-27). About 130 ports, chosen by hand. A position is near the terminal, to a few hundred
 metres, sometimes over 1 km: enough for an indicative line. No credit is required.
 
@@ -201,5 +222,15 @@ OpenFreeMap allows small offline downloads (up to 3,000 tiles and 50 MB each), n
 - **Renfe.** Cite the source ("Origen de los datos: Renfe Operadora") and the update date.
   Do not suggest endorsement.
 
-Every export should therefore include a small on-screen credit and a ready-to-paste text for
-the YouTube description, built from the sources actually used.
+- **OpenMapTiles.** [Its licence](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md) asks for a visible
+  "OpenMapTiles.org", or "OpenMapTiles" with a link to it (checked 2026-12-28). Both texts have the name and the address.
+- **Spanish access point.** "Powered by MITRAMS" with a link to the ministry (https://www.transportes.gob.es), and whether the
+  data is raw or processed (checked 2026-12-28). Ours is processed.
+
+Every export therefore comes with a small credit in the picture and a text for the description of the video, built from the
+sources actually used. There are two texts, a full one and a short one that links to [the credits](credits.md), a page for viewers. Each timetable
+provider writes its own words for both. It gives no short ones when all of the full ones must stay, as for the Italian files.
+A new source must be added to that page: a test compares them.
+
+Credits are saved with each journey, so a wording corrected later does not reach journeys saved before: to consider in the
+licence review of phase 5.

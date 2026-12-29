@@ -53,6 +53,9 @@ The aim is to notice when something that worked stops working, with few tests th
 | Scene | Camera, line and texts for given frame numbers, as plain values | `check` |
 | Export | Same frame, same pixels in any order; right size, frame count and timing | Local, needs a graphics card |
 | Routes of the legs | Found once, then again only for the leg that changed. Late answers and unsaved via points | `check` |
+| Options of the video | Kept when legs change, except a name for another station. Saved one request at a time, and when leaving the page | `check` |
+| Sketches of the routes | Keep the shape of the line. Never those of an older route, also when it arrives late | `check` |
+| Choices of the export | Which frames a file at 30 per second has, bit rate, and what is proposed when the browser cannot encode the choice | `check` |
 | Interface | Browser tests of the main path, with one leg and with two: enter a journey, see its route, start the export | `check` |
 
 The browser test is in `tests`, and `npm run test:browser` runs it alone. It needs its own browser, installed once:
@@ -61,7 +64,18 @@ The browser test is in `tests`, and `npm run test:browser` runs it alone. It nee
 It uses the real page and server on free ports, with hand-written stations, one railway and an empty map. It never touches
 `data`, and fails if the page asks the internet for anything else. It covers what a user does up to the first
 percent of the export, then cancels: once for a train, once for a train and its replacement bus. A short case enters a ferry and
-looks at its route. Two others check that via points and a cancelled form never change a leg without a word. It does **not** cover:
+looks at its route. Two others check that via points and a cancelled form never change a leg without a word. One selects
+legs with a click on their cards, and removes via points inside them. One checks
+that the look chosen on the map is that of the video, and leaves the via points, the line and the view as they were. Four are about the
+page of a journey: its tabs follow the keyboard and the address and keep what they show, the video follows a leg that changes, an export goes
+on in the other tab and leaving asks first, also when the export ends before the answer. One checks that the names, the look and the sorting
+come back after the page is loaded again, and two that the list gives the distance of a route that was found, also after leaving its page.
+One checks at three sizes that the page of a journey never scrolls, that only its column does, and that the map or the preview stays in sight.
+Four are about the first page: it comes back where it was scrolled to, the panel to add a journey keeps what was typed, its fields and lists stay in sight in a low window, and
+deleting journeys moves the focus to the next one, with a button that is seen when the pointer or the focus is on its tile.
+Three are about the settings: they come back too, a file being exported keeps its own, and the app works when the browser blocks
+storage. One chooses the size and speed of the file and saves a still image. One opens "What is covered" from the search and comes back to
+what was typed, and one finds a route behind that page. It does **not** cover:
 
 - a finished video file, and how the map and the video look: watch one exported video;
 - hardware encoding: the test lets Chromium encode in software, because the machine may have no graphics card, as on

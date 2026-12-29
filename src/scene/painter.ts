@@ -1,4 +1,6 @@
-import { type Column, DISTANCE, layoutColumn, MARGIN } from './column.ts';
+import { formatDate } from '../core/format.ts';
+import type { VideoText } from '../core/video.ts';
+import { type Column, DISTANCE, layoutColumn, MARGIN, type PlacedLine } from './column.ts';
 import { type Dashes, dashesAt } from './dashes.ts';
 import { fontOf } from './fonts.ts';
 import { ICON_GRID, ICONS } from './icons.ts';
@@ -13,13 +15,13 @@ import {
   type Town,
   VEHICLE_RADIUS,
 } from './labels.ts';
-import { LOOKS, type Look } from './looks.ts';
+import { type Grounds, groundFor, type Look, lookOf, MIN_CONTRAST } from './looks.ts';
 import { type Point, SCENE_WIDTH, scaleAt, toScreen, type View } from './mercator.ts';
 import type { VideoProject } from './project.ts';
 import { lengthOf, travelled } from './route.ts';
 import { stopsOf } from './stops.ts';
 import type { Measure, TextStyle } from './text-wrap.ts';
-import { CREDIT, counterText, dateText, trainTexts } from './texts.ts';
+import { CREDIT, counterText, MADE_WITH, trainTexts } from './texts.ts';
 import { shownLeg, stopOpacity, textOpacities } from './timeline.ts';
 import { momentAt, type Trip } from './trip.ts';
 
@@ -27,24 +29,42 @@ const LINE_WIDTH = { ahead: 5, travelled: 10 };
 const DOT = { town: 4, passed: 8, change: 11, end: 11 };
 /** The moving dot, with the icon of the type of transport. */
 const VEHICLE = { radius: VEHICLE_RADIUS, icon: 43 };
-const HALO_WIDTH = 9;
+/** Around names, and around the other texts. */
+const OUTLINE_WIDTH = 9;
+const THIN_OUTLINE_WIDTH = 6;
 const CREDIT_STYLE: TextStyle = { size: 24, weight: 400 };
 /** Above the controls of the YouTube player. */
 const CREDIT_Y = 976;
+/** Just above the credit. */
+const MADE_WITH_Y = CREDIT_Y - 34;
 
 type Context = CanvasRenderingContext2D;
 
-/** Everything over the map: route, icon, names and texts. Returns what draws them on one frame. */
+/**
+ * Everything over the map: route, icon, names and texts. Returns what draws them on one frame. `grounds` are the
+ * colours of their outlines, from the map of this frame.
+ */
 export function createPainter(project: VideoProject, trip: Trip, finalView: View, towns: Town[], measure: Measure) {
-  const { from, to, legs } = project;
+  const { from, to, legs, hiddenTexts, format } = project;
   const { routes, spans } = trip;
-  const look = LOOKS[project.look];
+  const look = lookOf(project);
+  const groundOf = {
+    towns: groundFor(look, look.name, MIN_CONTRAST.large),
+    stops: groundFor(look, look.text, MIN_CONTRAST.large),
+    details: groundFor(look, look.softText, MIN_CONTRAST.large),
+    distance: groundFor(look, look.route, MIN_CONTRAST.large),
+    smallLines: groundFor(look, look.softText, MIN_CONTRAST.small),
+  };
+  const isShown = (text: VideoText) => !hiddenTexts.includes(text);
   const column = layoutColumn(
     {
       from,
       to,
-      legs: legs.map(({ leg }) => ({ date: dateText(leg.serviceDate), train: trainTexts(leg) })),
-      distance: counterText(trip, trip.distance),
+      legs: legs.map(({ leg }) => ({
+        ...(isShown('date') && { date: formatDate(leg.serviceDate, format) }),
+        train: isShown('train') ? trainTexts(leg) : [],
+      })),
+      ...(isShown('distance') && { distance: counterText(trip, trip.distance, format) }),
     },
     measure,
   );
@@ -56,10 +76,15 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
     return next ? [points, [points.at(-1) as Point, next]] : [points];
   });
   const changes = stops.filter(({ isChange }) => isChange).map(({ position }) => position);
+  // From the bottom up.
+  const smallLines = [
+    { text: CREDIT, y: CREDIT_Y },
+    ...(isShown('made-with') ? [{ text: MADE_WITH, y: MADE_WITH_Y }] : []),
+  ];
   const credit = {
     left: MARGIN,
-    top: CREDIT_Y - CREDIT_STYLE.size,
-    right: MARGIN + measure(CREDIT, CREDIT_STYLE),
+    top: (smallLines.at(-1) as PlacedLine).y - CREDIT_STYLE.size,
+    right: MARGIN + Math.max(...smallLines.map(({ text }) => measure(text, CREDIT_STYLE))),
     bottom: CREDIT_Y + CREDIT_STYLE.size / 4,
   };
   const surroundings = { finalView, lines, changes, columnRight: column.right, credit, measure };
@@ -76,7 +101,7 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
   const icons = legs.map(({ leg }) => paths.get(leg.mode) as Path2D);
   const finalLengths = routes.map((route) => lengthOf(route) * scaleAt(finalView.zoom));
 
-  return (context: Context, frame: number, view: View) => {
+  return (context: Context, frame: number, view: View, grounds: Grounds) => {
     const now = momentAt(trip, frame);
     const onScreen = (point: Point) => toScreen(view, point);
     const visibility = (label: Label) => {
@@ -87,7 +112,7 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
     for (const town of townLabels) {
       context.globalAlpha = visibility(town);
       paintDot(context, onScreen(town.position), DOT.town, look.name);
-      paintLabel(context, town, onScreen(town.position), look.name, look.land);
+      paintLabel(context, town, onScreen(town.position), look.name, grounds[groundOf.towns]);
     }
 
     context.globalAlpha = 1;
@@ -115,13 +140,35 @@ export function createPainter(project: VideoProject, trip: Trip, finalView: View
     stopLabels.forEach((label, index) => {
       if (!label) return;
       context.globalAlpha = (opacities[index] as number) * visibility(label);
-      paintLabel(context, label, onScreen(label.position), look.text, look.land);
+      paintLabel(context, label, onScreen(label.position), look.text, grounds[groundOf.stops]);
     });
 
     const shown = shownLeg(spans, frame);
     context.globalAlpha = 1;
     paintVehicle(context, onScreen(now.position), icons, shown, look);
-    paintColumn(context, column, shown, counterText(trip, now.metres), textOpacities(frame), look);
+    const columnGrounds = { details: grounds[groundOf.details], distance: grounds[groundOf.distance] };
+    paintColumn(
+      context,
+      column,
+      shown,
+      counterText(trip, now.metres, format),
+      textOpacities(frame),
+      look,
+      columnGrounds,
+    );
+    // Always there, from the first frame.
+    for (const { text, y } of smallLines) {
+      paintText(
+        context,
+        text,
+        MARGIN,
+        y,
+        CREDIT_STYLE,
+        look.softText,
+        grounds[groundOf.smallLines],
+        THIN_OUTLINE_WIDTH,
+      );
+    }
   };
 }
 
@@ -188,7 +235,7 @@ function paintLabel(
   { lines, style, align, box }: Label,
   dot: Point,
   colour: string,
-  haloColour: string,
+  ground: CanvasPattern,
 ) {
   const { left, top, right, bottom } = screenBox(box, dot);
   const x = { left, center: (left + right) / 2, right }[align];
@@ -196,7 +243,7 @@ function paintLabel(
   context.textAlign = align;
   lines.forEach((line, index) => {
     // Capitals are centred on the height of the line.
-    paintText(context, line, x, top + (index + 0.5) * lineHeight + 0.35 * style.size, style, colour, haloColour);
+    paintText(context, line, x, top + (index + 0.5) * lineHeight + 0.35 * style.size, style, colour, ground);
   });
   context.textAlign = 'left';
 }
@@ -208,6 +255,7 @@ function paintColumn(
   distance: string,
   opacities: ReturnType<typeof textOpacities>,
   look: Look,
+  grounds: { details: CanvasPattern; distance: CanvasPattern },
 ) {
   context.globalAlpha = opacities.title;
   for (const { text, y } of title.lines) paintText(context, text, MARGIN, y, title.style, look.text);
@@ -220,13 +268,14 @@ function paintColumn(
       const opacity = isKept ? 1 : isDrawn ? 0 : presence(shown, leg);
       if (opacity === 0) continue;
       context.globalAlpha = opacities.details * opacity;
-      paintText(context, text, MARGIN, y, details.style, look.softText);
+      paintText(context, text, MARGIN, y, details.style, look.softText, grounds.details, THIN_OUTLINE_WIDTH);
     }
   });
-  context.globalAlpha = opacities.distance;
-  paintText(context, distance, MARGIN, distanceY, DISTANCE, look.route);
+  if (distanceY !== undefined) {
+    context.globalAlpha = opacities.distance;
+    paintText(context, distance, MARGIN, distanceY, DISTANCE, look.route, grounds.distance, THIN_OUTLINE_WIDTH);
+  }
   context.globalAlpha = 1;
-  paintText(context, CREDIT, MARGIN, CREDIT_Y, CREDIT_STYLE, look.softText);
 }
 
 function paintText(
@@ -236,14 +285,19 @@ function paintText(
   y: number,
   style: TextStyle,
   colour: string,
-  /** For text over the map: a thin edge in this colour. */
-  haloColour?: string,
+  /**
+   * For an outline in the colour of the ground below each pixel. It hides borders and lines around the letters, and is not
+   * seen itself, even where a name crosses a coast. The title has none: it is clear enough without,
+   * and an outline around such large letters would make an export much longer.
+   */
+  ground?: CanvasPattern,
+  outlineWidth = OUTLINE_WIDTH,
 ) {
   context.font = fontOf(style);
-  if (haloColour) {
-    context.lineWidth = HALO_WIDTH;
+  if (ground) {
+    context.lineWidth = outlineWidth;
     context.lineJoin = 'round';
-    context.strokeStyle = haloColour;
+    context.strokeStyle = ground;
     context.strokeText(text, x, y);
   }
   context.fillStyle = colour;
