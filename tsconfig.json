@@ -4,7 +4,8 @@
     { "path": "./src/server" },
     { "path": "./src/web" },
     { "path": "./tests" },
-    { "path": "./experiments/export-4k" }
+    { "path": "./experiments/export-4k" },
+    { "path": "./experiments/teaser" }
   ],
   "compilerOptions": {
     "target": "ES2024",
