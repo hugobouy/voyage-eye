@@ -15,6 +15,7 @@ corrected, and one video in one of five looks. Journeys are shown as tiles, and 
 - **Journeys to a file and back,** from the settings.
 - **Two independent reviews** of phase 5, security and licences. Nothing serious was found. What was left is in [SECURITY.md](../../SECURITY.md) and below.
 - **README** with screenshots, and a teaser made with the app (`experiments/teaser`).
+- **Documents in two levels:** short pages for people in `docs`, details here. `npm test` checks the links between them.
 
 ## Next, in order
 
